@@ -27,6 +27,7 @@ setFields({
   hide     => 11,
   magicNames => 12,
   magicSubcategories => 13,
+  hasMagicPageTitle => 14,
 });
 
 ### テンプレート読み込み #############################################################################
@@ -69,7 +70,7 @@ if($::in{name}){
   } @lines;
 }
 @lines = filterContainsRegex(lines => \@lines, key => 'author', flags => 'i') if $::in{author};
-my %legacyMagicSubcategories;
+my %legacyMagicListData;
 if($::in{sub} ne ''){
   my $query = $::in{sub};
   my $magicQuery = $query =~ tr/０-９/0-9/r;
@@ -90,30 +91,39 @@ sub getMagicListSubcategories {
   my $hasSubcategories = ($row->{magicSubcategories} // '') =~ /\S/;
   # 名称か小分類の片方だけを追記していた旧一覧行は、保存データから小分類を求め直す。
   if($hasNames xor $hasSubcategories){
-    my $fields = $legacyMagicSubcategories{$row->{id}} //= [loadLegacyMagicSubcategories($row->{id})];
-    return @$fields if @$fields;
+    my $fields = getLegacyMagicListData($row->{id})->{subcategories};
+    return @$fields if $fields;
     # 元データが読めない場合、秘匿値を含み得る旧行の小分類は公開しない。
     return ('', '') if !$hasNames;
   }
   return ($row->{sub}, $row->{magicSubcategories});
 }
 
-sub loadLegacyMagicSubcategories {
+sub getLegacyMagicListData {
+  my ($id) = @_;
+  return $legacyMagicListData{$id} //= loadLegacyMagicListData($id);
+}
+
+sub loadLegacyMagicListData {
   my ($id) = @_;
   my $data = eval {
     local *::error = sub { die shift };
     my ($file, $type) = findSheet($id);
     $file && $type eq 'a' ? readSheetFile($set::char_dir, $file, 'data.cgi') : undef;
   };
-  return unless defined $data;
+  return {} unless defined $data;
 
   my %pc;
   foreach my $line (split /\n/, $data){
     my ($key, $value) = split /<>/, $line, 2;
     $pc{$key} = $value if defined($value) && $value ne '';
   }
-  return unless $pc{category} eq 'magic' && magicRecordList()->count(\%pc) > 1;
-  return magicListSubcategories(\%pc);
+  my $records = magicRecordList();
+  return {} unless $pc{category} eq 'magic' && $records->count(\%pc) > 1;
+  return {
+    hasPageTitle => defined($records->sheetTitle(\%pc)),
+    subcategories => [magicListSubcategories(\%pc)],
+  };
 }
 
 ### ソート --------------------------------------------------
@@ -148,8 +158,11 @@ foreach (@$pageLines) {
   $pc{sub} = '―' if $category eq 'skill';
   
   #名前
-  if($pc{category} =~ /magic|school/){
-    (my $divineMark, $pc{name}) = extractDivineMark($pc{name}) if $pc{category} =~ /magic/ && $pc{sub} =~ /神聖魔法/;
+  if($pc{category} eq 'magic' && ($pc{hasMagicPageTitle} // '') !~ /\A[01]\z/){
+    $pc{hasMagicPageTitle} = getLegacyMagicListData($pc{id})->{hasPageTitle};
+  }
+  if($pc{category} eq 'school' || ($pc{category} eq 'magic' && !$pc{hasMagicPageTitle})){
+    (my $divineMark, $pc{name}) = extractDivineMark($pc{name}) if $pc{category} eq 'magic' && $pc{sub} =~ /神聖魔法/;
     $pc{name} = '【'.$pc{name}.'】';
     $pc{name} =~ s/\s?[－―‐–—─\-](.+?)[－―‐–—─\-]】$/】<span>－$1－<\/span>/;
     $pc{name} = $divineMark.$pc{name} if defined $divineMark;

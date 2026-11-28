@@ -32,13 +32,17 @@ sub count {
   return $count;
 }
 
+sub sheetTitle {
+  my ($self, $data) = @_;
+  return unless defined($self->{titleField}) && $self->count($data) > 1;
+  my $title = $data->{$self->{titleField}} // '';
+  return $title if $title =~ /\S/;
+  return;
+}
+
 sub sheetName {
   my ($self, $data) = @_;
-  if(defined $self->{titleField} && $self->count($data) > 1){
-    my $title = $data->{$self->{titleField}} // '';
-    return $title if $title =~ /\S/;
-  }
-  return $data->{$self->{nameField}};
+  return $self->sheetTitle($data) // $data->{$self->{nameField}};
 }
 
 sub prefix {

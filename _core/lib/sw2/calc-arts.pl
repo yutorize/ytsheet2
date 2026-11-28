@@ -91,12 +91,14 @@ sub dataCalc {
     . "$pc{birthTime}<>$::now<>$NL{name}<>$NL{author}<>"
     . "$pc{category}<>$NL{sub}<>$NL{summary}<>"
     . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<>";
-  if(defined $magicSubcategories){
+  if($pc{category} eq 'magic'){
     my @names;
-    if($pc{forbidden} eq '' || $pc{forbidden} eq 'battle'){
+    if(defined($magicSubcategories) && ($pc{forbidden} eq '' || $pc{forbidden} eq 'battle')){
       @names = map { recordListText($pc{"${_}magicName"}) } @magicPrefixes;
     }
-    $::updatedLine .= joinRecordListValues(deduplicate(@names))."<>$magicSubcategories<>";
+    my $hasPageTitle = defined($records->sheetTitle(\%pc)) ? 1 : 0;
+    $::updatedLine .= joinRecordListValues(deduplicate(@names)).'<>'
+      .($magicSubcategories // '')."<>$hasPageTitle<>";
   }
 
   return %pc;
