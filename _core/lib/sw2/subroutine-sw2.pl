@@ -1005,6 +1005,8 @@ sub magicListSubcategories {
   my ($data) = @_;
   my $class = recordListText($data->{magicClass});
   my $minor = $data->{magicMinor} ? '／小魔法' : '';
+  my $forbidden = $data->{forbidden} // '';
+  my $showIndividualLevels = $forbidden eq '' || $forbidden eq 'battle';
   my @levels = sort { $a cmp $b } deduplicate(grep { length } map {
     recordListText($data->{"${_}magicLevel"})
   } $magicRecords->prefixes($data));
@@ -1016,7 +1018,7 @@ sub magicListSubcategories {
       push @bounds, 0 + $1;
       push @bounds, 0 + $2 if defined $2;
     }
-    else { push @displayLevels, $level; }
+    elsif($showIndividualLevels){ push @displayLevels, $level; }
   }
   if(@bounds){
     my ($min, $max) = (min(@bounds), max(@bounds));
@@ -1024,11 +1026,10 @@ sub magicListSubcategories {
   }
 
   my $display = join('／', $class, @displayLevels).$minor;
-  my $forbidden = $data->{forbidden} // '';
-  # 個別データを秘匿するシートは一覧の表示値を検索対象とする。
-  my @subcategories = $forbidden eq '' || $forbidden eq 'battle'
+  # 秘匿時は一覧の表示値だけで検索できるため、個別の検索値を保存しない。
+  my @subcategories = $showIndividualLevels
     ? map { "$class／$_$minor" } (@levels ? @levels : (''))
-    : ($display);
+    : ();
   return (escapeThanSign($display), joinRecordListValues(@subcategories));
 }
 

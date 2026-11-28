@@ -86,10 +86,14 @@ if($::in{sub} ne ''){
 
 sub getMagicListSubcategories {
   my ($row) = @_;
-  # 名称だけを追記していた複数魔法の一覧行は、保存データから小分類を補う。
-  if($row->{magicNames} =~ /\S/ && $row->{magicSubcategories} !~ /\S/){
+  my $hasNames = ($row->{magicNames} // '') =~ /\S/;
+  my $hasSubcategories = ($row->{magicSubcategories} // '') =~ /\S/;
+  # 名称か小分類の片方だけを追記していた旧一覧行は、保存データから小分類を求め直す。
+  if($hasNames xor $hasSubcategories){
     my $fields = $legacyMagicSubcategories{$row->{id}} //= [loadLegacyMagicSubcategories($row->{id})];
     return @$fields if @$fields;
+    # 元データが読めない場合、秘匿値を含み得る旧行の小分類は公開しない。
+    return ('', '') if !$hasNames;
   }
   return ($row->{sub}, $row->{magicSubcategories});
 }
