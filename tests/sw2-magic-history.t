@@ -59,9 +59,13 @@ like($convertedHistory, qr/過去の魔法4/, '過去ログの魔法をコンバ
 my $exported = requestJsonExport($convertedHistory);
 is_deeply([@$exported{qw/result magicName magicNum/}], ['OK', '過去の魔法4', 1],
   'コンバート表示の連携用JSONは表示中の過去ログから単体の魔法を返す');
+like(requestOgpView($convertedHistory), qr/過去の魔法4/, 'コンバート表示のOGP用URLは同じ過去ログの魔法を開く');
 my $convertedSelection = requestView('?url='.CGI::escape($source).'&magic=4');
 is(requestJsonExport($convertedSelection)->{magicName}, '現在の魔法4',
   'コンバート表示で選択した魔法も連携用JSONに反映する');
+my $selectedOgpView = requestOgpView($convertedSelection);
+like($selectedOgpView, qr/現在の魔法4/, 'コンバート表示で選択した魔法をOGP用URLから開ける');
+unlike($selectedOgpView, qr/現在の魔法7/, 'OGP用URLからも選択した魔法だけを表示する');
 
 writeFile("$sheetDir/data.cgi", dataLines({ %base, magicNum => 1, magicOrder => '7', magicName => '現在の魔法7' }));
 my $archivedSingle = requestView("$id&log=$multiple&magic=4");
@@ -71,6 +75,8 @@ is_deeply([logLinks($archivedSingle)], [
 like(requestView("$id&magic=4"), qr/^Status: 404\b/m, '削除済みの魔法を指定した単体URLは404のまま');
 is(requestJsonExport(requestView($convertedHistoryQuery))->{magicName}, '過去の魔法4',
   '最新版から削除された魔法も過去ログのコンバート表示からJSONを取得できる');
+like(requestOgpView(requestView($convertedHistoryQuery)), qr/過去の魔法4/,
+  '最新版から削除された魔法も過去ログのOGP用URLから開ける');
 is_deeply([logLinks(requestView("$id&log=$legacy&magic=1"))], [
   $id, "$id&log=$god", "$id&log=$multiple", "$id&log=$legacy&magic=1",
 ], '旧形式の単体データも固定番号1として扱う');
@@ -108,6 +114,12 @@ sub requestJsonExport {
   my ($headers, $json) = split /\r?\n\r?\n/, requestView(CGI::unescapeHTML($query)), 2;
   return {} unless $headers =~ m{^Content-type: application/json}mi;
   return JSON::PP->new->decode($json);
+}
+
+sub requestOgpView {
+  my ($response) = @_;
+  my ($query) = $response =~ m{<meta property="og:url" content="[^?"]+(\?[^"]+)"};
+  return defined($query) ? requestView(CGI::unescapeHTML($query)) : '';
 }
 
 sub dataLines {
