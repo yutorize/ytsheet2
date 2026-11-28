@@ -6,6 +6,7 @@ use File::Copy qw/copy/;
 use File::Path qw/make_path/;
 use File::Temp qw/tempdir/;
 use FindBin;
+use JSON::PP;
 use Test::More;
 
 plan skip_all => 'CGI が必要です' unless eval { require CGI; require CGI::Cookie; 1 };
@@ -51,12 +52,25 @@ is_deeply([logLinks(requestView($id))], [
   $id, "$id&log=$god", "$id&log=$multiple", "$id&log=$legacy",
 ], '全体表示では履歴も全体表示を開く');
 
+my $source = "http://example.test/sw2.5/index.cgi$id";
+my $convertedHistoryQuery = '?url='.CGI::escape("$source&log=$multiple&magic=4");
+my $convertedHistory = requestView($convertedHistoryQuery);
+like($convertedHistory, qr/過去の魔法4/, '過去ログの魔法をコンバート表示する');
+my $exported = requestJsonExport($convertedHistory);
+is_deeply([@$exported{qw/result magicName magicNum/}], ['OK', '過去の魔法4', 1],
+  'コンバート表示の連携用JSONは表示中の過去ログから単体の魔法を返す');
+my $convertedSelection = requestView('?url='.CGI::escape($source).'&magic=4');
+is(requestJsonExport($convertedSelection)->{magicName}, '現在の魔法4',
+  'コンバート表示で選択した魔法も連携用JSONに反映する');
+
 writeFile("$sheetDir/data.cgi", dataLines({ %base, magicNum => 1, magicOrder => '7', magicName => '現在の魔法7' }));
 my $archivedSingle = requestView("$id&log=$multiple&magic=4");
 is_deeply([logLinks($archivedSingle)], [
   $id, "$id&log=$god", "$id&log=$multiple&magic=4", "$id&log=$legacy",
 ], '最新データから削除されていた魔法は全体表示へのリンクにする');
 like(requestView("$id&magic=4"), qr/^Status: 404\b/m, '削除済みの魔法を指定した単体URLは404のまま');
+is(requestJsonExport(requestView($convertedHistoryQuery))->{magicName}, '過去の魔法4',
+  '最新版から削除された魔法も過去ログのコンバート表示からJSONを取得できる');
 is_deeply([logLinks(requestView("$id&log=$legacy&magic=1"))], [
   $id, "$id&log=$god", "$id&log=$multiple", "$id&log=$legacy&magic=1",
 ], '旧形式の単体データも固定番号1として扱う');
@@ -85,6 +99,15 @@ sub logLinks {
   my ($response) = @_;
   my ($list) = $response =~ m{<aside id="loglist"[^>]*>\s*<h2>[^<]*</h2>\s*<ul>(.*?)</ul>}s;
   return map { CGI::unescapeHTML($_) } ($list // '') =~ /<a href="([^"]+)"/g;
+}
+
+sub requestJsonExport {
+  my ($response) = @_;
+  my ($query) = $response =~ m{<link rel="ytchat-body-exporting-point" [^>]*href="\./(\?[^"]+)"};
+  return {} unless defined $query;
+  my ($headers, $json) = split /\r?\n\r?\n/, requestView(CGI::unescapeHTML($query)), 2;
+  return {} unless $headers =~ m{^Content-type: application/json}mi;
+  return JSON::PP->new->decode($json);
 }
 
 sub dataLines {
