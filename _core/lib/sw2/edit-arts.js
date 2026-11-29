@@ -5,7 +5,7 @@ const sheetMagicClassSelect = document.querySelector('#magic-class select');
 
 window.onload = function() {
   setupMagicDatalists();
-  if(form.magicDataCustom.value === '1'){ restoreMagicClass(sheetMagicClassSelect); }
+  restoreMagicClass(sheetMagicClassSelect, form.magicDataCustom.value === '1');
   updateSheetMagicDataCustom();
   new RecordListEditor(document.getElementById('magic-records'), {
     setupRecord: checkMagicClass,
@@ -140,11 +140,14 @@ function magicDataPrefix(row){
   if(row.dataset.recordName){ return row.dataset.recordName.replace(/Name$/, ''); }
   return row.querySelector('dl.class select').name.replace(/Class(?:Select)?$/, '');
 }
-function restoreMagicClass(select){
-  if(isMagicClassFree(select)){ return; }
+function restoreMagicClass(select, wasCustom){
+  const restoreFreeOption = wasCustom && !isMagicClassFree(select);
+  if(!restoreFreeOption && select.selectedOptions[0]?.dataset.free !== 'fixed'){ return; }
   select.nextElementSibling.value = select.value;
-  select.querySelector('option[data-free="input"]').selected = true;
-  selectInputCheck(select);
+  if(restoreFreeOption){
+    select.querySelector('option[data-free="input"]').selected = true;
+    selectInputCheck(select);
+  }
 }
 function updateSheetMagicDataCustom(){
   form.magicDataCustom.value = isMagicClassFree(sheetMagicClassSelect) ? '1' : '0';
@@ -235,8 +238,7 @@ function checkMagicClass(row, previousRecord){
   const customField = field('DataCustom');
   let state = magicDataStates.get(row);
   if(!state){
-    // 秘伝魔法で既定の系統名を自由記入した場合も、編集時に復元する。
-    if(customField?.value === '1'){ restoreMagicClass(select); }
+    if(customField){ restoreMagicClass(select, customField.value === '1'); }
     const list = row.querySelector('.magic-data-list');
     const sortable = Sortable.create(list, {
       animation: 150,
