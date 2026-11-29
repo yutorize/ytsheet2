@@ -67,11 +67,12 @@ if($namePattern || @categoryTerms){
 sub matchItemListSearch {
   my ($row, $namePattern, $categoryTerms) = @_;
   if($namePattern){
-    return 0 unless any { /$namePattern/ } splitItemListValues($row->{name}, $row->{type});
+    return 0 unless any { defined($_) && /$namePattern/ } splitRecordListNames($row->{name});
   }
   return 1 unless @$categoryTerms;
 
-  my @categories = splitItemListValues($row->{category}, $row->{type});
+  my @categories = splitRecordListValues($row->{category});
+  @categories = ('') unless @categories;
   foreach my $term (@$categoryTerms){
     my ($exclude, $pattern) = @$term;
     my $matches = any { /$pattern/ } @categories;
@@ -86,7 +87,8 @@ if($::in{sort}){
   if($s eq 'name'){
     my @titles = map {
       my $row = splitField($_);
-      (splitItemListValues($row->{name}, $row->{type}))[0];
+      my ($pageTitle, $firstName) = splitRecordListNames($row->{name});
+      $pageTitle // $firstName // '';
     } @lines;
     @lines = @lines[sort { $titles[$a] cmp $titles[$b] } 0 .. $#titles];
   }
@@ -110,9 +112,10 @@ foreach (@$pageLines) {
   );
   
   #名称とカテゴリの表示
-  ($pc{name}) = splitItemListValues($pc{name}, $pc{type});
-  my @categories = splitItemListValues($pc{category}, $pc{type});
-  $pc{category} = $categories[0];
+  my ($pageTitle, $firstName) = splitRecordListNames($pc{name});
+  $pc{name} = $pageTitle // $firstName // '';
+  my @categories = splitRecordListValues($pc{category});
+  $pc{category} = $categories[0] // '';
   if(@categories > 1){
     my @labelsByItem = splitItemListCategoryLabels(@categories);
     $pc{category} = itemListDisplayCategory(commonItemListCategoryLabels(@labelsByItem), @labelsByItem);

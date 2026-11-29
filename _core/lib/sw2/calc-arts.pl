@@ -90,13 +90,7 @@ sub dataCalc {
     if($multipleMagics && ($pc{forbidden} eq '' || $pc{forbidden} eq 'battle')){
       @names = map { recordListText($pc{"${_}magicName"}) } @magicPrefixes;
     }
-    if(defined $records->sheetTitle(\%pc)){
-      $NL{name} = joinRecordListValues($NL{name}).'>'.joinRecordListValues(deduplicate(@names));
-    }
-    else {
-      # 検索用の名前と山括弧の表記をそろえてから重複を除く。
-      $NL{name} = joinRecordListValues(deduplicate(escapeThanSign($NL{name}), @names));
-    }
+    $NL{name} = joinRecordListNames($NL{name}, defined($records->sheetTitle(\%pc)), @names);
   }
 
   $::updatedLine =

@@ -82,13 +82,7 @@ if($::in{sub} ne ''){
 sub splitArtsListNames {
   my ($name, $category) = @_;
   return (undef, $name) if $category ne 'magic';
-
-  my ($first, $names) = split />/, ($name // ''), 2;
-  if(defined $names){
-    my ($pageTitle) = splitRecordListValues($first);
-    return ($pageTitle // '', splitRecordListValues($names));
-  }
-  return (undef, splitRecordListValues($first));
+  return splitRecordListNames($name);
 }
 
 ### ソート --------------------------------------------------

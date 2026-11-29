@@ -869,8 +869,6 @@ sub itemRecordList { return $itemRecords; }
 sub selectItemData { return $itemRecords->select(@_); }
 sub itemSheetName { return $itemRecords->sheetName(@_); }
 my $recordListSeparator = '␟';
-# 一覧の種別欄で、従来の単一値と区切り・エスケープ形式を区別する
-use constant ITEM_LIST_VALUES_FLAG => '[item-values]';
 sub recordListText {
   my $text = shift // '';
   $text =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
@@ -892,11 +890,23 @@ sub splitRecordListValues {
   }
   return @values;
 }
-sub splitItemListValues {
-  my ($field, $type) = @_;
-  $field //= '';
-  return ($field) if $field eq '' || index($type // '', ITEM_LIST_VALUES_FLAG) < 0;
-  return splitRecordListValues($field);
+sub joinRecordListNames {
+  my ($displayName, $hasPageTitle, @names) = @_;
+  if($hasPageTitle){
+    return joinRecordListValues($displayName).'>'.joinRecordListValues(deduplicate(@names));
+  }
+  # 検索用の名前と山括弧の表記をそろえてから重複を除く。
+  return joinRecordListValues(deduplicate(escapeThanSign($displayName), @names));
+}
+
+sub splitRecordListNames {
+  my ($field) = @_;
+  my ($first, $names) = split />/, ($field // ''), 2;
+  if(defined $names){
+    my ($pageTitle) = splitRecordListValues($first);
+    return ($pageTitle // '', splitRecordListValues($names));
+  }
+  return (undef, splitRecordListValues($first));
 }
 sub splitItemListCategoryLabels {
   return map { [deduplicate(split ' ', $_)] } @_;

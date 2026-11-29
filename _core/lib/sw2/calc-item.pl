@@ -34,11 +34,11 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
-  $NL{type} = ($pc{magic} ? '[ma]' : '') . ITEM_LIST_VALUES_FLAG();
+  $NL{type} = $pc{magic} ? '[ma]' : '';
   foreach (qw/author price age summary/){
     $NL{$_} = recordListText($pc{$_});
   }
-  my @names = (recordListText(itemSheetName(\%pc)));
+  my @names;
   my @categories = map { recordListText($pc{"${_}category"}) } @prefixes;
   if($itemNum > 1){
     my @labelsByItem = splitItemListCategoryLabels(@categories);
@@ -56,7 +56,7 @@ sub dataCalc {
     }
     @categories = (itemListDisplayCategory($commonLabels, @labelsByItem)) if $forbidden ne '';
   }
-  $NL{itemName} = joinRecordListValues(deduplicate(@names));
+  $NL{itemName} = joinRecordListNames(recordListText(itemSheetName(\%pc)), defined($records->sheetTitle(\%pc)), @names);
   $NL{category} = joinRecordListValues(@categories);
   $NL{author}  = substr($NL{author} , 0,  25).'..' if length($NL{author} ) >  25;
   $NL{summary} = substr($NL{summary}, 0,  35).'..' if length($NL{summary}) >  35;
