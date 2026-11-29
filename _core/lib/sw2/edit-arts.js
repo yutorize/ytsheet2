@@ -246,14 +246,13 @@ function checkMagicClass(row, previousRecord){
         form.dispatchEvent(new Event('change'));
       },
     });
-    state = { byLabel:new Map(), byId:new Map(), freeRows:null, mode:null, signature:null, sortable };
+    state = { byLabel:new Map(), byId:new Map(), signature:null, sortable };
     magicDataStates.set(row,state);
     list.addEventListener('input',event=>{
       if(event.target.name.endsWith('Label')){ refreshMagicDataHints(row); }
     });
   }
   rememberMagicData(row,state);
-  if(state.mode === 'free'){ state.freeRows = magicDataRows(row); }
   const custom = isMagicDataCustom(row);
   const magic = magicClassValue(select);
   state.sortable.option('disabled',!custom);
@@ -265,13 +264,9 @@ function checkMagicClass(row, previousRecord){
         createMagicDataRow(row, label);
       }
     }
-    else if(state.mode === 'preset' && state.freeRows){
-      row.querySelector('.magic-data-list').replaceChildren();
-      state.freeRows.forEach(item=>createMagicDataRow(row,item.label,item.value));
-    }
     state.signature = null;
   }
-  else if(state.mode !== 'preset' || state.signature !== signature){
+  else if(state.signature !== signature){
     const preset = Object.hasOwn(ARTS_MAGIC_DATA.presets,magic) ? ARTS_MAGIC_DATA.presets[magic] : ARTS_MAGIC_DATA.default;
     const ids = magic === '操気' && passive ? ['Cost','Premise'] : preset;
     row.querySelector('.magic-data-list').replaceChildren();
@@ -289,7 +284,6 @@ function checkMagicClass(row, previousRecord){
     });
     state.signature = signature;
   }
-  state.mode = custom ? 'free' : 'preset';
   renumberMagicData(row);
   refreshMagicDataHints(row);
   const actionDisplay = custom || /^(騎芸|操気)$/.test(magic) ? '' : 'none';
