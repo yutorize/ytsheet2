@@ -217,7 +217,7 @@ function refreshMagicDataHints(row){
   });
   row.querySelector('.magic-data-controls').hidden = !custom;
 }
-function checkMagicClass(row){
+function checkMagicClass(row, previousRecord){
   const select = magicClassSelectFor(row);
   const prefix = magicDataPrefix(row);
   const field = suffix=>row.querySelector(`[name="${prefix}${suffix}"]`);
@@ -250,7 +250,12 @@ function checkMagicClass(row){
   const passive = field('ActionTypePassive').checked;
   const signature = `${magic}|${passive}`;
   if(custom){
-    if(state.mode === 'preset' && state.freeRows){
+    if(previousRecord){
+      for(const {label} of magicDataRows(previousRecord)){
+        createMagicDataRow(row, label);
+      }
+    }
+    else if(state.mode === 'preset' && state.freeRows){
       row.querySelector('.magic-data-list').replaceChildren();
       state.freeRows.forEach(item=>createMagicDataRow(row,item.label,item.value));
     }
