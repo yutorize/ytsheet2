@@ -58,14 +58,44 @@ $INDEX->param(Categories => [makeSelectOptions(
 
 @lines = filterTag(@lines)   if $::in{tag};
 @lines = filterImage(@lines) if $::in{image};
-@lines = filterContainsRegex(lines => \@lines, key => 'sub') if $::in{sub};
-@lines = filterContainsRegex(lines => \@lines, key => 'name', flags => 'i') if $::in{name};
+if($::in{name}){
+  my $pattern = qr/\Q$::in{name}\E/i;
+  @lines = grep {
+    my $row = splitField($_);
+    any { defined($_) && /$pattern/ } splitArtsListNames($row->{name}, $row->{category});
+  } @lines;
+}
 @lines = filterContainsRegex(lines => \@lines, key => 'author', flags => 'i') if $::in{author};
+if($::in{sub} ne ''){
+  my $query = $::in{sub};
+  my $magicQuery = $query =~ tr/０-９/0-9/r;
+  @lines = grep {
+    my $row = splitField($_);
+    my $sub = $row->{sub} // '';
+    if($row->{category} eq 'magic'){
+      index(($sub =~ tr/０-９/0-9/r), $magicQuery) >= 0;
+    }
+    else { index($sub, $query) >= 0; }
+  } @lines;
+}
+
+sub splitArtsListNames {
+  my ($name, $category) = @_;
+  return (undef, $name) if $category ne 'magic';
+  return splitRecordListNames($name);
+}
 
 ### ソート --------------------------------------------------
 if($::in{sort}){
   my $s = $::in{sort};
-  if   ($s eq 'name')  { my @t = map { capField($_,'name')   } @lines; @lines = @lines[sort {$t[$a] cmp $t[$b]} 0 .. $#t]; }
+  if($s eq 'name'){
+    my @names = map {
+      my $row = splitField($_);
+      my ($pageTitle, $firstName) = splitArtsListNames($row->{name}, $row->{category});
+      $pageTitle // $firstName // '';
+    } @lines;
+    @lines = @lines[sort { $names[$a] cmp $names[$b] } 0 .. $#names];
+  }
   elsif($s eq 'author'){ my @t = map { capField($_,'author') } @lines; @lines = @lines[sort {$t[$a] cmp $t[$b]} 0 .. $#t]; }
   elsif($s eq 'date')  { my @t = map { capField($_,'date')   } @lines; @lines = @lines[sort {$t[$b] <=> $t[$a]} 0 .. $#t]; }
 }
@@ -81,19 +111,22 @@ foreach (@$pageLines) {
   my %pc = %{ splitField($_) };
 
   #分類
-  my $renderCategory = $categories{$pc{category}};
-  if($pc{sub} =~ /(?:属性|特殊)妖精魔法|秘奥魔法/){ $pc{sub} =~ s#／([0-9]+)#／ランク$1#; }
-  else { $pc{sub} =~ s#(／[0-9-～]+)#$1レベル#; }
-  $pc{sub} = '―' if $pc{category} eq 'skill';
+  my $category = $pc{category};
+  my $renderCategory = $categories{$category};
   $pc{category} = 'all' if $::in{category} eq 'all';
   
   next if $shouldSkip->(
     group => $pc{category},
   );
+  if($pc{sub} =~ /(?:属性|特殊)妖精魔法|秘奥魔法/){ $pc{sub} =~ s#／([0-9]+)#／ランク$1#; }
+  else { $pc{sub} =~ s#(／[0-9-～]+)#$1レベル#; }
+  $pc{sub} = '―' if $category eq 'skill';
   
   #名前
-  if($pc{category} =~ /magic|school/){
-    (my $divineMark, $pc{name}) = extractDivineMark($pc{name}) if $pc{category} =~ /magic/ && $pc{sub} =~ /神聖魔法/;
+  my ($pageTitle, $firstName) = splitArtsListNames($pc{name}, $category);
+  $pc{name} = $pageTitle // $firstName // '';
+  if($pc{category} eq 'school' || ($pc{category} eq 'magic' && !defined($pageTitle))){
+    (my $divineMark, $pc{name}) = extractDivineMark($pc{name}) if $pc{category} eq 'magic' && $pc{sub} =~ /神聖魔法/;
     $pc{name} = '【'.$pc{name}.'】';
     $pc{name} =~ s/\s?[－―‐–—─\-](.+?)[－―‐–—─\-]】$/】<span>－$1－<\/span>/;
     $pc{name} = $divineMark.$pc{name} if defined $divineMark;

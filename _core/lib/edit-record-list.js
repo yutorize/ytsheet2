@@ -31,8 +31,8 @@ class RecordListEditor {
     });
   }
 
-  register(record) {
-    this.setupRecord?.(record);
+  register(record, previousRecord) {
+    this.setupRecord?.(record, previousRecord);
     const row = this.rowTemplate.content.firstElementChild.cloneNode(true);
     const nameInput = record.querySelector(`[name="${record.dataset.recordName}"]`);
     const nameButton = row.querySelector('.record-order-name');
@@ -69,7 +69,7 @@ class RecordListEditor {
     const record = template.content.firstElementChild;
     this.lastNumberField.value = number;
     this.forms.append(record);
-    const nameInput = this.register(record);
+    const nameInput = this.register(record, record.previousElementSibling);
     this.changeOrder();
     nameInput.focus();
   }

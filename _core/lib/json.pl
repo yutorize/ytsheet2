@@ -32,13 +32,7 @@ if($id){
   }
   
   if($::in{log}){
-    %pc = (%pc, getLatestData($dir, $file,
-      'protect','forbidden','hide',
-      ( map {
-        my $s = imageSuffix($_);
-        "image$s","imageUpdate$s","imageFit$s","imagePercent$s","imagePositionX$s","imagePositionY$s","imageCopyright$s","imageCopyrightURL$s","imageSpoiler$s",
-      } 1 .. $set::image_maxcount)
-    ));
+    %pc = (%pc, getLatestData($dir, $file, latestDataKeysForLog()));
   }
   if($pc{forbidden}){
     my $LOGIN_ID = check;
