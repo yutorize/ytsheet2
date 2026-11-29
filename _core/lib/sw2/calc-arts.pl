@@ -70,6 +70,7 @@ sub dataCalc {
 
   #### エスケープ --------------------------------------------------
   $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
+  $NL{$_} = escapePcData($NL{$_}) foreach (keys %NL);
   $pc{tags} = normalizeHashtags($pc{tags});
 
   ### updatedLine --------------------------------------------------
