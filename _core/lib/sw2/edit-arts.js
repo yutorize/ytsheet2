@@ -6,6 +6,7 @@ const sheetMagicClassSelect = document.querySelector('#magic-class select');
 window.onload = function() {
   setupMagicDatalists();
   if(form.magicDataCustom.value === '1'){ restoreMagicClass(sheetMagicClassSelect); }
+  updateSheetMagicDataCustom();
   new RecordListEditor(document.getElementById('magic-records'), {
     setupRecord: checkMagicClass,
     onChange: updateMagicPageTitle,
@@ -145,7 +146,11 @@ function restoreMagicClass(select){
   select.querySelector('option[data-free="input"]').selected = true;
   selectInputCheck(select);
 }
+function updateSheetMagicDataCustom(){
+  form.magicDataCustom.value = isMagicClassFree(sheetMagicClassSelect) ? '1' : '0';
+}
 function updateMagicClass(){
+  updateSheetMagicDataCustom();
   for(const row of magicForms.children){ checkMagicClass(row); }
 }
 function magicDataRows(row){
@@ -227,11 +232,11 @@ function checkMagicClass(row, previousRecord){
   const select = magicClassSelectFor(row);
   const prefix = magicDataPrefix(row);
   const field = suffix=>row.querySelector(`[name="${prefix}${suffix}"]`);
-  const customField = select === sheetMagicClassSelect ? form.magicDataCustom : field('DataCustom');
+  const customField = field('DataCustom');
   let state = magicDataStates.get(row);
   if(!state){
     // 秘伝魔法で既定の系統名を自由記入した場合も、編集時に復元する。
-    if(select !== sheetMagicClassSelect && customField?.value === '1'){ restoreMagicClass(select); }
+    if(customField?.value === '1'){ restoreMagicClass(select); }
     const list = row.querySelector('.magic-data-list');
     const sortable = Sortable.create(list, {
       animation: 150,
