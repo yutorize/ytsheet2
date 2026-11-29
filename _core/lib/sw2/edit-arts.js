@@ -159,7 +159,6 @@ function rememberMagicData(row, state){
 function createMagicDataRow(row, label = '', value = ''){
   const item = document.createElement('dl');
   item.className = 'magic-data-row';
-  item.id = idNumSet('magic-data-row');
   const title = document.createElement('dt');
   const body = document.createElement('dd');
   const nameInput = document.createElement('input');
@@ -228,13 +227,14 @@ function checkMagicClass(row){
     // 自由記入で保存した系統は、再編集時にも自由記入モードに戻す。
     if(customField?.value === '1'){ restoreMagicClass(select); }
     const list = row.querySelector('.magic-data-list');
-    list.id = idNumSet('magic-data-list');
-    list.querySelectorAll('.magic-data-row').forEach(item=>{ item.id = idNumSet('magic-data-row'); });
-    // 現在の接頭辞を保持して、魔法内の項目番号だけを振り直す。
-    setSortable('(?:magic(?:[0-9]+_magic)?|schoolMagic[0-9]+)Data',`#${list.id}`,'.magic-data-row');
-    const sortable = Sortable.get(list);
-    // 秘伝魔法全体の .handle と区別し、内側の項目だけを並べ替える。
-    sortable.option('handle','.magic-data-handle');
+    const sortable = Sortable.create(list, {
+      animation: 150,
+      handle: '.magic-data-handle',
+      onUpdate: () => {
+        renumberMagicData(row);
+        form.dispatchEvent(new Event('change'));
+      },
+    });
     state = { byLabel:new Map(), byId:new Map(), freeRows:null, mode:null, signature:null, sortable };
     magicDataStates.set(row,state);
     list.addEventListener('input',event=>{
