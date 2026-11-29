@@ -339,13 +339,7 @@ sub loadSheetData {
         "$suffix" => ($pc{"image$suffix"} ? 0 : 1)
       } 1 .. $set::image_maxcount;
 
-      %pc = (%pc, getLatestData($dir, $file,
-        'protect','forbidden','hide',
-        ( map {
-          my $s = imageSuffix($_);
-          "image$s","imageUpdate$s","imageFit$s","imagePercent$s","imagePositionX$s","imagePositionY$s","imageCopyright$s","imageCopyrightURL$s","imageSpoiler$s",
-        } 1 .. $set::image_maxcount)
-      ));
+      %pc = (%pc, getLatestData($dir, $file, latestDataKeysForLog()));
       # 「画像がない」状態だけ当時を反映
       foreach my $suffix (keys %imageNotsets) {
         delete $pc{"image$suffix"} if $imageNotsets{$suffix};

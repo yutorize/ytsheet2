@@ -481,6 +481,18 @@ sub getPlayerName {
   return '';
 }
 
+### 過去ログに最新値を引き継ぐ項目 --------------------------------------------------
+sub latestDataKeysForLog {
+  my @imageKeys = qw/
+    image imageUpdate imageFit imagePercent imagePositionX imagePositionY
+    imageCopyright imageCopyrightURL imageSpoiler
+  /;
+  return (qw/protect forbidden hide/, map {
+    my $suffix = imageSuffix($_);
+    map { $_.$suffix } @imageKeys;
+  } 1 .. $set::image_maxcount);
+}
+
 ### 特定キーの最新データ取得 --------------------------------------------------
 sub getLatestData {
   my $dir = shift;
@@ -1439,11 +1451,7 @@ sub importSheetData {
         my @logLines = readSheetRecordLines($dataDir, $file, 'logs', $log, softError => 1);
         return $returnError->('404:指定された過去ログが見つかりませんでした。') unless @logLines;
 
-        my @latestKeys = ('protect', 'forbidden', 'hide', map {
-          my $s = imageSuffix($_);
-          "image$s", "imageUpdate$s", "imageFit$s", "imagePercent$s", "imagePositionX$s", "imagePositionY$s",
-          "imageCopyright$s", "imageCopyrightURL$s", "imageSpoiler$s",
-        } 1 .. $set::image_maxcount);
+        my @latestKeys = latestDataKeysForLog();
         my @latestValues = @pc{@latestKeys};
         %pc = $parseData->(@logLines);
         @pc{@latestKeys} = @latestValues;
