@@ -1021,13 +1021,13 @@ function sectionSelect(id){
 })();
 
 // セレクトorインプット ----------------------------------------
-function selectInputCheck(obj,keyword){
-  const name = obj.name.replace(/Select$/,'');
-  const input = obj.nextElementSibling;
-  const isFreeInput = keyword === undefined ? obj.selectedOptions[0]?.dataset.free === 'input' : obj.value === keyword;
+function selectInputCheck(select){
+  const name = select.name.replace(/Select$/,'');
+  const input = select.nextElementSibling;
+  const isFreeInput = select.selectedOptions[0]?.dataset.free === 'input';
 
-  obj.parentNode.classList.toggle('free', isFreeInput);
-  obj.name = isFreeInput ? name+'Select' : name;
+  select.parentNode.classList.toggle('free', isFreeInput);
+  select.name = isFreeInput ? name+'Select' : name;
   input.name = isFreeInput ? name : name+'Free';
 }
 
