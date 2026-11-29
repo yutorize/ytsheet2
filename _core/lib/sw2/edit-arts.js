@@ -246,7 +246,7 @@ function checkMagicClass(row, previousRecord){
         form.dispatchEvent(new Event('change'));
       },
     });
-    state = { byLabel:new Map(), byId:new Map(), signature:null, sortable };
+    state = { byLabel:new Map(), byId:new Map(), magic:null, signature:null, sortable };
     magicDataStates.set(row,state);
     list.addEventListener('input',event=>{
       if(event.target.name.endsWith('Label')){ refreshMagicDataHints(row); }
@@ -258,15 +258,13 @@ function checkMagicClass(row, previousRecord){
   state.sortable.option('disabled',!custom);
   const passive = field('ActionTypePassive').checked;
   const signature = `${magic}|${passive}`;
-  if(custom){
-    if(previousRecord){
-      for(const {label} of magicDataRows(previousRecord)){
-        createMagicDataRow(row, label);
-      }
+  const classChanged = state.magic !== null && state.magic !== magic;
+  if(custom && previousRecord){
+    for(const {label} of magicDataRows(previousRecord)){
+      createMagicDataRow(row, label);
     }
-    state.signature = null;
   }
-  else if(state.signature !== signature){
+  else if(classChanged || (!custom && state.signature !== signature)){
     const preset = Object.hasOwn(ARTS_MAGIC_DATA.presets,magic) ? ARTS_MAGIC_DATA.presets[magic] : ARTS_MAGIC_DATA.default;
     const ids = magic === '操気' && passive ? ['Cost','Premise'] : preset;
     row.querySelector('.magic-data-list').replaceChildren();
@@ -282,8 +280,9 @@ function checkMagicClass(row, previousRecord){
       }
       createMagicDataRow(row,label,value);
     });
-    state.signature = signature;
   }
+  state.magic = magic;
+  state.signature = custom ? null : signature;
   renumberMagicData(row);
   refreshMagicDataHints(row);
   const actionDisplay = custom || /^(騎芸|操気)$/.test(magic) ? '' : 'none';
