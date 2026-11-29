@@ -78,28 +78,32 @@ sub dataCalc {
     $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
     $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
   }
-  my $magicSubcategories;
-  if($pc{category} eq 'magic' && $magicNum > 1){
-    ($NL{sub}, $magicSubcategories) = magicListSubcategories(\%pc);
-  }
+  my $multipleMagics = $pc{category} eq 'magic' && $magicNum > 1;
+  $NL{sub} = magicListSubcategory(\%pc) if $multipleMagics;
   $NL{name}    = substr($NL{name}   , 0, 108).'..' if length($NL{name}   ) > 108;
   $NL{author}  = substr($NL{author} , 0,  25).'..' if length($NL{author} ) >  25;
-  $NL{sub}     = substr($NL{sub}    , 0,  40).'..' if !defined($magicSubcategories) && length($NL{sub}) > 40;
+  $NL{sub}     = substr($NL{sub}    , 0,  40).'..' if !$multipleMagics && length($NL{sub}) > 40;
   $NL{summary} = substr($NL{summary}, 0,  35).'..' if length($NL{summary}) >  35;
+
+  if($pc{category} eq 'magic'){
+    my @names;
+    if($multipleMagics && ($pc{forbidden} eq '' || $pc{forbidden} eq 'battle')){
+      @names = map { recordListText($pc{"${_}magicName"}) } @magicPrefixes;
+    }
+    if(defined $records->sheetTitle(\%pc)){
+      $NL{name} = joinRecordListValues($NL{name}).'>'.joinRecordListValues(deduplicate(@names));
+    }
+    else {
+      # 検索用の名前と山括弧の表記をそろえてから重複を除く。
+      $NL{name} = joinRecordListValues(deduplicate(escapeThanSign($NL{name}), @names));
+    }
+  }
+
   $::updatedLine =
     "$pc{id}<>$::file<>"
     . "$pc{birthTime}<>$::now<>$NL{name}<>$NL{author}<>"
     . "$pc{category}<>$NL{sub}<>$NL{summary}<>"
     . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<>";
-  if($pc{category} eq 'magic'){
-    my @names;
-    if(defined($magicSubcategories) && ($pc{forbidden} eq '' || $pc{forbidden} eq 'battle')){
-      @names = map { recordListText($pc{"${_}magicName"}) } @magicPrefixes;
-    }
-    my $hasPageTitle = defined($records->sheetTitle(\%pc)) ? 1 : 0;
-    $::updatedLine .= joinRecordListValues(deduplicate(@names)).'<>'
-      .($magicSubcategories // '')."<>$hasPageTitle<>";
-  }
 
   return %pc;
 }
