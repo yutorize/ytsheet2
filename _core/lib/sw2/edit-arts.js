@@ -3,10 +3,16 @@ const gameSystem = 'sw2';
 const magicForms = document.getElementById('magic-forms');
 const sheetMagicClassSelect = document.querySelector('#magic-class select');
 
+// チェックを外した状態も保存・出力する。
+form.addEventListener('formdata', ({formData}) => {
+  for(const input of form.querySelectorAll('input[type="checkbox"][name$="DataCustom"]')){
+    formData.set(input.name, input.checked ? '1' : '0');
+  }
+});
+
 window.onload = function() {
   setupMagicDatalists();
-  restoreMagicClass(sheetMagicClassSelect, form.magicDataCustom.value === '1');
-  updateSheetMagicDataCustom();
+  restoreMagicClass(sheetMagicClassSelect);
   new RecordListEditor(document.getElementById('magic-records'), {
     setupRecord: checkMagicClass,
     onChange: updateMagicPageTitle,
@@ -130,8 +136,9 @@ function magicDataFieldId(label){
 function magicClassSelectFor(row){
   return row.dataset.recordName ? sheetMagicClassSelect : row.querySelector('dl.class select');
 }
-function isMagicClassFree(select){
-  return select.selectedOptions[0]?.hasAttribute('data-free') ?? false;
+function isMagicDataCustom(row){
+  const checkbox = row.dataset.recordName ? form.magicDataCustom : row.querySelector('input[name$="DataCustom"]');
+  return checkbox.checked;
 }
 function magicClassValue(select){
   return select.selectedOptions[0]?.dataset.free === 'input' ? select.nextElementSibling.value : select.value;
@@ -140,20 +147,12 @@ function magicDataPrefix(row){
   if(row.dataset.recordName){ return row.dataset.recordName.replace(/Name$/, ''); }
   return row.querySelector('dl.class select').name.replace(/Class(?:Select)?$/, '');
 }
-function restoreMagicClass(select, wasCustom){
-  const restoreFreeOption = wasCustom && !isMagicClassFree(select);
-  if(!restoreFreeOption && select.selectedOptions[0]?.dataset.free !== 'fixed'){ return; }
-  select.nextElementSibling.value = select.value;
-  if(restoreFreeOption){
-    select.querySelector('option[data-free="input"]').selected = true;
-    selectInputCheck(select);
+function restoreMagicClass(select){
+  if(select.selectedOptions[0]?.dataset.free === 'fixed'){
+    select.nextElementSibling.value = select.value;
   }
 }
-function updateSheetMagicDataCustom(){
-  form.magicDataCustom.value = isMagicClassFree(sheetMagicClassSelect) ? '1' : '0';
-}
 function updateMagicClass(){
-  updateSheetMagicDataCustom();
   for(const row of magicForms.children){ checkMagicClass(row); }
 }
 function magicDataRows(row){
@@ -210,7 +209,7 @@ function renumberMagicData(row){
 }
 function refreshMagicDataHints(row){
   const select = magicClassSelectFor(row);
-  const custom = isMagicClassFree(select);
+  const custom = isMagicDataCustom(row);
   const magic = magicClassValue(select);
   row.querySelectorAll('.magic-data-row').forEach(item=>{
     const label = item.querySelector('dt input');
@@ -235,10 +234,9 @@ function checkMagicClass(row, previousRecord){
   const select = magicClassSelectFor(row);
   const prefix = magicDataPrefix(row);
   const field = suffix=>row.querySelector(`[name="${prefix}${suffix}"]`);
-  const customField = field('DataCustom');
   let state = magicDataStates.get(row);
   if(!state){
-    if(customField){ restoreMagicClass(select, customField.value === '1'); }
+    if(!row.dataset.recordName){ restoreMagicClass(select); }
     const list = row.querySelector('.magic-data-list');
     const sortable = Sortable.create(list, {
       animation: 150,
@@ -256,9 +254,8 @@ function checkMagicClass(row, previousRecord){
   }
   rememberMagicData(row,state);
   if(state.mode === 'free'){ state.freeRows = magicDataRows(row); }
-  const custom = isMagicClassFree(select);
+  const custom = isMagicDataCustom(row);
   const magic = magicClassValue(select);
-  if(customField){ customField.value = custom ? '1' : '0'; }
   state.sortable.option('disabled',!custom);
   const passive = field('ActionTypePassive').checked;
   const signature = `${magic}|${passive}`;
@@ -305,7 +302,7 @@ function checkMagicClass(row, previousRecord){
   else { level.removeAttribute('list'); }
 }
 function addMagicData(row){
-  if(!isMagicClassFree(magicClassSelectFor(row))){ return; }
+  if(!isMagicDataCustom(row)){ return; }
   createMagicDataRow(row);
   renumberMagicData(row);
   refreshMagicDataHints(row);
@@ -314,7 +311,7 @@ function addMagicData(row){
 }
 function removeMagicData(button){
   const row = button.closest('.input-data');
-  if(!isMagicClassFree(magicClassSelectFor(row))){ return; }
+  if(!isMagicDataCustom(row)){ return; }
   const item = button.closest('.magic-data-row');
   if([...item.querySelectorAll('input')].some(input=>input.value !== '') && !confirm(delConfirmText)){ return; }
   item.remove();

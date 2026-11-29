@@ -132,7 +132,7 @@ print <<"HTML";
         <dl class="class" id="magic-class" oninput="updateMagicClass()">
           <dt>系統<dd>@{[ selectInput 'magicClass','',@magic_classes ]} @{[ checkbox 'magicMinor','小魔法' ]}
         </dl>
-        @{[ input 'magicDataCustom','hidden' ]}
+        <dl><dt>項目ラベル<dd>@{[ checkbox 'magicDataCustom','自由記入','updateMagicClass' ]}</dl>
       </div>
       @{[ renderRecordList($records, \@magicOrder, \&renderMagicFields) ]}
       <div class="box">
@@ -392,9 +392,10 @@ sub renderMagicDataInputs {
   my $rows = $classPrefix && $prefix ne $classPrefix && !exists $pc{"${prefix}Name"} && !exists $pc{"${prefix}DataNum"}
     ? [] : data::arts::rows(\%pc, $prefix, $classPrefix);
   my $num = 0;
-  my $html = '<div class="magic-data-editor">'
+  my $html = $classPrefix ? '' : '<dl><dt>項目ラベル<dd>'
+    . checkbox("${prefix}DataCustom",'自由記入',"checkMagicClass(this.closest('.input-data'))").'</dl>';
+  $html .= '<div class="magic-data-editor">'
     . input("${prefix}DataNum",'hidden')
-    . ($classPrefix ? '' : input("${prefix}DataCustom",'hidden'))
     . '<div class="magic-data-list">';
   foreach my $row (@$rows){
     $num++;
