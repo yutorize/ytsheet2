@@ -74,18 +74,26 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   $NL{author} = $pc{author};
+  my $isMagic = $pc{category} eq 'magic';
   foreach (keys %NL){
+    if($isMagic && $_ eq 'name'){
+      $NL{name} = recordListText($pc{artsName});
+      # 山括弧は1文字として数え、一覧の名称を連結するときにエスケープし直す。
+      $NL{name} =~ s/&lt;/</g;
+      $NL{name} =~ s/&gt;/>/g;
+      next;
+    }
     $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
     $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
   }
-  my $multipleMagics = $pc{category} eq 'magic' && $magicNum > 1;
+  my $multipleMagics = $isMagic && $magicNum > 1;
   $NL{sub} = magicListSubcategory(\%pc) if $multipleMagics;
   $NL{name}    = substr($NL{name}   , 0, 108).'..' if length($NL{name}   ) > 108;
   $NL{author}  = substr($NL{author} , 0,  25).'..' if length($NL{author} ) >  25;
   $NL{sub}     = substr($NL{sub}    , 0,  40).'..' if !$multipleMagics && length($NL{sub}) > 40;
   $NL{summary} = substr($NL{summary}, 0,  35).'..' if length($NL{summary}) >  35;
 
-  if($pc{category} eq 'magic'){
+  if($isMagic){
     my @names;
     if($multipleMagics && ($pc{forbidden} eq '' || $pc{forbidden} eq 'battle')){
       @names = map { recordListText($pc{"${_}magicName"}) } @magicPrefixes;
