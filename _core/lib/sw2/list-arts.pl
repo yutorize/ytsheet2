@@ -118,6 +118,9 @@ foreach (@$pageLines) {
   next if $shouldSkip->(
     group => $pc{category},
   );
+  if($category eq 'magic'){
+    $pc{sub} =~ s#(／[0-9０-９～-]+)#$1 =~ tr/０-９/0-9/r#e;
+  }
   if($pc{sub} =~ /(?:属性|特殊)妖精魔法|秘奥魔法/){ $pc{sub} =~ s#／([0-9]+)#／ランク$1#; }
   else { $pc{sub} =~ s#(／[0-9-～]+)#$1レベル#; }
   $pc{sub} = '―' if $category eq 'skill';
@@ -125,8 +128,9 @@ foreach (@$pageLines) {
   #名前
   my ($pageTitle, $firstName) = splitArtsListNames($pc{name}, $category);
   $pc{name} = $pageTitle // $firstName // '';
-  if($pc{category} eq 'school' || ($pc{category} eq 'magic' && !defined($pageTitle))){
-    (my $divineMark, $pc{name}) = extractDivineMark($pc{name}) if $pc{category} eq 'magic' && $pc{sub} =~ /神聖魔法/;
+  my $showMagicName = $category eq 'magic' && !defined($pageTitle);
+  if($pc{category} eq 'school' || $showMagicName){
+    (my $divineMark, $pc{name}) = extractDivineMark($pc{name}) if $showMagicName && $pc{sub} =~ /神聖魔法/;
     $pc{name} = '【'.$pc{name}.'】';
     $pc{name} =~ s/\s?[－―‐–—─\-](.+?)[－―‐–—─\-]】$/】<span>－$1－<\/span>/;
     $pc{name} = $divineMark.$pc{name} if defined $divineMark;

@@ -222,8 +222,9 @@ sub selectInput {
   my $func = shift;
   if($func && $func !~ /\(.*?\);?$/){ $func .= '()'; }
   my $text = '<div class="select-input"><select name="'.$name.'" oninput="selectInputCheck(this);'.$func.'">'.option($name, @_);
-  $text .= '<option value="free">その他（自由記入）';
-  unless($text =~ /value="\Q$::pc{$name}\E"/){ $text .= '<option value="'.$::pc{$name}.'" selected>'.$::pc{$name}; }
+  my $hasValue = $text =~ /value="\Q$::pc{$name}\E"/;
+  $text .= '<option data-free="input" value="free">その他（自由記入）';
+  unless($hasValue){ $text .= '<option value="'.$::pc{$name}.'" data-free="fixed" selected>'.$::pc{$name}; }
   $text .= '</select>';
   $text .= '<input type="text" name="'.$name.'Free" list="list-'.$name.'"></div>';
   return $text;

@@ -2,17 +2,25 @@
 const gameSystem = 'sw2';
 const magicForms = document.getElementById('magic-forms');
 const sheetMagicClassSelect = document.querySelector('#magic-class select');
+const magicDataRowTemplate = document.getElementById('magic-data-row-template');
+
+// チェックを外した状態も保存・出力する。
+form.addEventListener('formdata', ({formData}) => {
+  for(const input of form.querySelectorAll('input[type="checkbox"][name$="DataCustom"]')){
+    formData.set(input.name, input.checked ? '1' : '0');
+  }
+});
 
 window.onload = function() {
   setupMagicDatalists();
-  if(form.magicDataCustom.value === '1'){ restoreMagicClass(sheetMagicClassSelect); }
+  restoreMagicClass(sheetMagicClassSelect);
   new RecordListEditor(document.getElementById('magic-records'), {
-    setupRecord: checkMagicClass,
+    setupRecord: setupMagicRecord,
     onChange: updateMagicPageTitle,
   });
   checkCategory();
   setSchoolItemList();
-  document.querySelectorAll('#school-magic-list .input-data').forEach(row => checkMagicClass(row));
+  document.querySelectorAll('#school-magic-list .input-data').forEach(row => setupMagicRecord(row));
   setupRangeField();
 
   changeColor();
@@ -122,6 +130,13 @@ function checkCategory(){
 }
 
 // 魔法系統・可変項目 ----------------------------------------
+// 消費欄を空欄から始める系統と、その入力候補。
+const magicCostDatalists = new Map([
+  ['終律', 'list-cost-song'],
+  ['賦術', 'list-cost-alchemy'],
+  ['相域', 'list-cost-geomancy'],
+  ['操気', 'list-cost-psychokinesis'],
+]);
 const magicDataStates = new WeakMap();
 function magicDataFieldId(label){
   return Object.hasOwn(ARTS_MAGIC_DATA.aliases,label) ? ARTS_MAGIC_DATA.aliases[label] : undefined;
@@ -129,17 +144,40 @@ function magicDataFieldId(label){
 function magicClassSelectFor(row){
   return row.dataset.recordName ? sheetMagicClassSelect : row.querySelector('dl.class select');
 }
+function isMagicDataCustom(row){
+  const checkbox = row.dataset.recordName ? form.magicDataCustom : row.querySelector('input[name$="DataCustom"]');
+  return checkbox.checked;
+}
+function magicClassValue(select){
+  return select.selectedOptions[0]?.dataset.free === 'input' ? select.nextElementSibling.value : select.value;
+}
+// 保存時に空欄が省かれるため、基準が空でも記録済みだと分かるようにする。
+const magicClassPresetMarker = ':';
+function magicClassPresetField(select){
+  return form.elements[select.name.replace(/Select$/, '')+'Preset'];
+}
+function getMagicClassPreset(select, currentClass){
+  const saved = magicClassPresetField(select).value;
+  return saved.startsWith(magicClassPresetMarker) ? saved.slice(magicClassPresetMarker.length) : currentClass;
+}
+function setMagicClassPreset(select){
+  magicClassPresetField(select).value = magicClassPresetMarker+magicClassValue(select);
+}
 function magicDataPrefix(row){
   if(row.dataset.recordName){ return row.dataset.recordName.replace(/Name$/, ''); }
   return row.querySelector('dl.class select').name.replace(/Class(?:Select)?$/, '');
 }
 function restoreMagicClass(select){
-  select.nextElementSibling.value = select.value;
-  select.value = 'free';
-  selectInputCheck(select);
+  if(select.selectedOptions[0]?.dataset.free === 'fixed'){
+    select.nextElementSibling.value = select.value;
+  }
+  else if(magicClassPresetField(select).hasAttribute('data-free-class')){
+    select.nextElementSibling.value = select.value;
+    select.querySelector('option[data-free="input"]').selected = true;
+    selectInputCheck(select);
+  }
 }
 function updateMagicClass(){
-  form.magicDataCustom.value = sheetMagicClassSelect.value === 'free' ? '1' : '0';
   for(const row of magicForms.children){ checkMagicClass(row); }
 }
 function magicDataRows(row){
@@ -157,33 +195,27 @@ function rememberMagicData(row, state){
   }
 }
 function createMagicDataRow(row, label = '', value = ''){
-  const item = document.createElement('dl');
-  item.className = 'magic-data-row';
-  const title = document.createElement('dt');
-  const body = document.createElement('dd');
-  const nameInput = document.createElement('input');
-  nameInput.type = 'text';
-  nameInput.setAttribute('aria-label','項目名');
-  nameInput.setAttribute('list','list-magic-data-label');
-  nameInput.value = label;
-  const valueInput = document.createElement('input');
-  valueInput.type = 'text';
-  valueInput.setAttribute('aria-label','項目の値');
-  valueInput.value = value;
-  const handle = document.createElement('span');
-  handle.className = 'magic-data-handle';
-  handle.title = 'ドラッグして並べ替え';
-  handle.textContent = '::';
-  handle.hidden = true;
-  const remove = document.createElement('button');
-  remove.type = 'button';
-  remove.className = 'magic-data-remove';
-  remove.textContent = '削除';
-  remove.addEventListener('click',()=>removeMagicData(remove));
-  title.append(handle,nameInput);
-  body.append(valueInput,remove);
-  item.append(title,body);
+  const item = magicDataRowTemplate.content.firstElementChild.cloneNode(true);
+  item.querySelector('dt input').value = label;
+  item.querySelector('dd input').value = value;
   row.querySelector('.magic-data-list').append(item);
+}
+function applyMagicDataPreset(row, magic, usePassivePreset, state){
+  const preset = Object.hasOwn(ARTS_MAGIC_DATA.presets,magic) ? ARTS_MAGIC_DATA.presets[magic] : ARTS_MAGIC_DATA.default;
+  const ids = usePassivePreset ? ARTS_MAGIC_DATA.passivePresets[magic] : preset;
+  const overrides = Object.hasOwn(ARTS_MAGIC_DATA.labels,magic) ? ARTS_MAGIC_DATA.labels[magic] : {};
+  row.querySelector('.magic-data-list').replaceChildren();
+  for(const id of ids){
+    const label = overrides[id] || ARTS_MAGIC_DATA.fields[id].label;
+    let value = state.byId.get(id) ?? state.byLabel.get(label) ?? '';
+    if(id === 'Cost'){
+      if(magicCostDatalists.has(magic)){
+        if(value === 'MP'){ value = ''; }
+      }
+      else if((row.dataset.recordName || magic !== '') && value === ''){ value = 'MP'; }
+    }
+    createMagicDataRow(row,label,value);
+  }
 }
 function renumberMagicData(row){
   const prefix = magicDataPrefix(row);
@@ -196,8 +228,8 @@ function renumberMagicData(row){
 }
 function refreshMagicDataHints(row){
   const select = magicClassSelectFor(row);
-  const custom = select.value === 'free';
-  const magic = custom ? select.nextElementSibling.value : select.value;
+  const custom = isMagicDataCustom(row);
+  const magic = magicClassValue(select);
   row.querySelectorAll('.magic-data-row').forEach(item=>{
     const label = item.querySelector('dt input');
     const value = item.querySelector('dd input');
@@ -208,7 +240,7 @@ function refreshMagicDataHints(row){
     const id = magicDataFieldId(label.value);
     let list = ARTS_MAGIC_DATA.fields[id]?.list;
     if(id === 'Cost'){
-      list = new Map([['終律','list-cost-song'],['賦術','list-cost-alchemy'],['相域','list-cost-geomancy'],['操気','list-cost-psychokinesis']]).get(magic) || 'list-cost';
+      list = magicCostDatalists.get(magic) || 'list-cost';
     }
     if(magic.length === 2 && (id === 'Target' || id === 'Range')){ list += '-craft'; }
     if(id === 'Type' && magic === '騎芸'){ list = 'list-magic-mount'; }
@@ -217,72 +249,55 @@ function refreshMagicDataHints(row){
   });
   row.querySelector('.magic-data-controls').hidden = !custom;
 }
-function checkMagicClass(row, previousRecord){
+function setupMagicRecord(row, previousRecord){
+  if(!row.dataset.recordName){ restoreMagicClass(magicClassSelectFor(row)); }
+  const list = row.querySelector('.magic-data-list');
+  const sortable = Sortable.create(list, {
+    animation: 150,
+    handle: '.magic-data-handle',
+    onUpdate: () => {
+      renumberMagicData(row);
+      form.dispatchEvent(new Event('change'));
+    },
+  });
+  const state = { byLabel: new Map(), byId: new Map(), sortable, signature: null };
+  magicDataStates.set(row,state);
+  list.addEventListener('input',event=>{
+    if(event.target.name.endsWith('Label')){ refreshMagicDataHints(row); }
+  });
+
+  rememberMagicData(row,state);
+  if(previousRecord && isMagicDataCustom(row)){
+    for(const {label} of magicDataRows(previousRecord)){
+      createMagicDataRow(row, label);
+    }
+  }
+  updateMagicData(row,state,list.hasAttribute('data-keep-rows'));
+}
+function checkMagicClass(row){
+  const state = magicDataStates.get(row);
+  if(!state){ return; }
+  rememberMagicData(row,state);
+  updateMagicData(row,state);
+}
+function updateMagicData(row, state, keepRows = false){
   const select = magicClassSelectFor(row);
   const prefix = magicDataPrefix(row);
   const field = suffix=>row.querySelector(`[name="${prefix}${suffix}"]`);
-  const customField = field('DataCustom');
-  let state = magicDataStates.get(row);
-  if(!state){
-    // 自由記入で保存した系統は、再編集時にも自由記入モードに戻す。
-    if(customField?.value === '1'){ restoreMagicClass(select); }
-    const list = row.querySelector('.magic-data-list');
-    const sortable = Sortable.create(list, {
-      animation: 150,
-      handle: '.magic-data-handle',
-      onUpdate: () => {
-        renumberMagicData(row);
-        form.dispatchEvent(new Event('change'));
-      },
-    });
-    state = { byLabel:new Map(), byId:new Map(), freeRows:null, mode:null, signature:null, sortable };
-    magicDataStates.set(row,state);
-    list.addEventListener('input',event=>{
-      if(event.target.name.endsWith('Label')){ refreshMagicDataHints(row); }
-    });
-  }
-  rememberMagicData(row,state);
-  if(state.mode === 'free'){ state.freeRows = magicDataRows(row); }
-  const custom = select.value === 'free';
-  const magic = custom ? select.nextElementSibling.value : select.value;
-  if(customField){ customField.value = custom ? '1' : '0'; }
+  const custom = isMagicDataCustom(row);
+  const magic = magicClassValue(select);
+  const presetClass = getMagicClassPreset(select, magic);
+  const usePassivePreset = field('ActionTypePassive').checked && Object.hasOwn(ARTS_MAGIC_DATA.passivePresets,presetClass);
+  const signature = `${presetClass}|${usePassivePreset}`;
   state.sortable.option('disabled',!custom);
-  const passive = field('ActionTypePassive').checked;
-  const signature = `${magic}|${passive}`;
-  if(custom){
-    if(previousRecord){
-      for(const {label} of magicDataRows(previousRecord)){
-        createMagicDataRow(row, label);
-      }
-    }
-    else if(state.mode === 'preset' && state.freeRows){
-      row.querySelector('.magic-data-list').replaceChildren();
-      state.freeRows.forEach(item=>createMagicDataRow(row,item.label,item.value));
-    }
-    state.signature = null;
+  if(!custom && !keepRows && state.signature !== signature){
+    applyMagicDataPreset(row, presetClass, usePassivePreset, state);
   }
-  else if(state.mode !== 'preset' || state.signature !== signature){
-    const preset = Object.hasOwn(ARTS_MAGIC_DATA.presets,magic) ? ARTS_MAGIC_DATA.presets[magic] : ARTS_MAGIC_DATA.default;
-    const ids = magic === '操気' && passive ? ['Cost','Premise'] : preset;
-    row.querySelector('.magic-data-list').replaceChildren();
-    ids.forEach(id=>{
-      const overrides = Object.hasOwn(ARTS_MAGIC_DATA.labels,magic) ? ARTS_MAGIC_DATA.labels[magic] : {};
-      const label = overrides[id] || ARTS_MAGIC_DATA.fields[id].label;
-      let value = state.byId.get(id) ?? state.byLabel.get(label) ?? '';
-      if(id === 'Cost'){
-        if(['終律','賦術','相域','操気'].includes(magic)){
-          if(value === 'MP'){ value = ''; }
-        }
-        else if((row.dataset.recordName || magic !== '') && value === ''){ value = 'MP'; }
-      }
-      createMagicDataRow(row,label,value);
-    });
-    state.signature = signature;
-  }
-  state.mode = custom ? 'free' : 'preset';
+  state.signature = custom ? null : signature;
   renumberMagicData(row);
   refreshMagicDataHints(row);
-  const actionDisplay = custom || /^(騎芸|操気)$/.test(magic) ? '' : 'none';
+  const isFreeClass = select.selectedOptions[0]?.hasAttribute('data-free');
+  const actionDisplay = custom || isFreeClass || /^(騎芸|操気)$/.test(magic) ? '' : 'none';
   field('ActionTypePassive').parentNode.style.display = actionDisplay;
   field('ActionTypeMajor').parentNode.style.display = actionDisplay;
   row.querySelector('dl.summary').style.display = /^(呪印|貴格|城識)$/.test(magic) ? 'none' : '';
@@ -292,7 +307,7 @@ function checkMagicClass(row, previousRecord){
   else { level.removeAttribute('list'); }
 }
 function addMagicData(row){
-  if(magicClassSelectFor(row).value !== 'free'){ return; }
+  if(!isMagicDataCustom(row)){ return; }
   createMagicDataRow(row);
   renumberMagicData(row);
   refreshMagicDataHints(row);
@@ -301,7 +316,7 @@ function addMagicData(row){
 }
 function removeMagicData(button){
   const row = button.closest('.input-data');
-  if(magicClassSelectFor(row).value !== 'free'){ return; }
+  if(!isMagicDataCustom(row)){ return; }
   const item = button.closest('.magic-data-row');
   if([...item.querySelectorAll('input')].some(input=>input.value !== '') && !confirm(delConfirmText)){ return; }
   item.remove();
@@ -406,7 +421,7 @@ setSortable('schoolArts','#arts-list','.input-data');
 function addSchoolMagic(){
   const row = createRow('school-magic','schoolMagicNum');
   document.querySelector("#school-magic-list").append(row);
-  checkMagicClass(row);
+  setupMagicRecord(row);
 }
 // 削除
 function delSchoolMagic(){

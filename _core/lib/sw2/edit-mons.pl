@@ -73,9 +73,15 @@ print <<"HTML";
         <dt>分類</dt>
         <dd>
           <div class="select-input">
-            <select name="taxa" oninput="selectInputCheck(this,'その他')">
+            <select name="taxa" oninput="selectInputCheck(this)">
             @{[
-              map { '<option '. ($pc{taxa} eq @$_[0] ? ' selected': '') .">@$_[0]</option>" } @data::taxa
+              map {
+                my ($taxa) = @$_;
+                '<option'
+                  . ($taxa eq 'その他' ? ' data-free="input"' : '')
+                  . ($pc{taxa} eq $taxa ? ' selected' : '')
+                  . ">$taxa</option>"
+              } @data::taxa
             ]}
             @{[
               ($pc{taxa} && !grep { @$_[0] eq $pc{taxa} } @data::taxa) ? "<option selected>$pc{taxa}</option>" : ''

@@ -1021,17 +1021,14 @@ function sectionSelect(id){
 })();
 
 // セレクトorインプット ----------------------------------------
-function selectInputCheck(obj,keyword = 'free'){
-  let name = obj.getAttribute('name').replace(/Select$/,'');
-  obj.parentNode.classList.toggle('free', obj.value === keyword);
-  if(obj.value === keyword){
-    if(document.querySelector(`input[name="${name}Free"]`)) document.querySelector(`input[name="${name}Free"]`).setAttribute('name', name);
-    if(document.querySelector(`select[name="${name}"]`   )) document.querySelector(`select[name="${name}"]`   ).setAttribute('name', name+'Select');
-  }
-  else {
-    if(document.querySelector(`select[name="${name}Select"]`)) document.querySelector(`select[name="${name}Select"]`).setAttribute('name', name);
-    if(document.querySelector(`input[name="${name}"]`       )) document.querySelector(`input[name="${name}"]`       ).setAttribute('name', name+'Free');
-  }
+function selectInputCheck(select){
+  const name = select.name.replace(/Select$/,'');
+  const input = select.nextElementSibling;
+  const isFreeInput = select.selectedOptions[0]?.dataset.free === 'input';
+
+  select.parentNode.classList.toggle('free', isFreeInput);
+  select.name = isFreeInput ? name+'Select' : name;
+  input.name = isFreeInput ? name : name+'Free';
 }
 
 // 表示／非表示 ----------------------------------------
