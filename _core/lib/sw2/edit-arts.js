@@ -151,12 +151,17 @@ function isMagicDataCustom(row){
 function magicClassValue(select){
   return select.selectedOptions[0]?.dataset.free === 'input' ? select.nextElementSibling.value : select.value;
 }
+// 保存時に空欄が省かれるため、基準が空でも記録済みだと分かるようにする。
+const magicClassPresetMarker = ':';
 function magicClassPresetField(select){
   return form.elements[select.name.replace(/Select$/, '')+'Preset'];
 }
+function getMagicClassPreset(select, currentClass){
+  const saved = magicClassPresetField(select).value;
+  return saved.startsWith(magicClassPresetMarker) ? saved.slice(magicClassPresetMarker.length) : currentClass;
+}
 function setMagicClassPreset(select){
-  // 保存時に空欄が省かれても、空の系統を選んだことが分かるようにする。
-  magicClassPresetField(select).value = ':'+magicClassValue(select);
+  magicClassPresetField(select).value = magicClassPresetMarker+magicClassValue(select);
 }
 function magicDataPrefix(row){
   if(row.dataset.recordName){ return row.dataset.recordName.replace(/Name$/, ''); }
@@ -276,8 +281,7 @@ function updateMagicData(row, state, keepRows = false){
   const field = suffix=>row.querySelector(`[name="${prefix}${suffix}"]`);
   const custom = isMagicDataCustom(row);
   const magic = magicClassValue(select);
-  const savedPreset = magicClassPresetField(select).value;
-  const presetClass = savedPreset.startsWith(':') ? savedPreset.slice(1) : magic;
+  const presetClass = getMagicClassPreset(select, magic);
   const passive = field('ActionTypePassive').checked;
   const signature = `${presetClass}|${passive}`;
   state.sortable.option('disabled',!custom);
