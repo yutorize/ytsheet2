@@ -129,10 +129,10 @@ print <<"HTML";
         <dl id="magic-page-title" @{[ $multipleMagics ? '' : 'hidden' ]}>
           <dt>ページタイトル<dd>@{[ input 'magicPageTitle','text','setName',($multipleMagics ? '' : 'disabled') ]}
         </dl>
-        <dl class="class" id="magic-class" oninput="updateMagicClass()">
-          <dt>系統<dd>@{[ selectInput 'magicClass','',@magic_classes ]} @{[ checkbox 'magicMinor','小魔法' ]}
+        <dl class="class" id="magic-class" onchange="updateMagicClass()">
+          <dt>系統<dd>@{[ renderMagicClassFields('magic') ]} @{[ checkbox 'magicMinor','小魔法' ]}
         </dl>
-        @{[ input 'magicDataCustom','hidden' ]}
+        @{[ renderMagicDataCustomCheckbox('magic', 'updateMagicClass') ]}
       </div>
       @{[ renderRecordList($records, \@magicOrder, \&renderMagicFields) ]}
       <div class="box">
@@ -285,11 +285,11 @@ print <<"HTML";
               return <<~"ROW";
               <div class="input-data" id="school-magic-row${num}">
                 <div class="handle"></div>
-                <dl class="name     "><dt>名称        <dd>【@{[ input "schoolMagic${num}Name",'' ]}】<br>
-                                                          @{[ checkbox "schoolMagic${num}ActionTypePassive",'常時',"checkMagicClass(this.closest('.input-data'))" ]}@{[ checkbox "schoolMagic${num}ActionTypeMajor",'主動作' ]}@{[ checkbox "schoolMagic${num}ActionTypeMinor",'補助動作' ]}@{[ checkbox "schoolMagic${num}ActionTypeSetup",'戦闘準備' ]}</dl>
-                <dl class="class    " oninput="checkMagicClass(this.closest('.input-data'))"><dt>系統        <dd>@{[ selectInput "schoolMagic${num}Class","",@magic_classes ]}</dl>
+                @{[ renderMagicNameFields("schoolMagic$num") ]}
+                <dl class="class    " onchange="checkMagicClass(this.closest('.input-data'))"><dt>系統        <dd>@{[ renderMagicClassFields("schoolMagic$num") ]}</dl>
                 <dl class="a-cost   "><dt>必要名誉点  <dd>@{[ input "schoolMagic${num}AcquireCost" ]}</dl>
                 <dl class="level    "><dt>習得レベル  <dd>@{[ input "schoolMagic${num}Lv" ]}</dl>
+                @{[ renderMagicDataCustomCheckbox("schoolMagic$num", "checkMagicClass(this.closest('.input-data'))") ]}
                 @{[ renderMagicDataInputs("schoolMagic$num") ]}
                 <dl class="summary  "><dt>概要        <dd>@{[ input "schoolMagic${num}Summary" ]}</dl>
                 <dl class="effect   "><dt>効果        <dd><textarea name="schoolMagic${num}Effect">$pc{"schoolMagic${num}Effect"}</textarea></dl>
@@ -366,18 +366,33 @@ HTML
 
 print renderEditPageEnd(
   notes => '(C)Group SNE「ソード・ワールド'.($::SW2_0 ? '2.0' : '2.5').'」',
-  extraHtml => renderDataList().renderMagicDataSchema(),
+  extraHtml => renderDataList().renderMagicDataSchema()
+    . '<template id="magic-data-row-template">'.renderMagicDataRow().'</template>',
 );
+
+sub renderMagicClassFields ($prefix) {
+  my $classField = "${prefix}Class";
+  my $freeClass = ($pc{"${classField}Select"} // '') eq 'free' ? 'data-free-class' : '';
+  return selectInput($classField, 'setMagicClassPreset(this)', @magic_classes)
+    . input("${classField}Preset", 'hidden', '', $freeClass);
+}
+
+sub renderMagicNameFields ($prefix, %options) {
+  return '<dl class="name"><dt>名称<dd>【'
+    . input("${prefix}Name", '', $options{onNameInput}).'】<br>'
+    . join($options{actionSeparator} // '',
+      checkbox("${prefix}ActionTypePassive", '常時', "checkMagicClass(this.closest('.input-data'))"),
+      checkbox("${prefix}ActionTypeMajor", '主動作'),
+      checkbox("${prefix}ActionTypeMinor", '補助動作'),
+      checkbox("${prefix}ActionTypeSetup", '戦闘準備'),
+    )
+    . '</dl>';
+}
 
 sub renderMagicFields ($recordPrefix) {
   my $prefix = $recordPrefix.'magic';
   return <<~"HTML";
-    <dl class="name"><dt>名称<dd>【@{[ input "${prefix}Name",'','setName' ]}】<br>
-      @{[ checkbox "${prefix}ActionTypePassive",'常時',"checkMagicClass(this.closest('.input-data'))" ]}
-      @{[ checkbox "${prefix}ActionTypeMajor",'主動作' ]}
-      @{[ checkbox "${prefix}ActionTypeMinor",'補助動作' ]}
-      @{[ checkbox "${prefix}ActionTypeSetup",'戦闘準備' ]}
-    </dl>
+    @{[ renderMagicNameFields($prefix, onNameInput => 'setName', actionSeparator => ' ') ]}
     <dl class="level"><dt>習得レベル<dd>@{[ input "${prefix}Level" ]}</dl>
     @{[ renderMagicDataInputs($prefix, 'magic') ]}
     <dl class="summary"><dt>概要<dd>@{[ input "${prefix}Summary" ]}</dl>
@@ -385,28 +400,39 @@ sub renderMagicFields ($recordPrefix) {
   HTML
 }
 
+sub renderMagicDataCustomCheckbox ($prefix, $onInput) {
+  return '<dl><dt>項目ラベル<dd>'
+    . checkbox("${prefix}DataCustom", '自由記入', $onInput).'</dl>';
+}
+
 # 可変項目は通常魔法と秘伝魔法で同じフォームを使う。
 sub renderMagicDataInputs {
   my ($prefix, $classPrefix) = @_;
+  my $keepRows = $::mode ne 'blanksheet' && exists $pc{"${prefix}DataNum"};
   # 追加用テンプレートには、挿入時に現在の共通系統に沿った項目を設定する。
   my $rows = $classPrefix && $prefix ne $classPrefix && !exists $pc{"${prefix}Name"} && !exists $pc{"${prefix}DataNum"}
     ? [] : data::arts::rows(\%pc, $prefix, $classPrefix);
   my $num = 0;
   my $html = '<div class="magic-data-editor">'
     . input("${prefix}DataNum",'hidden')
-    . ($classPrefix ? '' : input("${prefix}DataCustom",'hidden'))
-    . '<div class="magic-data-list">';
+    . '<div class="magic-data-list"'.($keepRows ? ' data-keep-rows' : '').'>';
   foreach my $row (@$rows){
     $num++;
-    $html .= '<dl class="magic-data-row"><dt>'
-      . '<span class="magic-data-handle" title="ドラッグして並べ替え" hidden>::</span>'
-      . input("${prefix}Data${num}Label",'','','readonly list="list-magic-data-label" aria-label="項目名"')
-      . '<dd>'.input("${prefix}Data${num}Value",'','','aria-label="項目の値"')
-      . '<button type="button" class="magic-data-remove" onclick="removeMagicData(this)" hidden>削除</button></dl>';
+    $html .= renderMagicDataRow("${prefix}Data$num", $row);
   }
   return $html.'</div><div class="magic-data-controls" hidden>'
     . qq|<button type="button" onclick="addMagicData(this.closest('.input-data'))">項目を追加</button>|
     . '</div></div>';
+}
+sub renderMagicDataRow {
+  my ($prefix, $row) = @_;
+  my $labelAttributes = $row ? qq| name="${prefix}Label" value="$row->{Label}"| : '';
+  my $valueAttributes = $row ? qq| name="${prefix}Value" value="$row->{Value}"| : '';
+  return '<dl class="magic-data-row"><dt>'
+    . '<span class="magic-data-handle" title="ドラッグして並べ替え" hidden>::</span>'
+    . qq|<input type="text"$labelAttributes readonly list="list-magic-data-label" aria-label="項目名">|
+    . qq|<dd><input type="text"$valueAttributes aria-label="項目の値">|
+    . '<button type="button" class="magic-data-remove" onclick="removeMagicData(this)" hidden>削除</button></dl>';
 }
 sub renderMagicDataSchema {
   require JSON::PP;
