@@ -384,6 +384,7 @@ sub renderMagicNameFields ($prefix, %options) {
       checkbox("${prefix}ActionTypePassive", '常時', "checkMagicClass(this.closest('.input-data'))"),
       checkbox("${prefix}ActionTypeMajor", '主動作'),
       checkbox("${prefix}ActionTypeMinor", '補助動作'),
+      checkbox("${prefix}ActionTypeActive", '宣言'),
       checkbox("${prefix}ActionTypeSetup", '戦闘準備'),
     )
     . '</dl>';
