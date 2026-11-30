@@ -125,8 +125,9 @@ foreach (@$pageLines) {
   #名前
   my ($pageTitle, $firstName) = splitArtsListNames($pc{name}, $category);
   $pc{name} = $pageTitle // $firstName // '';
-  if($pc{category} eq 'school' || ($pc{category} eq 'magic' && !defined($pageTitle))){
-    (my $divineMark, $pc{name}) = extractDivineMark($pc{name}) if $pc{category} eq 'magic' && $pc{sub} =~ /神聖魔法/;
+  my $showMagicName = $category eq 'magic' && !defined($pageTitle);
+  if($pc{category} eq 'school' || $showMagicName){
+    (my $divineMark, $pc{name}) = extractDivineMark($pc{name}) if $showMagicName && $pc{sub} =~ /神聖魔法/;
     $pc{name} = '【'.$pc{name}.'】';
     $pc{name} =~ s/\s?[－―‐–—─\-](.+?)[－―‐–—─\-]】$/】<span>－$1－<\/span>/;
     $pc{name} = $divineMark.$pc{name} if defined $divineMark;
