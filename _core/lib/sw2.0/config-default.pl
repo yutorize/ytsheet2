@@ -5,7 +5,6 @@ use utf8;
 package set;
 
 require $::core_dir . '/lib/config-default.pl';
-require $::core_dir . '/lib/sw2/config-field-max-lengths.pl';
 
 our $game = 'sw2';
 our $system_id = 'sw2.0';
@@ -191,5 +190,16 @@ our @effects = (
       sheetType => 'arts',
     },
   );
+
+# 魔法・神格・流派の項目の最大文字数
+our %fieldMaxLengths;
+$fieldMaxLengths{a} = {
+  magicClass => { max => 26, category => 'magic' },
+  magicLevel => { max =>  6, category => 'magic', recordKey => 'magic' },
+  godClass   => { max =>  4, category => 'god' },
+  godRank    => { max =>  3, category => 'god' },
+  godArea    => { max => 30, category => 'god' },
+  schoolArea => { max => 30, category => 'school' },
+};
 
 1;
