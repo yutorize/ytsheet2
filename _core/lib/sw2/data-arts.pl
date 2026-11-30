@@ -47,6 +47,7 @@ my %presets = (
 my %passivePresets = (
   '操気' => [qw/Cost Premise/],
 );
+my @allActionTypeClasses = qw/騎芸 操気/;
 my %labels = (
   '呪歌' => { Condition => '効果発生条件' },
   '相域' => { Duration => '効果の時間' },
@@ -72,9 +73,14 @@ sub schema {
   return {
     fields => \%fields, presets => \%presets, passivePresets => \%passivePresets,
     labels => \%labels, aliases => \%aliases, default => \@default,
+    allActionTypeClasses => \@allActionTypeClasses,
   };
 }
 sub baseClass { return ($_[0] // '') =~ s/ \(小魔法\)$//r; }
+sub allowsAllActionTypes {
+  my $class = baseClass($_[0]);
+  return scalar grep { $_ eq $class } @allActionTypeClasses;
+}
 sub label {
   my ($id,$class) = @_;
   my $overrides = $labels{baseClass($class)} // {};
