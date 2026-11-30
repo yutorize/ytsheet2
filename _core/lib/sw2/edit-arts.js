@@ -236,7 +236,15 @@ function checkMagicClass(row, previousRecord){
   const select = magicClassSelectFor(row);
   const prefix = magicDataPrefix(row);
   const field = suffix=>row.querySelector(`[name="${prefix}${suffix}"]`);
+  const custom = isMagicDataCustom(row);
+  const option = select.selectedOptions[0];
+  const magic = magicClassValue(select);
+  const passive = field('ActionTypePassive').checked;
   let state = magicDataStates.get(row);
+  // 自由入力欄の文字を変えても、選択時の項目構成を保つ。
+  const presetState = state ?? magicDataStates.get(previousRecord);
+  const presetClass = presetState && presetState.classOption === option ? presetState.presetClass : magic;
+  const signature = `${presetClass}|${passive}`;
   if(!state){
     if(!row.dataset.recordName){ restoreMagicClass(select); }
     const list = row.querySelector('.magic-data-list');
@@ -248,28 +256,27 @@ function checkMagicClass(row, previousRecord){
         form.dispatchEvent(new Event('change'));
       },
     });
-    state = { byLabel:new Map(), byId:new Map(), magic:null, signature:null, sortable };
+    state = {
+      byLabel: new Map(), byId: new Map(), classOption: option, presetClass, sortable,
+      signature: !custom && list.hasAttribute('data-keep-rows') ? signature : null,
+    };
     magicDataStates.set(row,state);
     list.addEventListener('input',event=>{
       if(event.target.name.endsWith('Label')){ refreshMagicDataHints(row); }
     });
   }
   rememberMagicData(row,state);
-  const custom = isMagicDataCustom(row);
-  const magic = magicClassValue(select);
   state.sortable.option('disabled',!custom);
-  const passive = field('ActionTypePassive').checked;
-  const signature = `${magic}|${passive}`;
-  const classChanged = state.magic !== null && state.magic !== magic;
   if(custom && previousRecord){
     for(const {label} of magicDataRows(previousRecord)){
       createMagicDataRow(row, label);
     }
   }
-  else if(classChanged || (!custom && state.signature !== signature)){
-    applyMagicDataPreset(row, magic, passive, state);
+  else if(state.presetClass !== presetClass || (!custom && state.signature !== signature)){
+    applyMagicDataPreset(row, presetClass, passive, state);
   }
-  state.magic = magic;
+  state.classOption = option;
+  state.presetClass = presetClass;
   state.signature = custom ? null : signature;
   renumberMagicData(row);
   refreshMagicDataHints(row);
