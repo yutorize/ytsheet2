@@ -73,6 +73,7 @@ if($::in{sub} ne ''){
     my $row = splitField($_);
     my $sub = $row->{sub} // '';
     if($row->{category} eq 'magic'){
+      $sub = magicListSubcategoryText($sub) // $sub;
       index(($sub =~ tr/０-９/0-9/r), $magicQuery) >= 0;
     }
     else { index($sub, $query) >= 0; }
@@ -83,6 +84,24 @@ sub splitArtsListNames {
   my ($name, $category) = @_;
   return (undef, $name) if $category ne 'magic';
   return splitRecordListNames($name);
+}
+
+sub magicListSubcategoryText {
+  my ($sub, $formatLevels) = @_;
+  my ($class, $minor, @levels) = splitMagicListSubcategory($sub // '');
+  return undef unless defined $class;
+
+  if($formatLevels){
+    my $isRank = $class =~ /(?:属性|特殊)妖精魔法|秘奥魔法/;
+    foreach my $level (@levels){
+      $level =~ s{\A([0-9０-９]+(?:\s*[-－～〜]\s*[0-9０-９]+)?)}{
+        my $number = $1 =~ tr/０-９/0-9/r;
+        $isRank ? "ランク$number" : "${number}レベル";
+      }e;
+    }
+  }
+  push @levels, '小魔法' if $minor;
+  return join('／', $class, @levels);
 }
 
 ### ソート --------------------------------------------------
@@ -118,11 +137,15 @@ foreach (@$pageLines) {
   next if $shouldSkip->(
     group => $pc{category},
   );
-  if($category eq 'magic'){
-    $pc{sub} =~ s#(／[0-9０-９～-]+)#$1 =~ tr/０-９/0-9/r#e;
+  my $magicSub = $category eq 'magic' ? magicListSubcategoryText($pc{sub}, 1) : undef;
+  if(defined $magicSub){ $pc{sub} = $magicSub; }
+  else {
+    if($category eq 'magic'){
+      $pc{sub} =~ s#(／[0-9０-９～-]+)#$1 =~ tr/０-９/0-9/r#e;
+    }
+    if($pc{sub} =~ /(?:属性|特殊)妖精魔法|秘奥魔法/){ $pc{sub} =~ s#／([0-9]+)#／ランク$1#; }
+    else { $pc{sub} =~ s#(／[0-9-～]+)#$1レベル#; }
   }
-  if($pc{sub} =~ /(?:属性|特殊)妖精魔法|秘奥魔法/){ $pc{sub} =~ s#／([0-9]+)#／ランク$1#; }
-  else { $pc{sub} =~ s#(／[0-9-～]+)#$1レベル#; }
   $pc{sub} = '―' if $category eq 'skill';
   
   #名前
