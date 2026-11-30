@@ -130,7 +130,7 @@ print <<"HTML";
           <dt>ページタイトル<dd>@{[ input 'magicPageTitle','text','setName',($multipleMagics ? '' : 'disabled') ]}
         </dl>
         <dl class="class" id="magic-class" onchange="updateMagicClass()">
-          <dt>系統<dd>@{[ selectInput 'magicClass','',@magic_classes ]} @{[ checkbox 'magicMinor','小魔法' ]}
+          <dt>系統<dd>@{[ renderMagicClassFields('magic') ]} @{[ checkbox 'magicMinor','小魔法' ]}
         </dl>
         <dl><dt>項目ラベル<dd>@{[ checkbox 'magicDataCustom','自由記入','updateMagicClass' ]}</dl>
       </div>
@@ -286,7 +286,7 @@ print <<"HTML";
               <div class="input-data" id="school-magic-row${num}">
                 <div class="handle"></div>
                 @{[ renderMagicNameFields("schoolMagic$num") ]}
-                <dl class="class    " onchange="checkMagicClass(this.closest('.input-data'))"><dt>系統        <dd>@{[ selectInput "schoolMagic${num}Class","",@magic_classes ]}</dl>
+                <dl class="class    " onchange="checkMagicClass(this.closest('.input-data'))"><dt>系統        <dd>@{[ renderMagicClassFields("schoolMagic$num") ]}</dl>
                 <dl class="a-cost   "><dt>必要名誉点  <dd>@{[ input "schoolMagic${num}AcquireCost" ]}</dl>
                 <dl class="level    "><dt>習得レベル  <dd>@{[ input "schoolMagic${num}Lv" ]}</dl>
                 @{[ renderMagicDataInputs("schoolMagic$num") ]}
@@ -368,6 +368,11 @@ print renderEditPageEnd(
   extraHtml => renderDataList().renderMagicDataSchema()
     . '<template id="magic-data-row-template">'.renderMagicDataRow().'</template>',
 );
+
+sub renderMagicClassFields ($prefix) {
+  return selectInput("${prefix}Class", 'setMagicClassPreset(this)', @magic_classes)
+    . input("${prefix}ClassPreset", 'hidden');
+}
 
 sub renderMagicNameFields ($prefix, %options) {
   return '<dl class="name"><dt>名称<dd>【'

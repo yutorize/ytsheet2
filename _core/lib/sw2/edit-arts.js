@@ -151,6 +151,13 @@ function isMagicDataCustom(row){
 function magicClassValue(select){
   return select.selectedOptions[0]?.dataset.free === 'input' ? select.nextElementSibling.value : select.value;
 }
+function magicClassPresetField(select){
+  return form.elements[select.name.replace(/Select$/, '')+'Preset'];
+}
+function setMagicClassPreset(select){
+  // 保存時に空欄が省かれても、空の系統を選んだことが分かるようにする。
+  magicClassPresetField(select).value = ':'+magicClassValue(select);
+}
 function magicDataPrefix(row){
   if(row.dataset.recordName){ return row.dataset.recordName.replace(/Name$/, ''); }
   return row.querySelector('dl.class select').name.replace(/Class(?:Select)?$/, '');
@@ -237,13 +244,11 @@ function checkMagicClass(row, previousRecord){
   const prefix = magicDataPrefix(row);
   const field = suffix=>row.querySelector(`[name="${prefix}${suffix}"]`);
   const custom = isMagicDataCustom(row);
-  const option = select.selectedOptions[0];
   const magic = magicClassValue(select);
+  const savedPreset = magicClassPresetField(select).value;
+  const presetClass = savedPreset.startsWith(':') ? savedPreset.slice(1) : magic;
   const passive = field('ActionTypePassive').checked;
   let state = magicDataStates.get(row);
-  // 自由入力欄の文字を変えても、選択時の項目構成を保つ。
-  const presetState = state ?? magicDataStates.get(previousRecord);
-  const presetClass = presetState && presetState.classOption === option ? presetState.presetClass : magic;
   const signature = `${presetClass}|${passive}`;
   if(!state){
     if(!row.dataset.recordName){ restoreMagicClass(select); }
@@ -257,7 +262,7 @@ function checkMagicClass(row, previousRecord){
       },
     });
     state = {
-      byLabel: new Map(), byId: new Map(), classOption: option, presetClass, sortable,
+      byLabel: new Map(), byId: new Map(), sortable,
       signature: !custom && list.hasAttribute('data-keep-rows') ? signature : null,
     };
     magicDataStates.set(row,state);
@@ -275,8 +280,6 @@ function checkMagicClass(row, previousRecord){
   else if(!custom && state.signature !== signature){
     applyMagicDataPreset(row, presetClass, passive, state);
   }
-  state.classOption = option;
-  state.presetClass = presetClass;
   state.signature = custom ? null : signature;
   renumberMagicData(row);
   refreshMagicDataHints(row);
