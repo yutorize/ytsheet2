@@ -3,6 +3,14 @@ use utf8;
 
 package data::arts;
 
+my %subcategoryFieldLimits = (
+  magic  => { magicClass => 26, magicLevel => 6 },
+  god    => { godClass => 4, godRank => 3, godArea => 30 },
+  school => { schoolArea => 30 },
+);
+
+sub subcategoryFieldLimits { return $subcategoryFieldLimits{$_[0]} // {}; }
+
 # 編集・移行・表示で共有する、項目名とレイアウトの対応。
 my %fields = (
   Magisphere     => { label => 'マギスフィア', class => 'sphere', list => 'list-sphere' },

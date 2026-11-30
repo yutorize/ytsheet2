@@ -14,6 +14,9 @@ require $set::lib_convert;
 ### 各種データライブラリ読み込み --------------------------------------------------
 require $::core_dir.'/lib/sw2/data-arts.pl';
 my @magic_classes = data::arts::classOptions();
+my $magicFieldLimits = data::arts::subcategoryFieldLimits('magic');
+my $godAreaMaxLength = data::arts::subcategoryFieldLimits('god')->{godArea};
+my $schoolAreaMaxLength = data::arts::subcategoryFieldLimits('school')->{schoolArea};
 ### データ読み込み ###################################################################################
 my $records = magicRecordList();
 my ($data, undef, $message, $latest) = loadSheetData(
@@ -176,7 +179,7 @@ print <<"HTML";
         <dl class="name  "><dt>名称      <dd>@{[ input 'godName','',"setName" ]}</dl>
         <dl class="aka   "><dt>異名      <dd>“@{[ input 'godAka','',"setName" ]}”</dl>
         <dl class="class "><dt>系統      <dd><select name="godClass">@{[ option 'godClass','第一の剣','第二の剣','第三の剣','不明' ]}</select>／<select name="godRank">@{[ option 'godRank','古代神','大神','小神' ]}</select></dl>
-        <dl class="area  "><dt>地域      <dd>@{[ input 'godArea','','','placeholder="大陸・地方など"' ]}<small>※主に小神向けの項目です</small></dl>
+        <dl class="area  "><dt>地域      <dd>@{[ input 'godArea','','',qq|placeholder="大陸・地方など" maxlength="$godAreaMaxLength"| ]}<small>※主に小神向けの項目です</small></dl>
         <dl class="symbol"><dt>聖印と神像<dd><textarea name="godSymbol">$pc{godSymbol}</textarea></dl>
         <dl class="deity "><dt>神格と教義<dd><textarea name="godDeity">$pc{godDeity}</textarea></dl>
         <dl class="maxim "><dt>格言      <dd>「@{[ input "godMaxim1" ]}」<br>「@{[ input "godMaxim2" ]}」<br>「@{[ input "godMaxim3" ]}」</dl>
@@ -208,7 +211,7 @@ print <<"HTML";
     <div class="data-area in-toc" id="data-school" data-content-title="流派の詳細">
       <div class="box input-data">
         <dl class="name  "><dt>名称      <dd>【@{[ input 'schoolName','',"setName" ]}】</dl>
-        <dl class="area  "><dt>地域      <dd>@{[ input 'schoolArea','','','placeholder="大陸・地方など"' ]}</dl>
+        <dl class="area  "><dt>地域      <dd>@{[ input 'schoolArea','','',qq|placeholder="大陸・地方など" maxlength="$schoolAreaMaxLength"| ]}</dl>
         <dl class="req   "><dt>入門条件  <dd>@{[ input 'schoolReq','','','list="list-school-req"' ]}</dl>
         <dl class="note  "><dt>詳細      <dd><textarea name="schoolNote">$pc{schoolNote}</textarea></dl>
         <dl class="arms  "><dt>流派アイテム<dd><textarea name="schoolItemNote" placeholder="流派アイテムの概要">$pc{schoolItemNote}</textarea></dl>
@@ -373,7 +376,7 @@ print renderEditPageEnd(
 sub renderMagicClassFields ($prefix) {
   my $classField = "${prefix}Class";
   my $freeClass = ($pc{"${classField}Select"} // '') eq 'free' ? 'data-free-class' : '';
-  return selectInput($classField, 'setMagicClassPreset(this)', @magic_classes)
+  return selectInput($classField, 'setMagicClassPreset(this)', { maxlength => $magicFieldLimits->{$classField} }, @magic_classes)
     . input("${classField}Preset", 'hidden', '', $freeClass);
 }
 
@@ -394,7 +397,7 @@ sub renderMagicFields ($recordPrefix) {
   my $prefix = $recordPrefix.'magic';
   return <<~"HTML";
     @{[ renderMagicNameFields($prefix, onNameInput => 'setName', actionSeparator => ' ') ]}
-    <dl class="level"><dt>習得レベル<dd>@{[ input "${prefix}Level" ]}</dl>
+    <dl class="level"><dt>習得レベル<dd>@{[ input "${prefix}Level", '', '', qq|maxlength="$magicFieldLimits->{magicLevel}"| ]}</dl>
     @{[ renderMagicDataInputs($prefix, 'magic') ]}
     <dl class="summary"><dt>概要<dd>@{[ input "${prefix}Summary" ]}</dl>
     <dl class="effect"><dt>効果<dd>@{[ textarea "${prefix}Effect" ]}</dl>
