@@ -132,7 +132,7 @@ print <<"HTML";
         <dl class="class" id="magic-class" onchange="updateMagicClass()">
           <dt>系統<dd>@{[ renderMagicClassFields('magic') ]} @{[ checkbox 'magicMinor','小魔法' ]}
         </dl>
-        <dl><dt>項目ラベル<dd>@{[ checkbox 'magicDataCustom','自由記入','updateMagicClass' ]}</dl>
+        @{[ renderMagicDataCustomCheckbox('magic', 'updateMagicClass') ]}
       </div>
       @{[ renderRecordList($records, \@magicOrder, \&renderMagicFields) ]}
       <div class="box">
@@ -289,6 +289,7 @@ print <<"HTML";
                 <dl class="class    " onchange="checkMagicClass(this.closest('.input-data'))"><dt>系統        <dd>@{[ renderMagicClassFields("schoolMagic$num") ]}</dl>
                 <dl class="a-cost   "><dt>必要名誉点  <dd>@{[ input "schoolMagic${num}AcquireCost" ]}</dl>
                 <dl class="level    "><dt>習得レベル  <dd>@{[ input "schoolMagic${num}Lv" ]}</dl>
+                @{[ renderMagicDataCustomCheckbox("schoolMagic$num", "checkMagicClass(this.closest('.input-data'))") ]}
                 @{[ renderMagicDataInputs("schoolMagic$num") ]}
                 <dl class="summary  "><dt>概要        <dd>@{[ input "schoolMagic${num}Summary" ]}</dl>
                 <dl class="effect   "><dt>効果        <dd><textarea name="schoolMagic${num}Effect">$pc{"schoolMagic${num}Effect"}</textarea></dl>
@@ -397,6 +398,11 @@ sub renderMagicFields ($recordPrefix) {
   HTML
 }
 
+sub renderMagicDataCustomCheckbox ($prefix, $onInput) {
+  return '<dl><dt>項目ラベル<dd>'
+    . checkbox("${prefix}DataCustom", '自由記入', $onInput).'</dl>';
+}
+
 # 可変項目は通常魔法と秘伝魔法で同じフォームを使う。
 sub renderMagicDataInputs {
   my ($prefix, $classPrefix) = @_;
@@ -405,9 +411,7 @@ sub renderMagicDataInputs {
   my $rows = $classPrefix && $prefix ne $classPrefix && !exists $pc{"${prefix}Name"} && !exists $pc{"${prefix}DataNum"}
     ? [] : data::arts::rows(\%pc, $prefix, $classPrefix);
   my $num = 0;
-  my $html = $classPrefix ? '' : '<dl><dt>項目ラベル<dd>'
-    . checkbox("${prefix}DataCustom",'自由記入',"checkMagicClass(this.closest('.input-data'))").'</dl>';
-  $html .= '<div class="magic-data-editor">'
+  my $html = '<div class="magic-data-editor">'
     . input("${prefix}DataNum",'hidden')
     . '<div class="magic-data-list"'.($keepRows ? ' data-keep-rows' : '').'>';
   foreach my $row (@$rows){
