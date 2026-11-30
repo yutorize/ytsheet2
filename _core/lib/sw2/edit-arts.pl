@@ -285,8 +285,7 @@ print <<"HTML";
               return <<~"ROW";
               <div class="input-data" id="school-magic-row${num}">
                 <div class="handle"></div>
-                <dl class="name     "><dt>名称        <dd>【@{[ input "schoolMagic${num}Name",'' ]}】<br>
-                                                          @{[ checkbox "schoolMagic${num}ActionTypePassive",'常時',"checkMagicClass(this.closest('.input-data'))" ]}@{[ checkbox "schoolMagic${num}ActionTypeMajor",'主動作' ]}@{[ checkbox "schoolMagic${num}ActionTypeMinor",'補助動作' ]}@{[ checkbox "schoolMagic${num}ActionTypeSetup",'戦闘準備' ]}</dl>
+                @{[ renderMagicNameFields("schoolMagic$num") ]}
                 <dl class="class    " oninput="checkMagicClass(this.closest('.input-data'))"><dt>系統        <dd>@{[ selectInput "schoolMagic${num}Class","",@magic_classes ]}</dl>
                 <dl class="a-cost   "><dt>必要名誉点  <dd>@{[ input "schoolMagic${num}AcquireCost" ]}</dl>
                 <dl class="level    "><dt>習得レベル  <dd>@{[ input "schoolMagic${num}Lv" ]}</dl>
@@ -370,15 +369,22 @@ print renderEditPageEnd(
     . '<template id="magic-data-row-template">'.renderMagicDataRow().'</template>',
 );
 
+sub renderMagicNameFields ($prefix, %options) {
+  return '<dl class="name"><dt>名称<dd>【'
+    . input("${prefix}Name", '', $options{onNameInput}).'】<br>'
+    . join($options{actionSeparator} // '',
+      checkbox("${prefix}ActionTypePassive", '常時', "checkMagicClass(this.closest('.input-data'))"),
+      checkbox("${prefix}ActionTypeMajor", '主動作'),
+      checkbox("${prefix}ActionTypeMinor", '補助動作'),
+      checkbox("${prefix}ActionTypeSetup", '戦闘準備'),
+    )
+    . '</dl>';
+}
+
 sub renderMagicFields ($recordPrefix) {
   my $prefix = $recordPrefix.'magic';
   return <<~"HTML";
-    <dl class="name"><dt>名称<dd>【@{[ input "${prefix}Name",'','setName' ]}】<br>
-      @{[ checkbox "${prefix}ActionTypePassive",'常時',"checkMagicClass(this.closest('.input-data'))" ]}
-      @{[ checkbox "${prefix}ActionTypeMajor",'主動作' ]}
-      @{[ checkbox "${prefix}ActionTypeMinor",'補助動作' ]}
-      @{[ checkbox "${prefix}ActionTypeSetup",'戦闘準備' ]}
-    </dl>
+    @{[ renderMagicNameFields($prefix, onNameInput => 'setName', actionSeparator => ' ') ]}
     <dl class="level"><dt>習得レベル<dd>@{[ input "${prefix}Level" ]}</dl>
     @{[ renderMagicDataInputs($prefix, 'magic') ]}
     <dl class="summary"><dt>概要<dd>@{[ input "${prefix}Summary" ]}</dl>
