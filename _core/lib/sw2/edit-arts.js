@@ -197,7 +197,8 @@ function createMagicDataRow(row, label = '', value = ''){
 }
 function applyMagicDataPreset(row, magic, passive, state){
   const preset = Object.hasOwn(ARTS_MAGIC_DATA.presets,magic) ? ARTS_MAGIC_DATA.presets[magic] : ARTS_MAGIC_DATA.default;
-  const ids = magic === '操気' && passive ? ['Cost','Premise'] : preset;
+  const passivePresets = ARTS_MAGIC_DATA.passivePresets;
+  const ids = passive && Object.hasOwn(passivePresets,magic) ? passivePresets[magic] : preset;
   const overrides = Object.hasOwn(ARTS_MAGIC_DATA.labels,magic) ? ARTS_MAGIC_DATA.labels[magic] : {};
   row.querySelector('.magic-data-list').replaceChildren();
   for(const id of ids){
