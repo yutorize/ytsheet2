@@ -77,41 +77,37 @@ require $set::lib_edit_char;
 sub input {
   my ($name, $type, $oninput, $other) = @_;
   if($oninput && $oninput !~ /\(.*?\)$/){ $oninput .= '()'; }
-  '<input'
-    . ' type="'.($type || 'text').'"'
-    . qq| name="$name"|
-    . ' value="'.($_[1] eq 'checkbox' ? 1 : $::pc{$name}).'"'
-    . ($other?" $other":"")
-    . ($set::fieldMaxLengths{$name} ? qq| maxlength="$set::fieldMaxLengths{$name}"| : '')
-    . ($type eq 'checkbox' && $::pc{$name} ? ' checked' : '')
-    . ($oninput ? qq| oninput="$oninput"| : '')
+  '<input'.
+  ' type="'.($type?$type:'text').'"'.
+  ' name="'.$name.'"'.
+  ' value="'.($_[1] eq 'checkbox' ? 1 : $::pc{$name}).'"'.
+  ($other?" $other":"").
+  ($type eq 'checkbox' && $::pc{$name}?" checked":"").
+  ($oninput?' oninput="'.$oninput.'"':"").
   '>';
 }
 sub textarea {
   my ($name, $oninput, $other) = @_;
   if($oninput && $oninput !~ /\(.*?\)$/){ $oninput .= '()'; }
-  '<textarea'
-    . qq| name="$name"|
-    . ($other?" $other":"")
-    . ($set::fieldMaxLengths{$name} ? qq| maxlength="$set::fieldMaxLengths{$name}"| : '')
-    . ($oninput ? qq| oninput="$oninput"| : '')
-    . '>'
-    . $::pc{$name}
-    . '</textarea>';
+  '<textarea'.
+      ' name="'.$name.'"'.
+      ($other?" $other":"").
+      ($oninput?' oninput="'.$oninput.'"':"").
+      '>' . $::pc{$name} . '</textarea>';
 }
 sub checkbox {
   my ($name, $text, $oninput, $other) = @_;
   if($oninput && $oninput !~ /\(.*?\);?$/){ $oninput .= '()'; }
-  '<label class="check-button">'
-    . '<input type="checkbox"'
-    . qq| name="$name"|
-    . ' value="1"'
-    . ($::pc{$name} ? ' checked' : '')
-    . ($oninput ? qq| oninput="$oninput"| : '')
-    . ($other ? " $other" : '')
-    . '>'
-    . ($text ? qq|<span>$text</span>| : '')
-    . '</label>';
+  '<label class="check-button">'.
+  '<input type="checkbox"'.
+  ' name="'.$name.'"'.
+  ' value="1"'.
+  ($::pc{$name}?" checked":"").
+  ($oninput?' oninput="'.$oninput.'"':"").
+  ($other?" $other":"").
+  '>'.
+  ($text?'<span>'.$text.'</span>':'').
+  '</label>';
 }
 sub checkboxes {
   my $name = shift;
@@ -124,12 +120,12 @@ sub checkboxes {
     my $view;
     if($value =~ s/=>(.*?)$//){ $view = $1 } else { $view = $value }
     $out .= '<label class="check-button">'
-      . '<input type="checkbox"'
-      . qq| name="${name}[]"|
-      . qq| value="$value"|
-      . ((any {$_ eq $value} @data) ? ' checked' : '')
-      . ($oninput ? qq| oninput="$oninput"| : '')
-      . qq|><span>$view</span></label>|;
+    . '<input type="checkbox"'
+    . qq| name="${name}[]"|
+    . qq| value="$value"|
+    . ((any {$_ eq $value} @data) ? ' checked' : '')
+    . ($oninput ? qq| oninput="$oninput"| : '')
+    . qq|><span>$view</span></label>|;
   }
   return $out;
 }
@@ -141,15 +137,15 @@ sub radio {
   my $deselectable;
   if($oninput =~ s/^deselectable,?//){ $deselectable = 1; }
   if($oninput && $oninput !~ /\(.*?\);?$/){ $oninput .= '()'; }
-  '<label class="radio-button">'
-    . '<input type="radio"'
-    . qq| name="$name"|
-    . qq| value="$value"|
-    . ($::pc{$name} eq $value?" checked":"")
-    . ($oninput ? qq| oninput="$oninput"| : '')
-    . ($deselectable ? ' class="deselectable"' : '')
-    . '>'
-    . ($text ? qq|<span>$text</span>| : '').
+  '<label class="radio-button">'.
+  '<input type="radio"'.
+  ' name="'.$name.'"'.
+  ' value="'.$value.'"'.
+  ($::pc{$name} eq $value?" checked":"").
+  ($oninput?' oninput="'.$oninput.'"':"").
+  ($deselectable?' class="deselectable"':"").
+  '>'.
+  ($text?'<span>'.$text.'</span>':'').
   '</label>';
 }
 sub radios {
@@ -163,14 +159,14 @@ sub radios {
     my $value = $_;
     my $view;
     if($value =~ s/=>(.*?)$//){ $view = $1 } else { $view = $value }
-    $out .= '<label class="radio-button">'
-      . '<input type="radio"'
-      . qq| name="$name"|
-      . qq| value="$value"|
-      . ($::pc{$name} eq $value?" checked":"")
-      . ($oninput ? qq| oninput="$oninput"| : '')
-      . ($deselectable ? ' class="deselectable"' : '')
-      . '><span>'.$view.'</span></label>';
+    $out .= '<label class="radio-button">'.
+    '<input type="radio"'.
+    ' name="'.$name.'"'.
+    ' value="'.$value.'"'.
+    ($::pc{$name} eq $value?" checked":"").
+    ($oninput?' oninput="'.$oninput.'"':"").
+    ($deselectable?' class="deselectable"':"").
+    '><span>'.$view.'</span></label>';
   }
   return $out;
 }
@@ -218,25 +214,26 @@ sub selectBox {
   my $name = shift;
   my $func = shift;
   if($func && $func !~ /\(.*?\);?$/){ $func .= '()'; }
-  my $text = qq|<select name="$name" oninput="$func">|.option($name, @_).'</select>';
+  my $text = '<select name="'.$name.'" oninput="'.$func.'">'.option($name, @_).'</select>';
   return $text;
 }
 sub selectInput {
   my $name = shift;
   my $func = shift;
+  my $options = ref($_[0]) eq 'HASH' ? shift : {};
   if($func && $func !~ /\(.*?\);?$/){ $func .= '()'; }
-  my $text = qq|<div class="select-input"><select name="$name" oninput="selectInputCheck(this);$func">'.option($name, @_);
+  my $text = '<div class="select-input"><select name="'.$name.'" oninput="selectInputCheck(this);'.$func.'">'.option($name, @_);
   my $hasValue = $text =~ /value="\Q$::pc{$name}\E"/;
   $text .= '<option data-free="input" value="free">その他（自由記入）';
-  unless($hasValue){ $text .= qq|<option value="$::pc{$name}" data-free="fixed" selected>$::pc{$name}|; }
+  unless($hasValue){ $text .= '<option value="'.$::pc{$name}.'" data-free="fixed" selected>'.$::pc{$name}; }
   $text .= '</select>';
-  $text .= qq|<input type="text" name="${name}Free" list="list-${name}"|
-    . ($set::fieldMaxLengths{$name} ? qq| maxlength="$set::fieldMaxLengths{$name}"| : '')
+  $text .= '<input type="text" name="'.$name.'Free" list="list-'.$name.'"'
+    . (defined $options->{maxlength} ? ' maxlength="'.$options->{maxlength}.'"' : '')
     . '></div>';
   return $text;
 }
 sub display {
-  $_[0] ? ($_[1] ? qq| style="display:$_[1]"| : '') : ' style="display:none"'
+  $_[0] ? ($_[1] ? " style=\"display:$_[1]\"" : '') : ' style="display:none"'
 }
 
 ### ログインエラー --------------------------------------------------
