@@ -5,6 +5,7 @@ use utf8;
 package set;
 
 require $::core_dir . '/lib/config-default.pl';
+require $::core_dir . '/lib/sw2/config-field-max-lengths.pl';
 
 our $game = 'sw2';
 our $system_id = 'sw2.0';

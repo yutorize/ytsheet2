@@ -53,6 +53,7 @@ elsif($mode eq 'convert'){
 }
 
 changeFileByType($type);
+my $fieldMaxLengths = sheetFieldMaxLengths($type);
 
 ### キャパシティチェック --------------------------------------------------
 my $attentionOfCapacity;
@@ -74,13 +75,21 @@ require $set::lib_edit_char;
 
 ### 共通サブルーチン #################################################################################
 ### 簡略化系 --------------------------------------------------
+sub fieldMaxLengthAttribute {
+  my ($name) = @_;
+  my $max = sheetFieldMaxLength($fieldMaxLengths, $name);
+  return defined($max) ? qq| maxlength="$max"| : '';
+}
+
 sub input {
   my ($name, $type, $oninput, $other) = @_;
+  $type ||= 'text';
   if($oninput && $oninput !~ /\(.*?\)$/){ $oninput .= '()'; }
   '<input'.
-  ' type="'.($type?$type:'text').'"'.
+  ' type="'.$type.'"'.
   ' name="'.$name.'"'.
-  ' value="'.($_[1] eq 'checkbox' ? 1 : $::pc{$name}).'"'.
+  ' value="'.($type eq 'checkbox' ? 1 : $::pc{$name}).'"'.
+  ($type =~ /\A(?:text|search|url|tel|email|password)\z/i ? fieldMaxLengthAttribute($name) : '').
   ($other?" $other":"").
   ($type eq 'checkbox' && $::pc{$name}?" checked":"").
   ($oninput?' oninput="'.$oninput.'"':"").
@@ -91,6 +100,7 @@ sub textarea {
   if($oninput && $oninput !~ /\(.*?\)$/){ $oninput .= '()'; }
   '<textarea'.
       ' name="'.$name.'"'.
+      fieldMaxLengthAttribute($name).
       ($other?" $other":"").
       ($oninput?' oninput="'.$oninput.'"':"").
       '>' . $::pc{$name} . '</textarea>';
@@ -226,7 +236,7 @@ sub selectInput {
   $text .= '<option data-free="input" value="free">その他（自由記入）';
   unless($hasValue){ $text .= '<option value="'.$::pc{$name}.'" data-free="fixed" selected>'.$::pc{$name}; }
   $text .= '</select>';
-  $text .= '<input type="text" name="'.$name.'Free" list="list-'.$name.'"></div>';
+  $text .= '<input type="text" name="'.$name.'Free" list="list-'.$name.'"'.fieldMaxLengthAttribute($name).'></div>';
   return $text;
 }
 sub display {
@@ -687,7 +697,7 @@ sub renderRecordList {
   my ($records, $order, $renderFields) = @_;
   my $key = $records->key;
   my $label = escapePcData($records->label);
-  my $placeholder = 'RECORD_NUMBER';
+  my $placeholder = RECORD_NUMBER_PLACEHOLDER();
   my $renderForm = sub {
     my ($number) = @_;
     my $prefix = $records->prefix($number);

@@ -187,6 +187,53 @@ sub changeFileByType {
   }
 }
 
+### シート項目の最大文字数 --------------------------------------------------
+use constant RECORD_NUMBER_PLACEHOLDER => 'RECORD_NUMBER';
+
+sub sheetFieldMaxLengths {
+  my ($type) = @_;
+  $type //= '';
+  return $set::fieldMaxLengths{exists $set::lib_type{$type} ? $type : ''};
+}
+
+sub sheetFieldMaxLength {
+  my ($limits, $name, $category) = @_;
+  return unless $limits;
+
+  my $limit = $limits->{$name};
+  if(!defined $limit){
+    my $placeholder = RECORD_NUMBER_PLACEHOLDER;
+    foreach my $field (keys %$limits){
+      my $rule = $limits->{$field};
+      next unless ref($rule) eq 'HASH' && $rule->{recordKey};
+      next unless $name =~ /\A\Q$rule->{recordKey}\E(?:[1-9][0-9]*|\Q$placeholder\E)_\Q$field\E\z/;
+      $limit = $rule;
+      last;
+    }
+  }
+  if(ref($limit) eq 'HASH'){
+    return if defined($category) && defined($limit->{category}) && $category ne $limit->{category}
+      && ($category =~ tr/ａ-ｚＡ-Ｚ/a-zA-Z/r) ne $limit->{category};
+    $limit = $limit->{max};
+  }
+  return $limit if defined($limit) && $limit =~ /\A[1-9][0-9]*\z/;
+  return;
+}
+
+sub applySheetFieldMaxLengths {
+  my ($type, $data) = @_;
+  my $limits = sheetFieldMaxLengths($type) or return;
+  my $category = $data->{category} // '';
+  foreach my $name (keys %$data){
+    next unless defined $data->{$name};
+    my $max = sheetFieldMaxLength($limits, $name, $category);
+    next unless defined $max;
+    # textarea の改行を、ブラウザが文字数を数えるときの形式にそろえる。
+    $data->{$name} =~ s/\r\n?/\n/g;
+    $data->{$name} = substr($data->{$name}, 0, $max);
+  }
+}
+
 ### シートアーカイブ --------------------------------------------------
 sub sheetZipPath {
   my ($dir, $file) = @_;

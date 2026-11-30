@@ -195,6 +195,7 @@ for my $imageNo (1 .. $imageMaxCount){
 
 
 ## データ計算 --------------------------------------------------
+applySheetFieldMaxLengths($pc{type}, \%pc);
 %pc = dataCalc(\%pc);
 
 

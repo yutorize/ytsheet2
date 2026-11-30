@@ -86,7 +86,6 @@ sub dataCalc {
   $NL{sub} = magicListSubcategory(\%pc) if $isMagic;
   $NL{name}    = substr($NL{name}   , 0, 108).'..' if length($NL{name}   ) > 108;
   $NL{author}  = substr($NL{author} , 0,  25).'..' if length($NL{author} ) >  25;
-  $NL{sub}     = substr($NL{sub}    , 0,  40).'..' if !$isMagic && length($NL{sub}) > 40;
   $NL{summary} = substr($NL{summary}, 0,  35).'..' if length($NL{summary}) >  35;
 
   if($isMagic){
