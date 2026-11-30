@@ -366,7 +366,8 @@ HTML
 
 print renderEditPageEnd(
   notes => '(C)Group SNE「ソード・ワールド'.($::SW2_0 ? '2.0' : '2.5').'」',
-  extraHtml => renderDataList().renderMagicDataSchema(),
+  extraHtml => renderDataList().renderMagicDataSchema()
+    . '<template id="magic-data-row-template">'.renderMagicDataRow().'</template>',
 );
 
 sub renderMagicFields ($recordPrefix) {
@@ -399,15 +400,21 @@ sub renderMagicDataInputs {
     . '<div class="magic-data-list">';
   foreach my $row (@$rows){
     $num++;
-    $html .= '<dl class="magic-data-row"><dt>'
-      . '<span class="magic-data-handle" title="ドラッグして並べ替え" hidden>::</span>'
-      . input("${prefix}Data${num}Label",'','','readonly list="list-magic-data-label" aria-label="項目名"')
-      . '<dd>'.input("${prefix}Data${num}Value",'','','aria-label="項目の値"')
-      . '<button type="button" class="magic-data-remove" onclick="removeMagicData(this)" hidden>削除</button></dl>';
+    $html .= renderMagicDataRow("${prefix}Data$num", $row);
   }
   return $html.'</div><div class="magic-data-controls" hidden>'
     . qq|<button type="button" onclick="addMagicData(this.closest('.input-data'))">項目を追加</button>|
     . '</div></div>';
+}
+sub renderMagicDataRow {
+  my ($prefix, $row) = @_;
+  my $labelAttributes = $row ? qq| name="${prefix}Label" value="$row->{Label}"| : '';
+  my $valueAttributes = $row ? qq| name="${prefix}Value" value="$row->{Value}"| : '';
+  return '<dl class="magic-data-row"><dt>'
+    . '<span class="magic-data-handle" title="ドラッグして並べ替え" hidden>::</span>'
+    . qq|<input type="text"$labelAttributes readonly list="list-magic-data-label" aria-label="項目名">|
+    . qq|<dd><input type="text"$valueAttributes aria-label="項目の値">|
+    . '<button type="button" class="magic-data-remove" onclick="removeMagicData(this)" hidden>削除</button></dl>';
 }
 sub renderMagicDataSchema {
   require JSON::PP;

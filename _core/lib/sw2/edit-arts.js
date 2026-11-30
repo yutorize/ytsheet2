@@ -2,6 +2,7 @@
 const gameSystem = 'sw2';
 const magicForms = document.getElementById('magic-forms');
 const sheetMagicClassSelect = document.querySelector('#magic-class select');
+const magicDataRowTemplate = document.getElementById('magic-data-row-template');
 
 // チェックを外した状態も保存・出力する。
 form.addEventListener('formdata', ({formData}) => {
@@ -170,32 +171,9 @@ function rememberMagicData(row, state){
   }
 }
 function createMagicDataRow(row, label = '', value = ''){
-  const item = document.createElement('dl');
-  item.className = 'magic-data-row';
-  const title = document.createElement('dt');
-  const body = document.createElement('dd');
-  const nameInput = document.createElement('input');
-  nameInput.type = 'text';
-  nameInput.setAttribute('aria-label','項目名');
-  nameInput.setAttribute('list','list-magic-data-label');
-  nameInput.value = label;
-  const valueInput = document.createElement('input');
-  valueInput.type = 'text';
-  valueInput.setAttribute('aria-label','項目の値');
-  valueInput.value = value;
-  const handle = document.createElement('span');
-  handle.className = 'magic-data-handle';
-  handle.title = 'ドラッグして並べ替え';
-  handle.textContent = '::';
-  handle.hidden = true;
-  const remove = document.createElement('button');
-  remove.type = 'button';
-  remove.className = 'magic-data-remove';
-  remove.textContent = '削除';
-  remove.addEventListener('click',()=>removeMagicData(remove));
-  title.append(handle,nameInput);
-  body.append(valueInput,remove);
-  item.append(title,body);
+  const item = magicDataRowTemplate.content.firstElementChild.cloneNode(true);
+  item.querySelector('dt input').value = label;
+  item.querySelector('dd input').value = value;
   row.querySelector('.magic-data-list').append(item);
 }
 function renumberMagicData(row){
