@@ -272,7 +272,7 @@ function checkMagicClass(row, previousRecord){
       createMagicDataRow(row, label);
     }
   }
-  else if(state.presetClass !== presetClass || (!custom && state.signature !== signature)){
+  else if(!custom && state.signature !== signature){
     applyMagicDataPreset(row, presetClass, passive, state);
   }
   state.classOption = option;
