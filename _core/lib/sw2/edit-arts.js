@@ -171,6 +171,11 @@ function restoreMagicClass(select){
   if(select.selectedOptions[0]?.dataset.free === 'fixed'){
     select.nextElementSibling.value = select.value;
   }
+  else if(magicClassPresetField(select).hasAttribute('data-free-class')){
+    select.nextElementSibling.value = select.value;
+    select.querySelector('option[data-free="input"]').selected = true;
+    selectInputCheck(select);
+  }
 }
 function updateMagicClass(){
   for(const row of magicForms.children){ checkMagicClass(row); }
@@ -292,7 +297,8 @@ function updateMagicData(row, state, keepRows = false){
   state.signature = custom ? null : signature;
   renumberMagicData(row);
   refreshMagicDataHints(row);
-  const actionDisplay = custom || /^(騎芸|操気)$/.test(magic) ? '' : 'none';
+  const isFreeClass = select.selectedOptions[0]?.hasAttribute('data-free');
+  const actionDisplay = custom || isFreeClass || /^(騎芸|操気)$/.test(magic) ? '' : 'none';
   field('ActionTypePassive').parentNode.style.display = actionDisplay;
   field('ActionTypeMajor').parentNode.style.display = actionDisplay;
   row.querySelector('dl.summary').style.display = /^(呪印|貴格|城識)$/.test(magic) ? 'none' : '';

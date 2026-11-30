@@ -371,8 +371,10 @@ print renderEditPageEnd(
 );
 
 sub renderMagicClassFields ($prefix) {
-  return selectInput("${prefix}Class", 'setMagicClassPreset(this)', @magic_classes)
-    . input("${prefix}ClassPreset", 'hidden');
+  my $classField = "${prefix}Class";
+  my $freeClass = ($pc{"${classField}Select"} // '') eq 'free' ? 'data-free-class' : '';
+  return selectInput($classField, 'setMagicClassPreset(this)', @magic_classes)
+    . input("${classField}Preset", 'hidden', '', $freeClass);
 }
 
 sub renderMagicNameFields ($prefix, %options) {
