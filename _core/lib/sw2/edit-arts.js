@@ -130,6 +130,13 @@ function checkCategory(){
 }
 
 // 魔法系統・可変項目 ----------------------------------------
+// 消費欄を空欄から始める系統と、その入力候補。
+const magicCostDatalists = new Map([
+  ['終律', 'list-cost-song'],
+  ['賦術', 'list-cost-alchemy'],
+  ['相域', 'list-cost-geomancy'],
+  ['操気', 'list-cost-psychokinesis'],
+]);
 const magicDataStates = new WeakMap();
 function magicDataFieldId(label){
   return Object.hasOwn(ARTS_MAGIC_DATA.aliases,label) ? ARTS_MAGIC_DATA.aliases[label] : undefined;
@@ -185,7 +192,7 @@ function applyMagicDataPreset(row, magic, passive, state){
     const label = overrides[id] || ARTS_MAGIC_DATA.fields[id].label;
     let value = state.byId.get(id) ?? state.byLabel.get(label) ?? '';
     if(id === 'Cost'){
-      if(['終律','賦術','相域','操気'].includes(magic)){
+      if(magicCostDatalists.has(magic)){
         if(value === 'MP'){ value = ''; }
       }
       else if((row.dataset.recordName || magic !== '') && value === ''){ value = 'MP'; }
@@ -216,7 +223,7 @@ function refreshMagicDataHints(row){
     const id = magicDataFieldId(label.value);
     let list = ARTS_MAGIC_DATA.fields[id]?.list;
     if(id === 'Cost'){
-      list = new Map([['終律','list-cost-song'],['賦術','list-cost-alchemy'],['相域','list-cost-geomancy'],['操気','list-cost-psychokinesis']]).get(magic) || 'list-cost';
+      list = magicCostDatalists.get(magic) || 'list-cost';
     }
     if(magic.length === 2 && (id === 'Target' || id === 'Range')){ list += '-craft'; }
     if(id === 'Type' && magic === '騎芸'){ list = 'list-magic-mount'; }
