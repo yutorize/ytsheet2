@@ -297,8 +297,7 @@ function updateMagicData(row, state, keepRows = false){
   renumberMagicData(row);
   refreshMagicDataHints(row);
   const isFreeClass = select.selectedOptions[0]?.hasAttribute('data-free');
-  const showAllActionTypes = custom || isFreeClass || ARTS_MAGIC_DATA.allActionTypeClasses.includes(magic);
-  const actionDisplay = showAllActionTypes ? '' : 'none';
+  const actionDisplay = custom || isFreeClass || /^(騎芸|操気)$/.test(magic) ? '' : 'none';
   field('ActionTypePassive').parentNode.style.display = actionDisplay;
   field('ActionTypeMajor').parentNode.style.display = actionDisplay;
   row.querySelector('dl.summary').style.display = /^(呪印|貴格|城識)$/.test(magic) ? 'none' : '';

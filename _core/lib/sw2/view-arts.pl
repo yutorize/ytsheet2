@@ -275,7 +275,7 @@ sub magicViewData {
   my $class = data::arts::baseClass($className);
   my $isFreeClass = ($pc{"${classPrefix}ClassSelect"} // '') eq 'free'
     || ($className ne '' && !$knownMagicClasses{$className});
-  if($pc{"${classPrefix}DataCustom"} || $isFreeClass || data::arts::allowsAllActionTypes($className)){
+  if($pc{"${classPrefix}DataCustom"} || $isFreeClass || $class eq '騎芸' || $class eq '操気'){
     if($magic{ActionTypePassive}){ $icon .= '<i class="s-icon passive"><span class="raw">[常]</span></i>' }
     if($magic{ActionTypeMajor}  ){ $icon .= '<i class="s-icon major"><span class="raw">[主]</span></i>' }
   }
