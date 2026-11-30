@@ -15,12 +15,12 @@ window.onload = function() {
   setupMagicDatalists();
   restoreMagicClass(sheetMagicClassSelect);
   new RecordListEditor(document.getElementById('magic-records'), {
-    setupRecord: checkMagicClass,
+    setupRecord: setupMagicRecord,
     onChange: updateMagicPageTitle,
   });
   checkCategory();
   setSchoolItemList();
-  document.querySelectorAll('#school-magic-list .input-data').forEach(row => checkMagicClass(row));
+  document.querySelectorAll('#school-magic-list .input-data').forEach(row => setupMagicRecord(row));
   setupRangeField();
 
   changeColor();
@@ -239,7 +239,38 @@ function refreshMagicDataHints(row){
   });
   row.querySelector('.magic-data-controls').hidden = !custom;
 }
-function checkMagicClass(row, previousRecord){
+function setupMagicRecord(row, previousRecord){
+  if(!row.dataset.recordName){ restoreMagicClass(magicClassSelectFor(row)); }
+  const list = row.querySelector('.magic-data-list');
+  const sortable = Sortable.create(list, {
+    animation: 150,
+    handle: '.magic-data-handle',
+    onUpdate: () => {
+      renumberMagicData(row);
+      form.dispatchEvent(new Event('change'));
+    },
+  });
+  const state = { byLabel: new Map(), byId: new Map(), sortable, signature: null };
+  magicDataStates.set(row,state);
+  list.addEventListener('input',event=>{
+    if(event.target.name.endsWith('Label')){ refreshMagicDataHints(row); }
+  });
+
+  rememberMagicData(row,state);
+  if(previousRecord && isMagicDataCustom(row)){
+    for(const {label} of magicDataRows(previousRecord)){
+      createMagicDataRow(row, label);
+    }
+  }
+  updateMagicData(row,state,list.hasAttribute('data-keep-rows'));
+}
+function checkMagicClass(row){
+  const state = magicDataStates.get(row);
+  if(!state){ return; }
+  rememberMagicData(row,state);
+  updateMagicData(row,state);
+}
+function updateMagicData(row, state, keepRows = false){
   const select = magicClassSelectFor(row);
   const prefix = magicDataPrefix(row);
   const field = suffix=>row.querySelector(`[name="${prefix}${suffix}"]`);
@@ -248,36 +279,9 @@ function checkMagicClass(row, previousRecord){
   const savedPreset = magicClassPresetField(select).value;
   const presetClass = savedPreset.startsWith(':') ? savedPreset.slice(1) : magic;
   const passive = field('ActionTypePassive').checked;
-  let state = magicDataStates.get(row);
   const signature = `${presetClass}|${passive}`;
-  if(!state){
-    if(!row.dataset.recordName){ restoreMagicClass(select); }
-    const list = row.querySelector('.magic-data-list');
-    const sortable = Sortable.create(list, {
-      animation: 150,
-      handle: '.magic-data-handle',
-      onUpdate: () => {
-        renumberMagicData(row);
-        form.dispatchEvent(new Event('change'));
-      },
-    });
-    state = {
-      byLabel: new Map(), byId: new Map(), sortable,
-      signature: !custom && list.hasAttribute('data-keep-rows') ? signature : null,
-    };
-    magicDataStates.set(row,state);
-    list.addEventListener('input',event=>{
-      if(event.target.name.endsWith('Label')){ refreshMagicDataHints(row); }
-    });
-  }
-  rememberMagicData(row,state);
   state.sortable.option('disabled',!custom);
-  if(custom && previousRecord){
-    for(const {label} of magicDataRows(previousRecord)){
-      createMagicDataRow(row, label);
-    }
-  }
-  else if(!custom && state.signature !== signature){
+  if(!custom && !keepRows && state.signature !== signature){
     applyMagicDataPreset(row, presetClass, passive, state);
   }
   state.signature = custom ? null : signature;
@@ -407,7 +411,7 @@ setSortable('schoolArts','#arts-list','.input-data');
 function addSchoolMagic(){
   const row = createRow('school-magic','schoolMagicNum');
   document.querySelector("#school-magic-list").append(row);
-  checkMagicClass(row);
+  setupMagicRecord(row);
 }
 // 削除
 function delSchoolMagic(){
