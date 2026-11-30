@@ -94,10 +94,8 @@ sub magicListSubcategoryText {
   if($formatLevels){
     my $isRank = $class =~ /(?:属性|特殊)妖精魔法|秘奥魔法/;
     foreach my $level (@levels){
-      $level =~ s{\A([0-9０-９]+(?:\s*[-－～〜]\s*[0-9０-９]+)?)}{
-        my $number = $1 =~ tr/０-９/0-9/r;
-        $isRank ? "ランク$number" : "${number}レベル";
-      }e;
+      my ($number) = parseMagicListLevel($level);
+      $level = $isRank ? "ランク$number" : "${number}レベル" if defined $number;
     }
   }
   push @levels, '小魔法' if $minor;

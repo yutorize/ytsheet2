@@ -1033,16 +1033,23 @@ sub splitMagicListSubcategory {
   return ($class, $minor, @levels);
 }
 
+sub parseMagicListLevel {
+  my ($level) = @_;
+  my $number = $level =~ tr/０-９/0-9/r;
+  return unless $number =~ /\A([0-9]+)(?:\s*[-－～〜]\s*([0-9]+))?\z/;
+  return ($number, $1, $2);
+}
+
 sub aggregateMagicListLevels {
   my ($forbidden, @levels) = @_;
   my $showNonNumericLevels = $forbidden eq '' || $forbidden eq 'battle';
 
   my (@bounds, @displayLevels);
   foreach my $level (sort { $a cmp $b } deduplicate(grep { length } @levels)){
-    my $digits = $level =~ tr/０-９/0-9/r;
-    if($digits =~ /\A([0-9]+)(?:\s*[-－～〜]\s*([0-9]+))?\z/){
-      push @bounds, 0 + $1;
-      push @bounds, 0 + $2 if defined $2;
+    my (undef, $start, $end) = parseMagicListLevel($level);
+    if(defined $start){
+      push @bounds, 0 + $start;
+      push @bounds, 0 + $end if defined $end;
     }
     elsif($showNonNumericLevels){ push @displayLevels, $level; }
   }
