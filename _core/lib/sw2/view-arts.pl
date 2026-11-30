@@ -126,7 +126,7 @@ sub maskPcData {
     $pc->{"${prefix}Resist"}   = noiseText(2);
     $pc->{"${prefix}Element"}  = noiseText(1,6);
     $pc->{"${prefix}Summary"}  = noiseText(8,25);
-    $pc->{"${prefix}ActionType$_"} = 0 foreach qw/Passive Major Minor Setup/;
+    $pc->{"${prefix}ActionType$_"} = 0 foreach qw/Passive Major Minor Active Setup/;
     $pc->{"${prefix}Effect"} = '';
     foreach(1..int(rand 3)+2){
       $pc->{"${prefix}Effect"} .= noiseText(18,40)."<br>";
@@ -275,11 +275,13 @@ sub magicViewData {
   my $class = data::arts::baseClass($className);
   my $isFreeClass = ($pc{"${classPrefix}ClassSelect"} // '') eq 'free'
     || ($className ne '' && !$knownMagicClasses{$className});
-  if($pc{"${classPrefix}DataCustom"} || $isFreeClass || $class eq '騎芸' || $class eq '操気'){
-    if($magic{ActionTypePassive}){ $icon .= '<i class="s-icon passive"><span class="raw">[常]</span></i>' }
-    if($magic{ActionTypeMajor}  ){ $icon .= '<i class="s-icon major"><span class="raw">[主]</span></i>' }
-  }
-  if($magic{ActionTypeMinor}  ){ $icon .= ($isSchool ? '<i class="s-icon minor">≫</i>' : '<i class="s-icon minor"><span class="raw">[補]</span></i>') }
+  my $showAllActions = $pc{"${classPrefix}DataCustom"} || $isFreeClass;
+  my $showMajor = $showAllActions || $class eq '騎芸' || $class eq '操気';
+  my $isTori = $class eq '闘理';
+  if($magic{ActionTypePassive} && ($showMajor || $isTori)){ $icon .= '<i class="s-icon passive"><span class="raw">[常]</span></i>' }
+  if($magic{ActionTypeMajor} && $showMajor){ $icon .= '<i class="s-icon major"><span class="raw">[主]</span></i>' }
+  if($magic{ActionTypeMinor} && ($showAllActions || !$isTori)){ $icon .= ($isSchool ? '<i class="s-icon minor">≫</i>' : '<i class="s-icon minor"><span class="raw">[補]</span></i>') }
+  if($magic{ActionTypeActive} && ($showAllActions || $isTori)){ $icon .= textToIcon('[宣]') }
   if($magic{ActionTypeSetup}  ){ $icon .= ($isSchool ? '<i class="s-icon setup">△</i>' : '<i class="s-icon setup"><span class="raw">[準]</span></i>') }
 
   my $magicName = $magic{Name};

@@ -1035,6 +1035,9 @@ our %class = (
     package  => {
       Kno => { name => '魔物知識(限定)', stt => 'E' },
     },
+    craft => {
+      jName => '闘理',
+    },
   },
   'ウィッチ' => {
     type     => 'magic-user',

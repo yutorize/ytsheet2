@@ -296,10 +296,13 @@ function updateMagicData(row, state, keepRows = false){
   state.signature = custom ? null : signature;
   renumberMagicData(row);
   refreshMagicDataHints(row);
-  const isFreeClass = select.selectedOptions[0]?.hasAttribute('data-free');
-  const actionDisplay = custom || isFreeClass || /^(騎芸|操気)$/.test(magic) ? '' : 'none';
-  field('ActionTypePassive').parentNode.style.display = actionDisplay;
-  field('ActionTypeMajor').parentNode.style.display = actionDisplay;
+  const showAllActions = custom || select.selectedOptions[0]?.hasAttribute('data-free');
+  const showMajor = showAllActions || /^(騎芸|操気)$/.test(magic);
+  const isTori = magic === '闘理';
+  field('ActionTypePassive').parentNode.style.display = showMajor || isTori ? '' : 'none';
+  field('ActionTypeMajor').parentNode.style.display = showMajor ? '' : 'none';
+  field('ActionTypeMinor').parentNode.style.display = showAllActions || !isTori ? '' : 'none';
+  field('ActionTypeActive').parentNode.style.display = showAllActions || isTori ? '' : 'none';
   row.querySelector('dl.summary').style.display = /^(呪印|貴格|城識)$/.test(magic) ? 'none' : '';
   row.querySelector('dl.level dt').textContent = /(属性|特殊)妖精魔法|秘奥魔法/.test(magic) ? 'ランク' : '習得レベル';
   const level = row.querySelector('dl.level input');
