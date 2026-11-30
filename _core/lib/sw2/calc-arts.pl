@@ -11,7 +11,6 @@ sub dataCalc {
   if($pc{ver}){
     %pc = upgradeArtsData(\%pc);
   }
-  $pc{category} =~ tr/ａ-ｚＡ-Ｚ/a-zA-Z/;
   my $records = magicRecordList();
   if(my $formError = $records->normalizeForm(\%pc)){ error($formError); }
   my @magicPrefixes = $records->prefixes(\%pc);
@@ -24,18 +23,8 @@ sub dataCalc {
     delete @pc{qw/magicNum magicOrder magicLastNumber/};
   }
   delete $pc{magicPageTitle} if $magicNum == 1;
-
-  if($::mode_save){
-    my %limits = %{ data::arts::subcategoryFieldLimits($pc{category}) };
-    if($pc{category} eq 'magic'){
-      $limits{"${_}magicLevel"} = $limits{magicLevel} foreach @magicPrefixes;
-    }
-    foreach my $field (keys %limits){
-      $pc{$field} = substr($pc{$field}, 0, $limits{$field}) if defined $pc{$field};
-    }
-  }
-
   my %NL;
+
   if($pc{category} eq 'magic'){
     $NL{name} = $records->sheetName(\%pc);
     if($pc{magicClass} =~ /^(?:呪印|貴格|城識)$/) { $NL{summary} = substr($pc{magicEffect}, 0, 35).'..'; }
@@ -56,6 +45,9 @@ sub dataCalc {
     $NL{summary} = $pc{skillRankB_summary};
   }
   $pc{artsName} = $NL{name};
+
+  #### カテゴリの全角半角変換 --------------------------------------------------
+  $pc{category} =~ tr/ａ-ｚＡ-Ｚ/a-zA-Z/;
 
   #### 改行を<br>に変換 --------------------------------------------------
   convertNewlinesToBrTag(\%pc,
@@ -94,6 +86,7 @@ sub dataCalc {
   $NL{sub} = magicListSubcategory(\%pc) if $isMagic;
   $NL{name}    = substr($NL{name}   , 0, 108).'..' if length($NL{name}   ) > 108;
   $NL{author}  = substr($NL{author} , 0,  25).'..' if length($NL{author} ) >  25;
+  $NL{sub}     = substr($NL{sub}    , 0,  40).'..' if !$isMagic && length($NL{sub}) > 40;
   $NL{summary} = substr($NL{summary}, 0,  35).'..' if length($NL{summary}) >  35;
 
   if($isMagic){
