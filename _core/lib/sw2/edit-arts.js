@@ -176,6 +176,23 @@ function createMagicDataRow(row, label = '', value = ''){
   item.querySelector('dd input').value = value;
   row.querySelector('.magic-data-list').append(item);
 }
+function applyMagicDataPreset(row, magic, passive, state){
+  const preset = Object.hasOwn(ARTS_MAGIC_DATA.presets,magic) ? ARTS_MAGIC_DATA.presets[magic] : ARTS_MAGIC_DATA.default;
+  const ids = magic === '操気' && passive ? ['Cost','Premise'] : preset;
+  const overrides = Object.hasOwn(ARTS_MAGIC_DATA.labels,magic) ? ARTS_MAGIC_DATA.labels[magic] : {};
+  row.querySelector('.magic-data-list').replaceChildren();
+  for(const id of ids){
+    const label = overrides[id] || ARTS_MAGIC_DATA.fields[id].label;
+    let value = state.byId.get(id) ?? state.byLabel.get(label) ?? '';
+    if(id === 'Cost'){
+      if(['終律','賦術','相域','操気'].includes(magic)){
+        if(value === 'MP'){ value = ''; }
+      }
+      else if((row.dataset.recordName || magic !== '') && value === ''){ value = 'MP'; }
+    }
+    createMagicDataRow(row,label,value);
+  }
+}
 function renumberMagicData(row){
   const prefix = magicDataPrefix(row);
   const rows = row.querySelectorAll('.magic-data-row');
@@ -243,21 +260,7 @@ function checkMagicClass(row, previousRecord){
     }
   }
   else if(classChanged || (!custom && state.signature !== signature)){
-    const preset = Object.hasOwn(ARTS_MAGIC_DATA.presets,magic) ? ARTS_MAGIC_DATA.presets[magic] : ARTS_MAGIC_DATA.default;
-    const ids = magic === '操気' && passive ? ['Cost','Premise'] : preset;
-    row.querySelector('.magic-data-list').replaceChildren();
-    ids.forEach(id=>{
-      const overrides = Object.hasOwn(ARTS_MAGIC_DATA.labels,magic) ? ARTS_MAGIC_DATA.labels[magic] : {};
-      const label = overrides[id] || ARTS_MAGIC_DATA.fields[id].label;
-      let value = state.byId.get(id) ?? state.byLabel.get(label) ?? '';
-      if(id === 'Cost'){
-        if(['終律','賦術','相域','操気'].includes(magic)){
-          if(value === 'MP'){ value = ''; }
-        }
-        else if((row.dataset.recordName || magic !== '') && value === ''){ value = 'MP'; }
-      }
-      createMagicDataRow(row,label,value);
-    });
+    applyMagicDataPreset(row, magic, passive, state);
   }
   state.magic = magic;
   state.signature = custom ? null : signature;
