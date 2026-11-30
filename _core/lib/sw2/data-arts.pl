@@ -44,6 +44,9 @@ my %presets = (
   '貴格' => [qw/Type Target Premise/],
   '魔動機術' => [qw/Magisphere Cost Target Range Duration Resist Element/],
 );
+my %passivePresets = (
+  '操気' => [qw/Cost Premise/],
+);
 my %labels = (
   '呪歌' => { Condition => '効果発生条件' },
   '相域' => { Duration => '効果の時間' },
@@ -65,7 +68,12 @@ $aliases{'系統'} = 'Type';
 $aliases{'射程/形状'} = 'Range';
 $aliases{'前提AC'} = 'Premise';
 
-sub schema { return { fields => \%fields, presets => \%presets, labels => \%labels, aliases => \%aliases, default => \@default }; }
+sub schema {
+  return {
+    fields => \%fields, presets => \%presets, passivePresets => \%passivePresets,
+    labels => \%labels, aliases => \%aliases, default => \@default,
+  };
+}
 sub baseClass { return ($_[0] // '') =~ s/ \(小魔法\)$//r; }
 sub label {
   my ($id,$class) = @_;
@@ -78,7 +86,7 @@ sub fieldDefinition { return $fields{$_[0]}; }
 sub preset {
   my ($class,$passive) = @_;
   $class = baseClass($class);
-  return [qw/Cost Premise/] if $class eq '操気' && $passive;
+  return $passivePresets{$class} if $passive && exists $passivePresets{$class};
   return $presets{$class} // \@default;
 }
 

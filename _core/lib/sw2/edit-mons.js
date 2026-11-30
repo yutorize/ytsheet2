@@ -6,7 +6,7 @@ window.onload = function() {
   rewriteMountLevel();
   updatePartsAutomatically();
   updatePartList();
-  selectInputCheck(form.taxa,'その他')
+  selectInputCheck(form.taxa);
   checkMount();
 
   changeColor();

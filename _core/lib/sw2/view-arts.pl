@@ -6,6 +6,7 @@ use open ":utf8";
 
 ### データ読み込み ###################################################################################
 require $::core_dir.'/lib/sw2/data-arts.pl';
+my %knownMagicClasses = map { $_ => 1 } grep { !/^LABEL=/ && $_ ne 'GROUPCLOSE' } data::arts::classOptions();
 
 ### データ／テンプレート読込 #########################################################################
 my $magicRecords = magicRecordList();
@@ -270,9 +271,11 @@ sub magicViewData {
   my $icon = '';
   my $isSchool = !defined $classPrefix;
   $classPrefix //= $prefix;
-  my $className = $pc{"${classPrefix}Class"};
+  my $className = $pc{"${classPrefix}Class"} // '';
   my $class = data::arts::baseClass($className);
-  if($pc{"${classPrefix}DataCustom"} || $class eq '騎芸' || $class eq '操気'){
+  my $isFreeClass = ($pc{"${classPrefix}ClassSelect"} // '') eq 'free'
+    || ($className ne '' && !$knownMagicClasses{$className});
+  if($pc{"${classPrefix}DataCustom"} || $isFreeClass || $class eq '騎芸' || $class eq '操気'){
     if($magic{ActionTypePassive}){ $icon .= '<i class="s-icon passive"><span class="raw">[常]</span></i>' }
     if($magic{ActionTypeMajor}  ){ $icon .= '<i class="s-icon major"><span class="raw">[主]</span></i>' }
   }
