@@ -118,6 +118,9 @@ foreach (@$pageLines) {
   next if $shouldSkip->(
     group => $pc{category},
   );
+  if($category eq 'magic'){
+    $pc{sub} =~ s#(／[0-9０-９～-]+)#$1 =~ tr/０-９/0-9/r#e;
+  }
   if($pc{sub} =~ /(?:属性|特殊)妖精魔法|秘奥魔法/){ $pc{sub} =~ s#／([0-9]+)#／ランク$1#; }
   else { $pc{sub} =~ s#(／[0-9-～]+)#$1レベル#; }
   $pc{sub} = '―' if $category eq 'skill';
