@@ -200,10 +200,9 @@ function createMagicDataRow(row, label = '', value = ''){
   item.querySelector('dd input').value = value;
   row.querySelector('.magic-data-list').append(item);
 }
-function applyMagicDataPreset(row, magic, passive, state){
+function applyMagicDataPreset(row, magic, usePassivePreset, state){
   const preset = Object.hasOwn(ARTS_MAGIC_DATA.presets,magic) ? ARTS_MAGIC_DATA.presets[magic] : ARTS_MAGIC_DATA.default;
-  const passivePresets = ARTS_MAGIC_DATA.passivePresets;
-  const ids = passive && Object.hasOwn(passivePresets,magic) ? passivePresets[magic] : preset;
+  const ids = usePassivePreset ? ARTS_MAGIC_DATA.passivePresets[magic] : preset;
   const overrides = Object.hasOwn(ARTS_MAGIC_DATA.labels,magic) ? ARTS_MAGIC_DATA.labels[magic] : {};
   row.querySelector('.magic-data-list').replaceChildren();
   for(const id of ids){
@@ -288,11 +287,11 @@ function updateMagicData(row, state, keepRows = false){
   const custom = isMagicDataCustom(row);
   const magic = magicClassValue(select);
   const presetClass = getMagicClassPreset(select, magic);
-  const passive = field('ActionTypePassive').checked;
-  const signature = `${presetClass}|${passive}`;
+  const usePassivePreset = field('ActionTypePassive').checked && Object.hasOwn(ARTS_MAGIC_DATA.passivePresets,presetClass);
+  const signature = `${presetClass}|${usePassivePreset}`;
   state.sortable.option('disabled',!custom);
   if(!custom && !keepRows && state.signature !== signature){
-    applyMagicDataPreset(row, presetClass, passive, state);
+    applyMagicDataPreset(row, presetClass, usePassivePreset, state);
   }
   state.signature = custom ? null : signature;
   renumberMagicData(row);
