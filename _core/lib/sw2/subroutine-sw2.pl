@@ -998,7 +998,7 @@ my $magicRecords = data::record_list->new(
   nameField => 'magicName',
   titleField => 'magicPageTitle',
   fields => qr/\Amagic(?:
-    Name | Level | Summary | Effect | ActionType(?:Passive|Major|Minor|Setup)
+    Name | Level | Summary | Effect | ActionType(?:Passive|Major|Minor|Active|Setup)
     | Data(?:Num|[0-9]+(?:Label|Value))
   )\z/x,
 );
