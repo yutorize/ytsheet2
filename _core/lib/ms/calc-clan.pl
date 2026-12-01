@@ -41,12 +41,12 @@ sub dataCalc {
     $NL{$_} = $pc{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/gr;
     $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
   }
-  $NL{clanName}   = substr($NL{clanName}  , 0, 108).'..' if length($NL{clanName}  ) > 108;
-  $NL{playerName} = substr($NL{playerName}, 0,  25).'..' if length($NL{playerName}) >  25;
+  $NL{clanName}   = truncateListText($NL{clanName}, 108);
+  $NL{playerName} = truncateListText($NL{playerName}, 25);
   $NL{base}   = substr($pc{base}  , 0, 30).'..' if length($pc{base}  ) > 30;
   $NL{belong} = substr($pc{belong}, 0, 30).'..' if length($pc{belong}) > 30;
   $NL{rule}   = substr($pc{rule}  , 0, 50).'..' if length($pc{rule}  ) > 50;
-  $NL{leaderName} = substr($NL{leaderName}, 0, 108).'..' if length($NL{leaderName}) > 108;
+  $NL{leaderName} = truncateListText($NL{leaderName}, 108);
   $::updatedLine =
     "$pc{id}<>$::file<>"
     . "$pc{birthTime}<>$::now<>$NL{clanName}<>$pc{playerName}<>$pc{group}<>"

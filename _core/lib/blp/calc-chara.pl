@@ -68,14 +68,14 @@ sub dataCalc {
     $NL{$_} = $pc{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/gr;
     $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
   }
-  $NL{characterName} = substr($NL{characterName}, 0, 108).'..' if length($NL{characterName}) > 108;
-  $NL{playerName}    = substr($NL{playerName}   , 0,  25).'..' if length($NL{playerName}   ) >  25;
-  $NL{factor}      = substr($NL{factor}     , 0,  10).'..' if length($NL{factor}     ) >  10;
-  $NL{factorCore}  = substr($NL{factorCore} , 0,  10).'..' if length($NL{factorCore} ) >  10;
-  $NL{factorStyle} = substr($NL{factorStyle}, 0,  10).'..' if length($NL{factorStyle}) >  10;
-  $NL{gender}  = substr($NL{gender} , 0, 20).'..' if length($NL{gender} ) > 20;
-  $NL{age}     = substr($NL{age}    , 0, 20).'..' if length($NL{age}    ) > 20;
-  $NL{ageApp}  = substr($NL{ageApp} , 0, 20).'..' if length($NL{ageApp} ) > 20;
+  $NL{characterName} = truncateListText($NL{characterName}, 108);
+  $NL{playerName}    = truncateListText($NL{playerName}, 25);
+  $NL{factor}      = truncateListText($NL{factor}, 10);
+  $NL{factorCore}  = truncateListText($NL{factorCore}, 10);
+  $NL{factorStyle} = truncateListText($NL{factorStyle}, 10);
+  $NL{gender}  = truncateListText($NL{gender}, 20);
+  $NL{age}     = truncateListText($NL{age}, 20);
+  $NL{ageApp}  = truncateListText($NL{ageApp}, 20);
   $NL{belong}  = substr($pc{belong} , 0, 30).'..' if length($pc{belong} ) > 30;
   $NL{missing} = substr($pc{missing}, 0, 30).'..' if length($pc{missing}) > 30;
   $::updatedLine =

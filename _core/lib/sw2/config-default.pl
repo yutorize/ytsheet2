@@ -291,15 +291,4 @@ our %customizedInitialValues = (
     },
 );
 
-# 魔法・神格・流派の項目の最大文字数
-our %fieldMaxLengths;
-$fieldMaxLengths{a} = {
-  magicClass => 26,
-  magicLevel => { max => 6, recordKey => 'magic' },
-  godClass   => 4,
-  godRank    => 3,
-  godArea    => 30,
-  schoolArea => 30,
-};
-
 1;

@@ -66,13 +66,13 @@ sub dataCalc {
     $NL{$_} = $pc{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/gr;
     $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
   }
-  $NL{characterName} = substr($NL{characterName}, 0, 108).'..' if length($NL{characterName}) > 108;
-  $NL{playerName}    = substr($NL{playerName}   , 0,  25).'..' if length($NL{playerName}   ) >  25;
-  $NL{class}        = substr($NL{class}       , 0,  10).'..' if length($NL{class}       ) >  10;
-  $NL{negaiOutside} = substr($NL{negaiOutside}, 0,  10).'..' if length($NL{negaiOutside}) >  10;
-  $NL{negaiInside}  = substr($NL{negaiInside} , 0,  10).'..' if length($NL{negaiInside} ) >  10;
-  $NL{gender} = substr($NL{gender}, 0, 20).'..' if length($NL{gender}) > 20;
-  $NL{age}    = substr($NL{age}   , 0, 20).'..' if length($NL{age}   ) > 20;
+  $NL{characterName} = truncateListText($NL{characterName}, 108);
+  $NL{playerName}    = truncateListText($NL{playerName}, 25);
+  $NL{class}        = truncateListText($NL{class}, 10);
+  $NL{negaiOutside} = truncateListText($NL{negaiOutside}, 10);
+  $NL{negaiInside}  = truncateListText($NL{negaiInside}, 10);
+  $NL{gender} = truncateListText($NL{gender}, 20);
+  $NL{age}    = truncateListText($NL{age}, 20);
   $NL{belong} = substr($pc{belong}, 0, 30).'..' if length($pc{belong}) > 30;
   $::updatedLine =
     "$pc{id}<>$::file<>"

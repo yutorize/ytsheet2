@@ -243,14 +243,14 @@ sub dataCalc {
     $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
     $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
   }
-  $NL{characterName} = substr($NL{characterName}, 0, 108).'..' if length($NL{characterName}) > 108;
-  $NL{playerName}    = substr($NL{playerName}   , 0,  25).'..' if length($NL{playerName}   ) >  25;
-  $NL{race}     = substr($NL{race}    , 0, 20).'..' if length($NL{race}    ) > 20;
-  $NL{raceBase} = substr($NL{raceBase}, 0, 20).'..' if length($NL{raceBase}) > 20;
-  $NL{gender}   = substr($NL{gender}  , 0, 20).'..' if length($NL{gender}  ) > 20;
-  $NL{age}      = substr($NL{age}     , 0, 20).'..' if length($NL{age}     ) > 20;
-  $NL{rank}     = substr($NL{rank}    , 0, 20).'..' if length($NL{rank}    ) > 20;
-  $NL{faith}    = substr($NL{faith}   , 0, 20).'..' if length($NL{faith}   ) > 20;
+  $NL{characterName} = truncateListText($NL{characterName}, 108);
+  $NL{playerName}    = truncateListText($NL{playerName}, 25);
+  $NL{race}     = truncateListText($NL{race}, 20);
+  $NL{raceBase} = truncateListText($NL{raceBase}, 20);
+  $NL{gender}   = truncateListText($NL{gender}, 20);
+  $NL{age}      = truncateListText($NL{age}, 20);
+  $NL{rank}     = truncateListText($NL{rank}, 20);
+  $NL{faith}    = truncateListText($NL{faith}, 20);
   my $classlv;
   foreach my $class (@data::class_list){
     $classlv .= $pc{'lv'.$data::class{$class}{id}}.'/';

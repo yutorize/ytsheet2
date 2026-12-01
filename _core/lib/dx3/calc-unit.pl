@@ -38,7 +38,7 @@ sub dataCalc {
   foreach my $num (1 .. $pc{memberNum}){
     next unless $pc{"member${num}Name"};
     my $name = removeTags removeRuby unescapeTags $pc{"member${num}Name"};
-    $name = substr($name, 0, 108).'..' if length($name) > 108;
+    $name = truncateListText($name, 108);
     push @leaders, $name if $pc{"member${num}Leader"};
   }
   $NL{sheetSubType} = $pc{sheetSubType} if ($pc{sheetSubType} =~ /^(?:unit|company)$/);

@@ -187,48 +187,6 @@ sub changeFileByType {
   }
 }
 
-### シート項目の最大文字数 --------------------------------------------------
-use constant RECORD_NUMBER_PLACEHOLDER => 'RECORD_NUMBER';
-
-sub sheetFieldMaxLengths {
-  my ($type) = @_;
-  $type //= '';
-  return $set::fieldMaxLengths{exists $set::lib_type{$type} ? $type : ''};
-}
-
-sub sheetFieldMaxLength {
-  my ($limits, $name) = @_;
-  return unless $limits;
-
-  my $limit = $limits->{$name};
-  if(!defined $limit){
-    my $placeholder = RECORD_NUMBER_PLACEHOLDER;
-    foreach my $field (keys %$limits){
-      my $rule = $limits->{$field};
-      next unless ref($rule) eq 'HASH' && $rule->{recordKey};
-      next unless $name =~ /\A\Q$rule->{recordKey}\E(?:[1-9][0-9]*|\Q$placeholder\E)_\Q$field\E\z/;
-      $limit = $rule;
-      last;
-    }
-  }
-  $limit = $limit->{max} if ref($limit) eq 'HASH';
-  return $limit if defined($limit) && $limit =~ /\A[1-9][0-9]*\z/;
-  return;
-}
-
-sub applySheetFieldMaxLengths {
-  my ($type, $data) = @_;
-  my $limits = sheetFieldMaxLengths($type) or return;
-  foreach my $name (keys %$data){
-    next unless defined $data->{$name};
-    my $max = sheetFieldMaxLength($limits, $name);
-    next unless defined $max;
-    # textarea の改行を、ブラウザが文字数を数えるときの形式にそろえる。
-    $data->{$name} =~ s/\r\n?/\n/g;
-    $data->{$name} = substr($data->{$name}, 0, $max);
-  }
-}
-
 ### シートアーカイブ --------------------------------------------------
 sub sheetZipPath {
   my ($dir, $file) = @_;
@@ -921,6 +879,13 @@ sub s_eval {
 ### 前後の空白削除 --------------------------------------------------
 sub trim {
   return shift =~ s/^\s+|\s+$//gr;
+}
+
+### 一覧用の文字列を短縮 --------------------------------------------------
+sub truncateListText {
+  my ($text, $max) = @_;
+  return $text if length($text // '') <= $max;
+  return substr($text, 0, $max).'..';
 }
 
 ### 改行変換 --------------------------------------------------

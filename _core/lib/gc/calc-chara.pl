@@ -127,17 +127,17 @@ sub dataCalc {
     $NL{$_} = $pc{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/gr;
     $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
   }
-  $NL{characterName} = substr($NL{characterName}, 0, 108).'..' if length($NL{characterName}) > 108;
-  $NL{playerName}    = substr($NL{playerName}   , 0,  25).'..' if length($NL{playerName}   ) >  25;
-  $NL{class}    = substr($NL{class}   , 0, 20).'..' if length($NL{class}   ) >  20;
-  $NL{style}    = substr($NL{style}   , 0, 20).'..' if length($NL{style}   ) >  20;
-  $NL{styleSub} = substr($NL{styleSub}, 0, 20).'..' if length($NL{styleSub}) >  20;
-  $NL{works}    = substr($NL{works}   , 0, 20).'..' if length($NL{works}   ) >  20;
-  $NL{country}  = substr($NL{country} , 0,108).'..' if length($NL{country} ) > 108;
-  $NL{gender} = substr($NL{gender}, 0, 20).'..' if length($NL{gender}) > 20;
-  $NL{age}    = substr($NL{age}   , 0, 20).'..' if length($NL{age}   ) > 20;
-  $NL{height} = substr($NL{height}, 0, 20).'..' if length($NL{height}) > 20;
-  $NL{weight} = substr($NL{weight}, 0, 20).'..' if length($NL{weight}) > 20;
+  $NL{characterName} = truncateListText($NL{characterName}, 108);
+  $NL{playerName}    = truncateListText($NL{playerName}, 25);
+  $NL{class}    = truncateListText($NL{class}, 20);
+  $NL{style}    = truncateListText($NL{style}, 20);
+  $NL{styleSub} = truncateListText($NL{styleSub}, 20);
+  $NL{works}    = truncateListText($NL{works}, 20);
+  $NL{country}  = truncateListText($NL{country}, 108);
+  $NL{gender} = truncateListText($NL{gender}, 20);
+  $NL{age}    = truncateListText($NL{age}, 20);
+  $NL{height} = truncateListText($NL{height}, 20);
+  $NL{weight} = truncateListText($NL{weight}, 20);
   $::updatedLine =
     "$pc{id}<>$::file<>"
     . "$pc{birthTime}<>$::now<>$NL{characterName}<>$NL{playerName}<>$pc{group}<>"

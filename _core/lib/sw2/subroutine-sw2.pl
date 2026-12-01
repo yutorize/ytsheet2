@@ -882,6 +882,18 @@ sub joinRecordListValues {
     $value;
   } @_;
 }
+sub limitRecordListValues {
+  my ($remaining, @values) = @_;
+  my @kept;
+  foreach my $value (@values){
+    # 一覧に保存されるエスケープ後の長さと区切り文字を数える。
+    my $length = length(joinRecordListValues($value)) + (@kept ? length($recordListSeparator) : 0);
+    last if $length > $remaining;
+    push @kept, $value;
+    $remaining -= $length;
+  }
+  return @kept;
+}
 sub splitRecordListValues {
   my $field = shift // '';
   my @values = split /\Q$recordListSeparator\E/, $field, -1;
@@ -1014,14 +1026,14 @@ sub selectMagicData {
 my $magicListSubcategoryPrefix = 'v1>';
 sub magicListSubcategory {
   my ($data) = @_;
-  my $class = recordListText($data->{magicClass});
+  my $class = truncateListText(recordListText($data->{magicClass}), 26);
   my $minor = $data->{magicMinor} ? 1 : 0;
   my @levels = map {
-    recordListText($data->{"${_}magicLevel"})
+    truncateListText(recordListText($data->{"${_}magicLevel"}), 6)
   } $magicRecords->prefixes($data);
   @levels = aggregateMagicListLevels($data->{forbidden} // '', @levels) if @levels > 1;
 
-  return $magicListSubcategoryPrefix.joinRecordListValues($class, $minor, @levels);
+  return $magicListSubcategoryPrefix.joinRecordListValues($class, $minor, limitRecordListValues(512, @levels));
 }
 
 sub splitMagicListSubcategory {

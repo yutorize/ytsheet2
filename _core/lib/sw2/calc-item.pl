@@ -58,8 +58,8 @@ sub dataCalc {
   }
   $NL{itemName} = joinRecordListNames(recordListText(itemSheetName(\%pc)), defined($records->sheetTitle(\%pc)), @names);
   $NL{category} = joinRecordListValues(@categories);
-  $NL{author}  = substr($NL{author} , 0,  25).'..' if length($NL{author} ) >  25;
-  $NL{summary} = substr($NL{summary}, 0,  35).'..' if length($NL{summary}) >  35;
+  $NL{author}  = truncateListText($NL{author}, 25);
+  $NL{summary} = truncateListText($NL{summary}, 35);
   $::updatedLine =
     "$pc{id}<>$::file<>"
     . "$pc{birthTime}<>$::now<>$NL{itemName}<>$NL{author}<>"

@@ -288,19 +288,17 @@ sub dataCalc {
   }
   if(length($NL{name}) > 108){
     if($NL{name} =~ s/“.+”//r){ $NL{name} =~ s/“.+”// }
-    if(length($NL{name}) > 108){
-      $NL{name} = substr($NL{name}, 0, 108).'..' if length($NL{name}) > 108;
-    }
+    $NL{name} = truncateListText($NL{name}, 108);
   }
-  $NL{playerName} = substr($NL{playerName}, 0, 25).'..' if length($NL{playerName}) > 25;
-  $NL{race}   = substr($NL{race}  , 0, 30).'..' if length($NL{race}  ) > 30;
-  $NL{gender} = substr($NL{gender}, 0, 20).'..' if length($NL{gender}) > 20;
-  $NL{age}    = substr($NL{age}   , 0, 20).'..' if length($NL{age}   ) > 20;
-  $NL{classMain}    = substr($NL{classMain}   , 0, 20).'..' if length($NL{classMain}   ) > 20;
-  $NL{classSupport} = substr($NL{classSupport}, 0, 20).'..' if length($NL{classSupport}) > 20;
-  $NL{classTitle}   = substr($NL{classTitle}  , 0, 20).'..' if length($NL{classTitle}  ) > 20;
-  $NL{homeArea}  = substr($NL{homeArea} , 0,  30).'..' if length($NL{homeArea} ) >  30;
-  $NL{guildName} = substr($NL{guildName}, 0, 108).'..' if length($NL{guildName}) > 108;
+  $NL{playerName} = truncateListText($NL{playerName}, 25);
+  $NL{race}   = truncateListText($NL{race}, 30);
+  $NL{gender} = truncateListText($NL{gender}, 20);
+  $NL{age}    = truncateListText($NL{age}, 20);
+  $NL{classMain}    = truncateListText($NL{classMain}, 20);
+  $NL{classSupport} = truncateListText($NL{classSupport}, 20);
+  $NL{classTitle}   = truncateListText($NL{classTitle}, 20);
+  $NL{homeArea}  = truncateListText($NL{homeArea}, 30);
+  $NL{guildName} = truncateListText($NL{guildName}, 108);
   $::updatedLine =
     "$pc{id}<>$::file<>"
     . "$pc{birthTime}<>$::now<>$NL{name}<>$NL{playerName}<>$pc{group}<>"

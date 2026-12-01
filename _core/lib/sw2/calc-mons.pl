@@ -39,15 +39,15 @@ sub dataCalc {
     $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
     $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
   }
-  $NL{name}    = substr($NL{name}   , 0, 108).'..' if length($NL{name}   ) > 108;
-  $NL{author}  = substr($NL{author} , 0,  25).'..' if length($NL{author} ) >  25;
-  $NL{taxa}    = substr($NL{taxa}   , 0,  20).'..' if length($NL{taxa}   ) >  20;
-  $NL{intellect}   = substr($NL{intellect}  , 0, 15).'..' if length($NL{intellect}  ) >  15;
-  $NL{perception}  = substr($NL{perception} , 0, 15).'..' if length($NL{perception} ) >  15;
-  $NL{disposition} = substr($NL{disposition}, 0, 15).'..' if length($NL{disposition}) >  15;
-  $NL{initiative}  = substr($NL{initiative} , 0, 10).'..' if length($NL{initiative} ) >  10;
-  $NL{weakness}    = substr($NL{weakness}   , 0, 25).'..' if length($NL{weakness}   ) >  25;
-  $NL{habitat}     = substr($NL{habitat}    , 0, 35).'..' if length($NL{habitat}    ) >  35;
+  $NL{name}    = truncateListText($NL{name}, 108);
+  $NL{author}  = truncateListText($NL{author}, 25);
+  $NL{taxa}    = truncateListText($NL{taxa}, 20);
+  $NL{intellect}   = truncateListText($NL{intellect}, 15);
+  $NL{perception}  = truncateListText($NL{perception}, 15);
+  $NL{disposition} = truncateListText($NL{disposition}, 15);
+  $NL{initiative}  = truncateListText($NL{initiative}, 10);
+  $NL{weakness}    = truncateListText($NL{weakness}, 25);
+  $NL{habitat}     = truncateListText($NL{habitat}, 35);
   $pc{hide} = 'IN' if(!$pc{hide} && $pc{description} =~ /#login-only/i);
   $::updatedLine =
     "$pc{id}<>$::file<>"

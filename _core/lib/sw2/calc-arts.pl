@@ -83,15 +83,17 @@ sub dataCalc {
     $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
   }
   my $multipleMagics = $isMagic && $magicNum > 1;
-  $NL{name}    = substr($NL{name}   , 0, 108).'..' if length($NL{name}   ) > 108;
-  $NL{author}  = substr($NL{author} , 0,  25).'..' if length($NL{author} ) >  25;
-  $NL{summary} = substr($NL{summary}, 0,  35).'..' if length($NL{summary}) >  35;
+  $NL{name}    = truncateListText($NL{name}, 108);
+  $NL{author}  = truncateListText($NL{author}, 25);
+  $NL{sub}     = truncateListText($NL{sub}, 40) unless $isMagic;
+  $NL{summary} = truncateListText($NL{summary}, 35);
 
   if($isMagic){
     $NL{sub} = magicListSubcategory(\%pc);
     my @names;
     if($multipleMagics && ($pc{forbidden} eq '' || $pc{forbidden} eq 'battle')){
-      @names = map { recordListText($pc{"${_}magicName"}) } @magicPrefixes;
+      @names = map { truncateListText(recordListText($pc{"${_}magicName"}), 108) } @magicPrefixes;
+      @names = limitRecordListValues(1024, deduplicate(@names));
     }
     $NL{name} = joinRecordListNames($NL{name}, defined($records->sheetTitle(\%pc)), @names);
   }

@@ -260,22 +260,20 @@ sub dataCalc {
   }
   if(length($NL{name}) > 108){
     if($NL{name} =~ s/“.+”//r){ $NL{name} =~ s/“.+”// }
-    if(length($NL{name}) > 108){
-      $NL{name} = substr($NL{name}, 0, 108).'..' if length($NL{name}) > 108;
-    }
+    $NL{name} = truncateListText($NL{name}, 108);
   }
-  $NL{playerName} = substr($NL{playerName}, 0, 25).'..' if length($NL{playerName}) > 25;
-  $NL{gender} = substr($NL{gender}, 0, 20).'..' if length($NL{gender}) > 20;
-  $NL{age}    = substr($NL{age}   , 0, 20).'..' if length($NL{age}   ) > 20;
-  $NL{sign}   = substr($NL{sign}  , 0, 20).'..' if length($NL{sign}  ) > 20;
-  $NL{blood}  = substr($NL{blood} , 0, 20).'..' if length($NL{blood} ) > 20;
-  $NL{works}  = substr($NL{works} , 0, 20).'..' if length($NL{works} ) > 20;
+  $NL{playerName} = truncateListText($NL{playerName}, 25);
+  $NL{gender} = truncateListText($NL{gender}, 20);
+  $NL{age}    = truncateListText($NL{age}, 20);
+  $NL{sign}   = truncateListText($NL{sign}, 20);
+  $NL{blood}  = truncateListText($NL{blood}, 20);
+  $NL{works}  = truncateListText($NL{works}, 20);
   foreach (@dloises){
     $_ =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
     $_ =~ s/[:：].+?$//g;
     $_ =~ s#/#／#g;
     $_ = removeTags unescapeTags $_ =~ s/^\s|\s$//gr;
-    $_ = substr($_ , 0, 30).'..' if length($_) > 30;
+    $_ = truncateListText($_, 30);
   }
   sub synCheck {
     my $syn = shift;
@@ -283,7 +281,7 @@ sub dataCalc {
     if(grep { $_ eq $syn } @data::syndromes){ return $syn; }
     $syn =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
     $syn = removeTags unescapeTags $syn =~ s/^\s|\s$//gr;
-    $syn = substr($syn, 0, 20).'..' if length($syn) > 20;
+    $syn = truncateListText($syn, 20);
     return "その他:$syn";
   }
   $::updatedLine =

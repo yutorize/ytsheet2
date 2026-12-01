@@ -157,19 +157,17 @@ sub dataCalc {
   }
   if(length($NL{name}) > 108){
     if($NL{name} =~ s/“.+”//r){ $NL{name} =~ s/“.+”// }
-    if(length($NL{name}) > 108){
-      $NL{name} = substr($NL{name}, 0, 108).'..' if length($NL{name}) > 108;
-    }
+    $NL{name} = truncateListText($NL{name}, 108);
   }
-  $NL{author}    = substr($NL{author}   , 0, 25).'..' if length($NL{author}   ) > 25;
-  $NL{enemyType} = substr($NL{enemyType}, 0, 25).'..' if length($NL{enemyType}) > 25;
-  $NL{stage}     = substr($NL{stage}    , 0, 25).'..' if length($NL{stage}    ) > 25;
+  $NL{author}    = truncateListText($NL{author}, 25);
+  $NL{enemyType} = truncateListText($NL{enemyType}, 25);
+  $NL{stage}     = truncateListText($NL{stage}, 25);
   foreach (@loises){
     $_ =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
     $_ =~ s/[:：].+?$//g;
     $_ =~ s#/#／#g;
     $_ = removeTags unescapeTags $_ =~ s/^\s|\s$//gr;
-    $_ = substr($_ , 0, 30).'..' if length($_) > 30;
+    $_ = truncateListText($_, 30);
   }
   sub synCheck {
     my $syn = shift;
@@ -177,7 +175,7 @@ sub dataCalc {
     if(grep { $_ eq $syn } @data::syndromes){ return $syn; }
     $syn =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
     $syn = removeTags unescapeTags $syn =~ s/^\s|\s$//gr;
-    $syn = substr($syn, 0, 20).'..' if length($syn) > 20;
+    $syn = truncateListText($syn, 20);
     return "その他:$syn";
   }
   $::updatedLine =

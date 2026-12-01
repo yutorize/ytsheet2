@@ -52,7 +52,7 @@ sub dataCalc {
   $NL{$_} = $pc{$_} foreach qw/taxon race element/;
   $NL{taxon}   = 'その他' unless (grep  { $_ eq $NL{taxon} } @set::enemyTaxa);
   $NL{element} = '他' unless ($NL{element} =~ /\A[―地水火風光闇,]+\z/);
-  $NL{race}   = substr($NL{race}, 0, 30).'..' if length($NL{race}) > 30;
+  $NL{race}   = truncateListText($NL{race}, 30);
 
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
