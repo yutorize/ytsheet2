@@ -73,15 +73,15 @@ sub dataCalc {
   $NL{gender} = truncateListText($NL{gender}, 20);
   $NL{age}    = truncateListText($NL{age}, 20);
   $NL{belong} = substr($pc{belong}, 0, 30).'..' if length($pc{belong}) > 30;
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{characterName}<>$NL{playerName}<>$pc{group}<>"
-    . setUpdatatLineImage(\%pc)."<>".formatListTags($pc{tags})."<>$pc{hide}<>"
-
-    . "$NL{class}<>$NL{negaiOutside}<>$NL{negaiInside}<>"
-    . "$NL{gender}<>$NL{age}<>"
-    . "$NL{belong}<>$pc{partner2On}<>"
-    . "$kizuna_count<>$hibiware_count<>$pc{lastSession}<>";
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{characterName}, $NL{playerName}, $pc{group},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
+    $NL{class}, $NL{negaiOutside}, $NL{negaiInside},
+    $NL{gender}, $NL{age}, $NL{belong}, $pc{partner2On},
+    $kizuna_count, $hibiware_count, $pc{lastSession},
+    '',
+  );
 
   return %pc;
 }

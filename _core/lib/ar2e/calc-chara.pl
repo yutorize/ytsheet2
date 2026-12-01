@@ -298,16 +298,16 @@ sub dataCalc {
   $NL{classTitle}   = truncateListText($NL{classTitle}, 20);
   $NL{homeArea}  = truncateListText($NL{homeArea}, 30);
   $NL{guildName} = truncateListText($NL{guildName}, 108);
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{name}<>$NL{playerName}<>$pc{group}<>"
-    . setUpdatatLineImage(\%pc)."<>".formatListTags($pc{tags})."<>$pc{hide}<>"
-
-    . "$NL{race}<>$NL{gender}<>$NL{age}<>"
-    . "$pc{expTotal}<>$pc{level}<>"
-    . "$NL{classMain}/$NL{classSupport}/$NL{classTitle}<>"
-    . "$NL{homeArea}<> $pc{areaTags} <>$NL{guildName}<>$pc{payment}<>"
-    . "$pc{lastSession}<>";
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{name}, $NL{playerName}, $pc{group},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
+    $NL{race}, $NL{gender}, $NL{age}, $pc{expTotal}, $pc{level},
+    "$NL{classMain}/$NL{classSupport}/$NL{classTitle}",
+    $NL{homeArea}, " $pc{areaTags} ", $NL{guildName}, $pc{payment},
+    $pc{lastSession},
+    '',
+  );
 
   return %pc;
 }

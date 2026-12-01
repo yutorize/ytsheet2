@@ -53,14 +53,13 @@ sub dataCalc {
   foreach ('guildName','playerName','masterName'){
     $NL{$_} = normalizeListText($pc{$_});
   }
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{guildName}<>$NL{playerName}<>$pc{group}<>"
-    . setUpdatatLineImage(\%pc)."<>".formatListTags($pc{tags})."<>$pc{hide}<>$pc{lastSession}<>"
-
-    . "$NL{masterName}<>"
-    . "$pc{level}<>"
-  ;
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{guildName}, $NL{playerName}, $pc{group},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide}, $pc{lastSession},
+    $NL{masterName}, $pc{level},
+    '',
+  );
 
   return %pc;
 }

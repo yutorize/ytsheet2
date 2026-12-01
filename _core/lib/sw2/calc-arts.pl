@@ -91,11 +91,12 @@ sub dataCalc {
     $NL{name} = joinRecordListNames($NL{name}, defined($records->sheetTitle(\%pc)), @names);
   }
 
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{name}<>$NL{author}<>"
-    . "$pc{category}<>$NL{sub}<>$NL{summary}<>"
-    . setUpdatatLineImage(\%pc)."<>".formatListTags($pc{tags})."<>$pc{hide}<>";
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{name}, $NL{author}, $pc{category}, $NL{sub}, $NL{summary},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
+    '',
+  );
 
   return %pc;
 }

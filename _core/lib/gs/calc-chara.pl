@@ -254,13 +254,14 @@ sub dataCalc {
   foreach my $class (@data::class_list){
     $classlv .= $pc{'lv'.$data::class{$class}{id}}.'/';
   }
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{characterName}<>$NL{playerName}<>$pc{group}<>"
-    . setUpdatatLineImage(\%pc)."<>".formatListTags($pc{tags})."<>$pc{hide}<>$pc{lastSession}<>"
-
-    . "$pc{expTotal}<>$pc{level}<>$classlv<>"
-    . "$NL{race}<>$NL{raceBase}<>$NL{gender}<>$NL{age}<>$NL{rank}<>$NL{faith}<>";
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{characterName}, $NL{playerName}, $pc{group},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide}, $pc{lastSession},
+    $pc{expTotal}, $pc{level}, $classlv,
+    $NL{race}, $NL{raceBase}, $NL{gender}, $NL{age}, $NL{rank}, $NL{faith},
+    '',
+  );
 
   return %pc;
 }

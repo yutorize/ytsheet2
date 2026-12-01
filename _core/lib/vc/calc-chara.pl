@@ -73,14 +73,14 @@ sub dataCalc {
   $NL{age}    = truncateListText($NL{age}, 20);
   $NL{height} = truncateListText($NL{height}, 20);
 
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{characterName}<>$NL{playerName}<>$pc{group}<>"
-    . setUpdatatLineImage(\%pc)."<>".formatListTags($pc{tags})."<>$pc{hide}<>"
-
-    . "$NL{race}<>$NL{class}<>$NL{style1}／$NL{style2}<>"
-    . "$pc{level}<>$pc{resultPointsTotal}<>"
-    . "$NL{gender}<>$NL{age}<>$NL{height}<>$pc{lastSession}<>";
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{characterName}, $NL{playerName}, $pc{group},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
+    $NL{race}, $NL{class}, "$NL{style1}／$NL{style2}",
+    $pc{level}, $pc{resultPointsTotal}, $NL{gender}, $NL{age}, $NL{height}, $pc{lastSession},
+    '',
+  );
 
   return %pc;
 }

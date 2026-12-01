@@ -60,11 +60,12 @@ sub dataCalc {
   $NL{category} = joinRecordListValues(@categories);
   $NL{author}  = truncateListText($NL{author}, 25);
   $NL{summary} = truncateListText($NL{summary}, 35);
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{itemName}<>$NL{author}<>"
-    . "$NL{category}<>$NL{price}<>$NL{age}<>$NL{summary}<>$NL{type}<>"
-    . setUpdatatLineImage(\%pc)."<>".formatListTags($pc{tags})."<>$pc{hide}<>";
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{itemName}, $NL{author}, $NL{category}, $NL{price}, $NL{age}, $NL{summary}, $NL{type},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
+    '',
+  );
   
   return %pc;
 }

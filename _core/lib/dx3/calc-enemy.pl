@@ -175,16 +175,16 @@ sub dataCalc {
     $syn = normalizeListText($syn, 20);
     return "その他:$syn";
   }
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{name}<>$NL{author}<><>"
-    . setUpdatatLineImage(\%pc)."<>".formatListTags($pc{tags})."<>$pc{hide}<>"
-    . "$NL{enemyType}<>$NL{stage}<>"
-    . synCheck($pc{syndrome1}).'/'
-    . synCheck($pc{syndrome2}).'/'
-    . synCheck($pc{syndrome3}).'<>'
-    . "$pc{maxHpTotal}<>$pc{initiativeTotal}<>$pc{armorTotal}<>$pc{encroachTotal}<>"
-    . join('/',@loises).'<>';
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{name}, $NL{author}, '',
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
+    $NL{enemyType}, $NL{stage},
+    join('/', synCheck($pc{syndrome1}), synCheck($pc{syndrome2}), synCheck($pc{syndrome3})),
+    $pc{maxHpTotal}, $pc{initiativeTotal}, $pc{armorTotal}, $pc{encroachTotal},
+    join('/', @loises),
+    '',
+  );
 
   return %pc;
 }

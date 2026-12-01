@@ -66,15 +66,14 @@ sub dataCalc {
   $NL{clan}        = truncateListText($NL{clan}, 108);
   $NL{clanEmotion} = truncateListText($NL{clanEmotion}, 30);
   $NL{address}     = truncateListText($NL{address}, 30);
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{characterName}<>$NL{playerName}<>$pc{group}<>"
-    . setUpdatatLineImage(\%pc)."<>".formatListTags($pc{tags})."<>$pc{hide}<>$pc{lastSession}<>"
-
-    . "$pc{level}<>$pc{endurance}<>"
-    . "$NL{taxa}<>$NL{home}<>"
-    . "$NL{origin}<>$NL{background}<>"
-    . "$NL{clan}<>$NL{clanEmotion}<>$NL{address}<>";
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{characterName}, $NL{playerName}, $pc{group},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide}, $pc{lastSession},
+    $pc{level}, $pc{endurance}, $NL{taxa}, $NL{home}, $NL{origin}, $NL{background},
+    $NL{clan}, $NL{clanEmotion}, $NL{address},
+    '',
+  );
 
   return %pc;
 }

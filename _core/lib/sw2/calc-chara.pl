@@ -938,13 +938,14 @@ sub dataCalc {
   }
   $classlv .= '|'.$freeclass if $freeclass;
 
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{name}<>$NL{playerName}<>$pc{group}<>"
-    . "$pc{expTotal}<>$NL{rank}<>$NL{race}<>$NL{gender}<>$NL{age}<>$NL{faith}<>"
-    . "$classlv<>$pc{lastSession}<>"
-    . setUpdatatLineImage(\%pc)."<>".formatListTags($pc{tags})."<>$pc{hide}<>"
-    . "$pc{fellowPublic}<>";
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{name}, $NL{playerName}, $pc{group},
+    $pc{expTotal}, $NL{rank}, $NL{race}, $NL{gender}, $NL{age}, $NL{faith},
+    $classlv, $pc{lastSession},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide}, $pc{fellowPublic},
+    '',
+  );
 
   return %pc;
 }

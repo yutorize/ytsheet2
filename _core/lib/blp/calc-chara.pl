@@ -77,15 +77,16 @@ sub dataCalc {
   $NL{ageApp}  = truncateListText($NL{ageApp}, 20);
   $NL{belong}  = substr($pc{belong} , 0, 30).'..' if length($pc{belong} ) > 30;
   $NL{missing} = substr($pc{missing}, 0, 30).'..' if length($pc{missing}) > 30;
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{characterName}<>$NL{playerName}<>$pc{group}<>"
-    . "$NL{factor}<>$NL{factorCore}<>$NL{factorStyle}<>"
-    . "$NL{gender}<>$NL{age}<>$NL{ageApp}<>"
-    . "$NL{belong}<>$NL{missing}<>"
-    . "$pc{level}<>"
-    . "$pc{lastSession}<>"
-    . setUpdatatLineImage(\%pc)."<>".formatListTags($pc{tags})."<>$pc{hide}<><>";
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{characterName}, $NL{playerName}, $pc{group},
+    $NL{factor}, $NL{factorCore}, $NL{factorStyle},
+    $NL{gender}, $NL{age}, $NL{ageApp}, $NL{belong}, $NL{missing},
+    $pc{level}, $pc{lastSession},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
+    '',
+    '',
+  );
 
   return %pc;
 }
