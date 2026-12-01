@@ -288,8 +288,7 @@ sub dataCalc {
     join('/', synCheck($pc{syndrome1}), synCheck($pc{syndrome2}), synCheck($pc{syndrome3})),
     join('/', @dloises), $pc{lastSession},
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide}, $pc{stage},
-    '',
-  );
+  ).'<>';
 
   return %pc;
 }

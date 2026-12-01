@@ -944,8 +944,7 @@ sub dataCalc {
     $pc{expTotal}, $NL{rank}, $NL{race}, $NL{gender}, $NL{age}, $NL{faith},
     $classlv, $pc{lastSession},
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide}, $pc{fellowPublic},
-    '',
-  );
+  ).'<>';
 
   return %pc;
 }

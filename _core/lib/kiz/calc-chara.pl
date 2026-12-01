@@ -80,8 +80,7 @@ sub dataCalc {
     $NL{class}, $NL{negaiOutside}, $NL{negaiInside},
     $NL{gender}, $NL{age}, $NL{belong}, $pc{partner2On},
     $kizuna_count, $hibiware_count, $pc{lastSession},
-    '',
-  );
+  ).'<>';
 
   return %pc;
 }

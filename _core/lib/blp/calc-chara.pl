@@ -85,8 +85,7 @@ sub dataCalc {
     $pc{level}, $pc{lastSession},
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
     '',
-    '',
-  );
+  ).'<>';
 
   return %pc;
 }

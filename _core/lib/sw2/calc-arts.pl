@@ -95,8 +95,7 @@ sub dataCalc {
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{name}, $NL{author}, $pc{category}, $NL{sub}, $NL{summary},
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
-    '',
-  );
+  ).'<>';
 
   return %pc;
 }

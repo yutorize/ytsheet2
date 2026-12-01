@@ -183,8 +183,7 @@ sub dataCalc {
     join('/', synCheck($pc{syndrome1}), synCheck($pc{syndrome2}), synCheck($pc{syndrome3})),
     $pc{maxHpTotal}, $pc{initiativeTotal}, $pc{armorTotal}, $pc{encroachTotal},
     join('/', @loises),
-    '',
-  );
+  ).'<>';
 
   return %pc;
 }

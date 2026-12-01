@@ -51,8 +51,7 @@ sub dataCalc {
     $NL{clanName}, $pc{playerName}, $pc{group},
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide}, $pc{lastSession},
     $pc{level}, $NL{base}, $NL{belong}, $NL{rule}, $NL{leaderName},
-    '',
-  );
+  ).'<>';
 
   return %pc;
 }

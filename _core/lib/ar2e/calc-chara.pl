@@ -306,8 +306,7 @@ sub dataCalc {
     "$NL{classMain}/$NL{classSupport}/$NL{classTitle}",
     $NL{homeArea}, " $pc{areaTags} ", $NL{guildName}, $pc{payment},
     $pc{lastSession},
-    '',
-  );
+  ).'<>';
 
   return %pc;
 }

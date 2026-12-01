@@ -54,8 +54,7 @@ sub dataCalc {
     $pc{intellect}, $pc{perception}, $NL{disposition}, $pc{sin}, $NL{initiative}, $NL{weakness},
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
     $pc{partsNum}, $NL{habitat}, $NL{price},
-    '',
-  );
+  ).'<>';
 
   return %pc;
 }

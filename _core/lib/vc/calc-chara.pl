@@ -79,8 +79,7 @@ sub dataCalc {
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
     $NL{race}, $NL{class}, "$NL{style1}／$NL{style2}",
     $pc{level}, $pc{resultPointsTotal}, $NL{gender}, $NL{age}, $NL{height}, $pc{lastSession},
-    '',
-  );
+  ).'<>';
 
   return %pc;
 }

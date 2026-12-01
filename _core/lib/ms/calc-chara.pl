@@ -72,8 +72,7 @@ sub dataCalc {
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide}, $pc{lastSession},
     $pc{level}, $pc{endurance}, $NL{taxa}, $NL{home}, $NL{origin}, $NL{background},
     $NL{clan}, $NL{clanEmotion}, $NL{address},
-    '',
-  );
+  ).'<>';
 
   return %pc;
 }

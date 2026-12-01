@@ -145,8 +145,7 @@ sub dataCalc {
     $pc{level}, $pc{expTotal},
     $NL{country}, $NL{gender}, $NL{age}, $NL{height}, $NL{weight},
     $pc{lastSession},
-    '',
-  );
+  ).'<>';
 
   return %pc;
 }

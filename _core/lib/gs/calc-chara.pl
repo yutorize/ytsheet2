@@ -260,8 +260,7 @@ sub dataCalc {
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide}, $pc{lastSession},
     $pc{expTotal}, $pc{level}, $classlv,
     $NL{race}, $NL{raceBase}, $NL{gender}, $NL{age}, $NL{rank}, $NL{faith},
-    '',
-  );
+  ).'<>';
 
   return %pc;
 }

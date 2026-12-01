@@ -58,8 +58,7 @@ sub dataCalc {
     $NL{guildName}, $NL{playerName}, $pc{group},
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide}, $pc{lastSession},
     $NL{masterName}, $pc{level},
-    '',
-  );
+  ).'<>';
 
   return %pc;
 }

@@ -58,8 +58,7 @@ sub dataCalc {
     $NL{enemyName}, $NL{author}, $pc{group},
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide}?1:''),
     $NL{taxon}.($NL{race}?"($NL{race})":''), $NL{element}, $pc{level}, ($pc{isMob}?1:''),
-    '',
-  );
+  ).'<>';
   return %pc;
 }
 

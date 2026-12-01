@@ -72,8 +72,7 @@ sub dataCalc {
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
     $NL{lordName}, $pc{level}, $pc{countsTotal}, $pc{peerage},
     $pc{lastSession},
-    '',
-  );
+  ).'<>';
 
   return %pc;
 }
