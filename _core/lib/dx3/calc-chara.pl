@@ -291,7 +291,7 @@ sub dataCalc {
     . synCheck($pc{syndrome3}).'<>'
     . join('/',@dloises).'<>'
     . "$pc{lastSession}<>"
-    . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<>$pc{stage}<>";
+    . setUpdatatLineImage(\%pc)."<>".formatListTags($pc{tags})."<>$pc{hide}<>$pc{stage}<>";
 
   return %pc;
 }

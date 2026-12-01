@@ -69,7 +69,7 @@ sub dataCalc {
   $::updatedLine =
     "$pc{id}<>$::file<>"
     . "$pc{birthTime}<>$::now<>$NL{countryName}<>$NL{playerName}<>$pc{group}<>"
-    . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<>"
+    . setUpdatatLineImage(\%pc)."<>".formatListTags($pc{tags})."<>$pc{hide}<>"
 
     . "$NL{lordName}<>"
     . "$pc{level}<>$pc{countsTotal}<>$pc{peerage}<>"

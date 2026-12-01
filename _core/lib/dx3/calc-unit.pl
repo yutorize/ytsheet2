@@ -47,7 +47,7 @@ sub dataCalc {
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{unitName}, $NL{playerName}, $pc{group},
-    " $pc{tags} ", ($pc{hide}?1:''), $NL{sheetSubType}, $leaders[0], $NL{companySize},
+    formatListTags($pc{tags}), ($pc{hide}?1:''), $NL{sheetSubType}, $leaders[0], $NL{companySize},
   ).'<>';
   return %pc;
 }

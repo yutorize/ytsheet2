@@ -56,7 +56,7 @@ sub dataCalc {
   $::updatedLine =
     "$pc{id}<>$::file<>"
     . "$pc{birthTime}<>$::now<>$NL{guildName}<>$NL{playerName}<>$pc{group}<>"
-    . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<>$pc{lastSession}<>"
+    . setUpdatatLineImage(\%pc)."<>".formatListTags($pc{tags})."<>$pc{hide}<>$pc{lastSession}<>"
 
     . "$NL{masterName}<>"
     . "$pc{level}<>"

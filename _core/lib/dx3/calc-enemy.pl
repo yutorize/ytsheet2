@@ -178,7 +178,7 @@ sub dataCalc {
   $::updatedLine =
     "$pc{id}<>$::file<>"
     . "$pc{birthTime}<>$::now<>$NL{name}<>$NL{author}<><>"
-    . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<>"
+    . setUpdatatLineImage(\%pc)."<>".formatListTags($pc{tags})."<>$pc{hide}<>"
     . "$NL{enemyType}<>$NL{stage}<>"
     . synCheck($pc{syndrome1}).'/'
     . synCheck($pc{syndrome2}).'/'

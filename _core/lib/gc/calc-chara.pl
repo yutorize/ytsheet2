@@ -140,7 +140,7 @@ sub dataCalc {
   $::updatedLine =
     "$pc{id}<>$::file<>"
     . "$pc{birthTime}<>$::now<>$NL{characterName}<>$NL{playerName}<>$pc{group}<>"
-    . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<>"
+    . setUpdatatLineImage(\%pc)."<>".formatListTags($pc{tags})."<>$pc{hide}<>"
 
     . "$NL{class}<>$NL{style}<>$NL{styleSub}<>$NL{works}<>"
     . "$pc{level}<>$pc{expTotal}<>"

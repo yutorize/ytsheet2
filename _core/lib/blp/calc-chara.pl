@@ -85,7 +85,7 @@ sub dataCalc {
     . "$NL{belong}<>$NL{missing}<>"
     . "$pc{level}<>"
     . "$pc{lastSession}<>"
-    . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<><>";
+    . setUpdatatLineImage(\%pc)."<>".formatListTags($pc{tags})."<>$pc{hide}<><>";
 
   return %pc;
 }

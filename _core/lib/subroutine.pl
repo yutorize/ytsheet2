@@ -931,6 +931,18 @@ sub normalizeHashtags {
   $text =~ tr/＋－＊／．，＿/\+\-\*\/\.,_/;
   return $text;
 }
+sub formatListTags {
+  my ($tags) = @_;
+  my $remaining = 300 - 2; # タグ検索に使う前後の空白を含める。
+  my @kept;
+  foreach my $tag (split ' ', ($tags // '')){
+    my $length = length($tag) + (@kept ? 1 : 0);
+    next if $length > $remaining;
+    push @kept, $tag;
+    $remaining -= $length;
+  }
+  return ' '.join(' ', @kept).' ';
+}
 sub escapeThanSign {
   my $text = shift;
   $text =~ s/</&lt;/g;
