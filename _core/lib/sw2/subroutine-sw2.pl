@@ -1024,9 +1024,13 @@ sub magicListSubcategory {
   my $class = normalizeListText($data->{magicClass}, 26);
   my $minor = $data->{magicMinor} ? 1 : 0;
   my @levels = map {
-    normalizeListText($data->{"${_}magicLevel"}, 6)
+    normalizeListText($data->{"${_}magicLevel"})
   } $magicRecords->prefixes($data);
   @levels = aggregateMagicListLevels($data->{forbidden} // '', @levels) if @levels > 1;
+  @levels = deduplicate(map {
+    my ($number) = parseMagicListLevel($_);
+    defined($number) ? $_ : truncateListText($_, 6);
+  } @levels);
 
   return $magicListSubcategoryPrefix.joinRecordListValues($class, $minor, limitRecordListValues(512, @levels));
 }
@@ -1055,14 +1059,17 @@ sub aggregateMagicListLevels {
   foreach my $level (sort { $a cmp $b } deduplicate(grep { length } @levels)){
     my (undef, $start, $end) = parseMagicListLevel($level);
     if(defined $start){
-      push @bounds, 0 + $start;
-      push @bounds, 0 + $end if defined $end;
+      push @bounds, $start;
+      push @bounds, $end if defined $end;
     }
     elsif($showNonNumericLevels){ push @displayLevels, $level; }
   }
   if(@bounds){
-    my ($min, $max) = (min(@bounds), max(@bounds));
-    unshift @displayLevels, $min == $max ? $min : "$min～$max";
+    # 桁数の多い値も、指数表記への変換や丸めをせずに比較する。
+    s/\A0+(?=[0-9])// foreach @bounds;
+    @bounds = sort { length($a) <=> length($b) || $a cmp $b } @bounds;
+    my ($min, $max) = @bounds[0, -1];
+    unshift @displayLevels, $min eq $max ? $min : "$min～$max";
   }
 
   return @displayLevels;
