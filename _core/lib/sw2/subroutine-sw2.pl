@@ -1011,22 +1011,45 @@ sub selectMagicData {
   return ($magic, $message);
 }
 
+my $magicListSubcategoryPrefix = 'v1>';
 sub magicListSubcategory {
   my ($data) = @_;
   my $class = recordListText($data->{magicClass});
-  my $minor = $data->{magicMinor} ? '／小魔法' : '';
-  my $forbidden = $data->{forbidden} // '';
-  my $showNonNumericLevels = $forbidden eq '' || $forbidden eq 'battle';
-  my @levels = sort { $a cmp $b } deduplicate(grep { length } map {
+  my $minor = $data->{magicMinor} ? 1 : 0;
+  my @levels = map {
     recordListText($data->{"${_}magicLevel"})
-  } $magicRecords->prefixes($data));
+  } $magicRecords->prefixes($data);
+  @levels = aggregateMagicListLevels($data->{forbidden} // '', @levels) if @levels > 1;
+
+  return $magicListSubcategoryPrefix.joinRecordListValues($class, $minor, @levels);
+}
+
+sub splitMagicListSubcategory {
+  my ($sub) = @_;
+  # 旧形式の小分類にはエスケープされていない「>」がない。
+  return unless $sub =~ /\A\Q$magicListSubcategoryPrefix\E([^<>]*)\z/;
+  my ($class, $minor, @levels) = splitRecordListValues($1);
+  return unless defined($minor) && $minor =~ /\A[01]\z/;
+  return ($class, $minor, @levels);
+}
+
+sub parseMagicListLevel {
+  my ($level) = @_;
+  my $number = $level =~ tr/０-９/0-9/r;
+  return unless $number =~ /\A([0-9]+)(?:\s*[-－～〜]\s*([0-9]+))?\z/;
+  return ($number, $1, $2);
+}
+
+sub aggregateMagicListLevels {
+  my ($forbidden, @levels) = @_;
+  my $showNonNumericLevels = $forbidden eq '' || $forbidden eq 'battle';
 
   my (@bounds, @displayLevels);
-  foreach my $level (@levels){
-    my $digits = $level =~ tr/０-９/0-9/r;
-    if($digits =~ /\A([0-9]+)(?:\s*[-－～〜]\s*([0-9]+))?\z/){
-      push @bounds, 0 + $1;
-      push @bounds, 0 + $2 if defined $2;
+  foreach my $level (sort { $a cmp $b } deduplicate(grep { length } @levels)){
+    my (undef, $start, $end) = parseMagicListLevel($level);
+    if(defined $start){
+      push @bounds, 0 + $start;
+      push @bounds, 0 + $end if defined $end;
     }
     elsif($showNonNumericLevels){ push @displayLevels, $level; }
   }
@@ -1035,7 +1058,7 @@ sub magicListSubcategory {
     unshift @displayLevels, $min == $max ? $min : "$min～$max";
   }
 
-  return escapeThanSign(join('／', $class, @displayLevels).$minor);
+  return @displayLevels;
 }
 
 sub upgradeArtsData {
