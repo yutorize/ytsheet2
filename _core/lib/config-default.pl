@@ -63,11 +63,6 @@ package set;
  #（ロリポップなどでファイアウォールに引っ掛かる場合、「1」（=ON）にする）
   our $base64mode = 0;
 
-## ●項目の最大文字数
- # シート種別（キャラクターは空文字）ごとに、項目名と上限を指定する。
- # 適用するカテゴリや複数レコードの接頭辞を指定する場合は { max, category, recordKey } を使う。
-  our %fieldMaxLengths = ();
-
 
 ## ●Cookie
  # Cookieの名前
