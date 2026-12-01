@@ -197,7 +197,7 @@ sub sheetFieldMaxLengths {
 }
 
 sub sheetFieldMaxLength {
-  my ($limits, $name, $category) = @_;
+  my ($limits, $name) = @_;
   return unless $limits;
 
   my $limit = $limits->{$name};
@@ -211,11 +211,7 @@ sub sheetFieldMaxLength {
       last;
     }
   }
-  if(ref($limit) eq 'HASH'){
-    return if defined($category) && defined($limit->{category}) && $category ne $limit->{category}
-      && ($category =~ tr/ａ-ｚＡ-Ｚ/a-zA-Z/r) ne $limit->{category};
-    $limit = $limit->{max};
-  }
+  $limit = $limit->{max} if ref($limit) eq 'HASH';
   return $limit if defined($limit) && $limit =~ /\A[1-9][0-9]*\z/;
   return;
 }
@@ -223,10 +219,9 @@ sub sheetFieldMaxLength {
 sub applySheetFieldMaxLengths {
   my ($type, $data) = @_;
   my $limits = sheetFieldMaxLengths($type) or return;
-  my $category = $data->{category} // '';
   foreach my $name (keys %$data){
     next unless defined $data->{$name};
-    my $max = sheetFieldMaxLength($limits, $name, $category);
+    my $max = sheetFieldMaxLength($limits, $name);
     next unless defined $max;
     # textarea の改行を、ブラウザが文字数を数えるときの形式にそろえる。
     $data->{$name} =~ s/\r\n?/\n/g;

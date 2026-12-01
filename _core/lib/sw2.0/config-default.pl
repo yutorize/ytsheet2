@@ -194,12 +194,12 @@ our @effects = (
 # 魔法・神格・流派の項目の最大文字数
 our %fieldMaxLengths;
 $fieldMaxLengths{a} = {
-  magicClass => { max => 26, category => 'magic' },
-  magicLevel => { max =>  6, category => 'magic', recordKey => 'magic' },
-  godClass   => { max =>  4, category => 'god' },
-  godRank    => { max =>  3, category => 'god' },
-  godArea    => { max => 30, category => 'god' },
-  schoolArea => { max => 30, category => 'school' },
+  magicClass => 26,
+  magicLevel => { max => 6, recordKey => 'magic' },
+  godClass   => 4,
+  godRank    => 3,
+  godArea    => 30,
+  schoolArea => 30,
 };
 
 1;
