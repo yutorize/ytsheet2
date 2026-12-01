@@ -77,7 +77,7 @@ require $set::lib_edit_char;
 ### 簡略化系 --------------------------------------------------
 sub fieldMaxLengthAttribute {
   my ($name) = @_;
-  my $max = sheetFieldMaxLength($fieldMaxLengths, $name);
+  my $max = sheetFieldMaxLength($fieldMaxLengths, $name, forEdit => 1);
   return defined($max) ? qq| maxlength="$max"| : '';
 }
 
