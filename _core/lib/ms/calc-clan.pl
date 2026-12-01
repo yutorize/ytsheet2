@@ -41,14 +41,14 @@ sub dataCalc {
     $NL{$_} = normalizeListText($pc{$_});
   }
   $NL{clanName}   = truncateListText($NL{clanName}, 108);
-  $NL{playerName} = truncateListText($NL{playerName}, 25);
+  $NL{playerName} = normalizeListText($pc{playerName}, 25);
   $NL{base}   = substr($pc{base}  , 0, 30).'..' if length($pc{base}  ) > 30;
   $NL{belong} = substr($pc{belong}, 0, 30).'..' if length($pc{belong}) > 30;
   $NL{rule}   = substr($pc{rule}  , 0, 50).'..' if length($pc{rule}  ) > 50;
   $NL{leaderName} = truncateListText($NL{leaderName}, 108);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
-    $NL{clanName}, $pc{playerName}, $pc{group},
+    $NL{clanName}, $NL{playerName}, $pc{group},
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide}, $pc{lastSession},
     $pc{level}, $NL{base}, $NL{belong}, $NL{rule}, $NL{leaderName},
   ).'<>';

@@ -50,8 +50,8 @@ sub dataCalc {
   $pc{hide} = 'IN' if(!$pc{hide} && $pc{description} =~ /#login-only/i);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
-    $NL{name}, $pc{author}, $NL{taxa}, $NL{lv},
-    $pc{intellect}, $pc{perception}, $NL{disposition}, $pc{sin}, $NL{initiative}, $NL{weakness},
+    $NL{name}, $NL{author}, $NL{taxa}, $NL{lv},
+    $NL{intellect}, $NL{perception}, $NL{disposition}, $pc{sin}, $NL{initiative}, $NL{weakness},
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
     $pc{partsNum}, $NL{habitat}, $NL{price},
   ).'<>';
