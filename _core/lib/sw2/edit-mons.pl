@@ -252,7 +252,7 @@ print <<"HTML";
     </div>
     <div class="box">
       <h2 class="in-toc">特殊能力</h2>
-      <textarea name="skills">$pc{skills}</textarea>
+      @{[ textarea 'skills' ]}
       <div class="annotate">
         <b>行頭に</b>特殊能力の分類マークなどを記述すると、そこから次の「改行」または「全角スペース」までを自動的に見出し化します。<br>
          2.0での分類マークでも構いません。また、入力簡易化の為に入力しやすい代替文字での入力も可能です。<br>
@@ -298,7 +298,7 @@ print <<"HTML";
     </div>
     <div class="box">
       <h2 class="in-toc">解説</h2>
-      <textarea name="description">$pc{description}</textarea>
+      @{[ textarea 'description' ]}
     </div>
   </section>
 HTML
