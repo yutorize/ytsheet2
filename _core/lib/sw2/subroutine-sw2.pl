@@ -869,12 +869,6 @@ sub itemRecordList { return $itemRecords; }
 sub selectItemData { return $itemRecords->select(@_); }
 sub itemSheetName { return $itemRecords->sheetName(@_); }
 my $recordListSeparator = '␟';
-sub recordListText {
-  my ($text, $max) = @_;
-  $text //= '';
-  $text =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-  return normalizeListText($text, $max);
-}
 sub joinRecordListValues {
   return join $recordListSeparator, map {
     my $value = escapeThanSign($_);
@@ -1027,10 +1021,10 @@ sub selectMagicData {
 my $magicListSubcategoryPrefix = 'v1>';
 sub magicListSubcategory {
   my ($data) = @_;
-  my $class = recordListText($data->{magicClass}, 26);
+  my $class = normalizeListText($data->{magicClass}, 26);
   my $minor = $data->{magicMinor} ? 1 : 0;
   my @levels = map {
-    recordListText($data->{"${_}magicLevel"}, 6)
+    normalizeListText($data->{"${_}magicLevel"}, 6)
   } $magicRecords->prefixes($data);
   @levels = aggregateMagicListLevels($data->{forbidden} // '', @levels) if @levels > 1;
 

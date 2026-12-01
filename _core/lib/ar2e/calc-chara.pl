@@ -283,7 +283,6 @@ sub dataCalc {
   $NL{race} = $pc{race} eq 'free' ? $pc{raceFree} : $pc{race};
   $NL{$_} = $pc{$_} foreach ('playerName','gender','age','classMain','classSupport','classTitle','homeArea','guildName');
   foreach (keys %NL){
-    $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
     $NL{$_} = normalizeListText($NL{$_});
   }
   if(length($NL{name}) > 108){

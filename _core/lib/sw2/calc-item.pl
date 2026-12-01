@@ -36,15 +36,15 @@ sub dataCalc {
   my %NL;
   $NL{type} = $pc{magic} ? '[ma]' : '';
   foreach (qw/author price age summary/){
-    $NL{$_} = recordListText($pc{$_});
+    $NL{$_} = normalizeListText($pc{$_});
   }
   my @names;
-  my @categories = map { recordListText($pc{"${_}category"}) } @prefixes;
+  my @categories = map { normalizeListText($pc{"${_}category"}) } @prefixes;
   if($itemNum > 1){
     my @labelsByItem = splitItemListCategoryLabels(@categories);
     my $commonLabels = commonItemListCategoryLabels(@labelsByItem);
     if(defined $commonLabels){
-      $NL{price} = join '／', map { recordListText($pc{"${_}price"}) } @prefixes;
+      $NL{price} = join '／', map { normalizeListText($pc{"${_}price"}) } @prefixes;
     }
     else {
       $NL{price} = 'さまざま';
@@ -52,11 +52,11 @@ sub dataCalc {
 
     my $forbidden = $pc{forbidden} // '';
     if($forbidden eq '' || $forbidden eq 'battle'){
-      push @names, map { recordListText($pc{"${_}itemName"}) } @prefixes;
+      push @names, map { normalizeListText($pc{"${_}itemName"}) } @prefixes;
     }
     @categories = (itemListDisplayCategory($commonLabels, @labelsByItem)) if $forbidden ne '';
   }
-  $NL{itemName} = joinRecordListNames(recordListText(itemSheetName(\%pc)), defined($records->sheetTitle(\%pc)), @names);
+  $NL{itemName} = joinRecordListNames(normalizeListText(itemSheetName(\%pc)), defined($records->sheetTitle(\%pc)), @names);
   $NL{category} = joinRecordListValues(@categories);
   $NL{author}  = truncateListText($NL{author}, 25);
   $NL{summary} = truncateListText($NL{summary}, 35);

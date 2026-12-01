@@ -240,7 +240,6 @@ sub dataCalc {
   $NL{race}     = ($pc{race}     && $pc{raceFree}    ) ? "$pc{race}($pc{raceFree})"         : $pc{race}     || $pc{raceFree};
   $NL{raceBase} = ($pc{raceBase} && $pc{raceBaseFree}) ? "$pc{raceBase}($pc{raceBaseFree})" : $pc{raceBase} || $pc{raceBaseFree};
   foreach (keys %NL){
-    $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
     $NL{$_} = normalizeListText($NL{$_});
   }
   $NL{characterName} = truncateListText($NL{characterName}, 108);

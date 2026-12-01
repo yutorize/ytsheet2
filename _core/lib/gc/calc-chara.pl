@@ -124,8 +124,7 @@ sub dataCalc {
   ### updatedLine --------------------------------------------------
   my %NL;
   foreach ('characterName','playerName','class','style','styleSub','works','country','clanEgendermotion','age','height','weight'){
-    $NL{$_} = $pc{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/gr;
-    $NL{$_} = normalizeListText($NL{$_});
+    $NL{$_} = normalizeListText($pc{$_});
   }
   $NL{characterName} = truncateListText($NL{characterName}, 108);
   $NL{playerName}    = truncateListText($NL{playerName}, 25);

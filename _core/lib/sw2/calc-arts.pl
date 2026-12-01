@@ -74,14 +74,7 @@ sub dataCalc {
   ### updatedLine --------------------------------------------------
   $NL{author} = $pc{author};
   my $isMagic = $pc{category} eq 'magic';
-  foreach (keys %NL){
-    if($isMagic && $_ eq 'name'){
-      $NL{name} = recordListText($NL{name});
-      next;
-    }
-    $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-    $NL{$_} = normalizeListText($NL{$_});
-  }
+  $NL{$_} = normalizeListText($NL{$_}) foreach (keys %NL);
   my $multipleMagics = $isMagic && $magicNum > 1;
   $NL{name}    = truncateListText($NL{name}, 108);
   $NL{author}  = truncateListText($NL{author}, 25);
@@ -92,7 +85,7 @@ sub dataCalc {
     $NL{sub} = magicListSubcategory(\%pc);
     my @names;
     if($multipleMagics && ($pc{forbidden} eq '' || $pc{forbidden} eq 'battle')){
-      @names = map { recordListText($pc{"${_}magicName"}, 108) } @magicPrefixes;
+      @names = map { normalizeListText($pc{"${_}magicName"}, 108) } @magicPrefixes;
       @names = limitRecordListValues(1024, deduplicate(@names));
     }
     $NL{name} = joinRecordListNames($NL{name}, defined($records->sheetTitle(\%pc)), @names);

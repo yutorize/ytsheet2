@@ -920,7 +920,6 @@ sub dataCalc {
     gender => 20, age => 20, faith => 50,
   );
   foreach (keys %NL){
-    $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
     $NL{$_} = normalizeListText($NL{$_}, $listMaxLengths{$_});
   }
   if(length($NL{name}) > 108){
@@ -934,9 +933,7 @@ sub dataCalc {
   my $freeclass;
   foreach my $num (1 .. $pc{freeClassNum}) {
     next unless $pc{"freeClass${num}Name"} && $pc{"freeClass${num}Lv"};
-    my $className = $pc{"freeClass${num}Name"};
-    $className =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-    $className = normalizeListText($className =~ y/|/｜/dr);
+    my $className = normalizeListText($pc{"freeClass${num}Name"}, undef, sub { $_[0] =~ y/|/｜/dr });
     $freeclass .= $className.$pc{"freeClass${num}Lv"}.'/';
   }
   $classlv .= '|'.$freeclass if $freeclass;

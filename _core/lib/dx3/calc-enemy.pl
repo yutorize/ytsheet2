@@ -152,7 +152,6 @@ sub dataCalc {
   $NL{name}  = ($pc{aka} ? "“$pc{aka}”" : "").$pc{enemyName};
   $NL{$_} = $pc{$_} foreach (qw/author enemyType stage/);
   foreach (keys %NL){
-    $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
     $NL{$_} = normalizeListText($NL{$_});
   }
   if(length($NL{name}) > 108){
@@ -163,16 +162,16 @@ sub dataCalc {
   $NL{enemyType} = truncateListText($NL{enemyType}, 25);
   $NL{stage}     = truncateListText($NL{stage}, 25);
   foreach (@loises){
-    $_ =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-    $_ =~ s/[:：].+?$//g;
-    $_ =~ s#/#／#g;
-    $_ = normalizeListText($_, 30);
+    $_ = normalizeListText($_, 30, sub {
+      my ($name) = @_;
+      $name =~ s/[:：].+?$//g;
+      return $name =~ s#/#／#gr;
+    });
   }
   sub synCheck {
     my $syn = shift;
     if($syn eq ''){ return '' }
     if(grep { $_ eq $syn } @data::syndromes){ return $syn; }
-    $syn =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
     $syn = normalizeListText($syn, 20);
     return "その他:$syn";
   }

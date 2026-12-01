@@ -64,8 +64,7 @@ sub dataCalc {
   ### updatedLine --------------------------------------------------
   my %NL;
   foreach ('countryName','playerName','lordName'){
-    $NL{$_} = $pc{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/gr;
-    $NL{$_} = normalizeListText($NL{$_});
+    $NL{$_} = normalizeListText($pc{$_});
   }
   $::updatedLine =
     "$pc{id}<>$::file<>"
