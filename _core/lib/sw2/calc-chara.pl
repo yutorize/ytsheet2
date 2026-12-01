@@ -915,20 +915,18 @@ sub dataCalc {
   $NL{race}  = (exists $data::races{$pc{race}}) ? $pc{race} : $pc{race} ? "その他:$pc{race}" : '';
   $NL{faith} = $pc{faith} eq 'その他の信仰' ? ("その他:$pc{faithOther}" || $pc{faith}) : $pc{faith};
   $NL{$_} = $pc{$_} foreach ('playerName','gender','age');
+  my %listMaxLengths = (
+    playerName => 25, rank => 20, race => 30,
+    gender => 20, age => 20, faith => 50,
+  );
   foreach (keys %NL){
     $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s+|\s+$//gr;
+    $NL{$_} = normalizeListText($NL{$_}, $listMaxLengths{$_});
   }
   if(length($NL{name}) > 108){
     if($NL{name} =~ s/“.+”//r){ $NL{name} =~ s/“.+”// }
     $NL{name} = truncateListText($NL{name}, 108);
   }
-  $NL{playerName} = truncateListText($NL{playerName}, 25);
-  $NL{rank}   = truncateListText($NL{rank}, 20);
-  $NL{race}   = truncateListText($NL{race}, 30);
-  $NL{gender} = truncateListText($NL{gender}, 20);
-  $NL{age}    = truncateListText($NL{age}, 20);
-  $NL{faith}  = truncateListText($NL{faith}, 50);
   my $classlv;
   foreach my $class (@data::class_list){
     $classlv .= $pc{'lv'.$classData{$class}{id}}.'/';
@@ -938,7 +936,7 @@ sub dataCalc {
     next unless $pc{"freeClass${num}Name"} && $pc{"freeClass${num}Lv"};
     my $className = $pc{"freeClass${num}Name"};
     $className =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-    $className = removeTags unescapeTags $className =~ s/^\s+|\s+$//gr =~ y/|/｜/dr;
+    $className = normalizeListText($className =~ y/|/｜/dr);
     $freeclass .= $className.$pc{"freeClass${num}Lv"}.'/';
   }
   $classlv .= '|'.$freeclass if $freeclass;

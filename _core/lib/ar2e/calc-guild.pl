@@ -52,7 +52,7 @@ sub dataCalc {
   my %NL;
   foreach ('guildName','playerName','masterName'){
     $NL{$_} = $pc{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/gr;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
+    $NL{$_} = normalizeListText($NL{$_});
   }
   $::updatedLine =
     "$pc{id}<>$::file<>"

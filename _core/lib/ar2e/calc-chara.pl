@@ -284,7 +284,7 @@ sub dataCalc {
   $NL{$_} = $pc{$_} foreach ('playerName','gender','age','classMain','classSupport','classTitle','homeArea','guildName');
   foreach (keys %NL){
     $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
+    $NL{$_} = normalizeListText($NL{$_});
   }
   if(length($NL{name}) > 108){
     if($NL{name} =~ s/“.+”//r){ $NL{name} =~ s/“.+”// }

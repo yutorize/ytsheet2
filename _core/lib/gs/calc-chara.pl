@@ -241,7 +241,7 @@ sub dataCalc {
   $NL{raceBase} = ($pc{raceBase} && $pc{raceBaseFree}) ? "$pc{raceBase}($pc{raceBaseFree})" : $pc{raceBase} || $pc{raceBaseFree};
   foreach (keys %NL){
     $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
+    $NL{$_} = normalizeListText($NL{$_});
   }
   $NL{characterName} = truncateListText($NL{characterName}, 108);
   $NL{playerName}    = truncateListText($NL{playerName}, 25);

@@ -80,7 +80,7 @@ sub dataCalc {
       next;
     }
     $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
+    $NL{$_} = normalizeListText($NL{$_});
   }
   my $multipleMagics = $isMagic && $magicNum > 1;
   $NL{name}    = truncateListText($NL{name}, 108);
@@ -92,7 +92,7 @@ sub dataCalc {
     $NL{sub} = magicListSubcategory(\%pc);
     my @names;
     if($multipleMagics && ($pc{forbidden} eq '' || $pc{forbidden} eq 'battle')){
-      @names = map { truncateListText(recordListText($pc{"${_}magicName"}), 108) } @magicPrefixes;
+      @names = map { recordListText($pc{"${_}magicName"}, 108) } @magicPrefixes;
       @names = limitRecordListValues(1024, deduplicate(@names));
     }
     $NL{name} = joinRecordListNames($NL{name}, defined($records->sheetTitle(\%pc)), @names);

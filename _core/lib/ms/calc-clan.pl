@@ -39,7 +39,7 @@ sub dataCalc {
   my %NL;
   foreach ('clanName','leaderName','base','belong'){
     $NL{$_} = $pc{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/gr;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
+    $NL{$_} = normalizeListText($NL{$_});
   }
   $NL{clanName}   = truncateListText($NL{clanName}, 108);
   $NL{playerName} = truncateListText($NL{playerName}, 25);

@@ -47,7 +47,7 @@ sub dataCalc {
   my %NL;
   foreach ('enemyName','author'){
     $NL{$_} = $pc{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/gr;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
+    $NL{$_} = normalizeListText($NL{$_});
   }
   $NL{$_} = $pc{$_} foreach qw/taxon race element/;
   $NL{taxon}   = 'その他' unless (grep  { $_ eq $NL{taxon} } @set::enemyTaxa);

@@ -37,7 +37,7 @@ sub dataCalc {
   $NL{price} = $pc{mount} ? "$pc{price}／$pc{priceRental}" : '';
   foreach (keys %NL){
     $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
+    $NL{$_} = normalizeListText($NL{$_});
   }
   $NL{name}    = truncateListText($NL{name}, 108);
   $NL{author}  = truncateListText($NL{author}, 25);

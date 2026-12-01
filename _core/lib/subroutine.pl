@@ -881,7 +881,13 @@ sub trim {
   return shift =~ s/^\s+|\s+$//gr;
 }
 
-### 一覧用の文字列を短縮 --------------------------------------------------
+### 一覧用の文字列を整形 --------------------------------------------------
+sub normalizeListText {
+  my ($text, $max) = @_;
+  $text = trim(removeTags(unescapeTags($text // '')));
+  return defined($max) ? truncateListText($text, $max) : $text;
+}
+
 sub truncateListText {
   my ($text, $max) = @_;
   return $text if length($text // '') <= $max;

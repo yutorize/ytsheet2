@@ -153,7 +153,7 @@ sub dataCalc {
   $NL{$_} = $pc{$_} foreach (qw/author enemyType stage/);
   foreach (keys %NL){
     $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
+    $NL{$_} = normalizeListText($NL{$_});
   }
   if(length($NL{name}) > 108){
     if($NL{name} =~ s/“.+”//r){ $NL{name} =~ s/“.+”// }
@@ -166,16 +166,14 @@ sub dataCalc {
     $_ =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
     $_ =~ s/[:：].+?$//g;
     $_ =~ s#/#／#g;
-    $_ = removeTags unescapeTags $_ =~ s/^\s|\s$//gr;
-    $_ = truncateListText($_, 30);
+    $_ = normalizeListText($_, 30);
   }
   sub synCheck {
     my $syn = shift;
     if($syn eq ''){ return '' }
     if(grep { $_ eq $syn } @data::syndromes){ return $syn; }
     $syn =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-    $syn = removeTags unescapeTags $syn =~ s/^\s|\s$//gr;
-    $syn = truncateListText($syn, 20);
+    $syn = normalizeListText($syn, 20);
     return "その他:$syn";
   }
   $::updatedLine =
