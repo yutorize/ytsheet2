@@ -342,28 +342,32 @@ sub magicDataViewRows {
       $notes = "$label:$value";
       next;
     }
-    if($id && $id eq 'Element'){
-      next if !$custom && $value eq '' && $class !~ /^(?:呪歌|終律|相域)$/;
-      $value = '―' if $value eq '';
-    }
-    if($id && ($id eq 'Target' || $id eq 'Range' || $id eq 'Duration')){ $value = textMagic($value); }
-    if($id && ($id =~ /^Song(?:Base|Add)Point$/ || ($id eq 'Condition' && ($class eq '呪歌' || $label eq '効果発生条件')) || ($id eq 'Cost' && $class eq '終律'))){
-      $value = textSongPoint($value);
-    }
-    if($id && $id eq 'SongSing' && $value eq ''){ $value = 'なし'; }
-    if($id && ($id eq 'SongPet' || $id eq 'ApplyHumanForm') && $value eq ''){ $value = '―'; }
-    if($id && $id eq 'Premise' && $class eq '騎芸' && $value eq ''){ $value = 'なし'; }
-    if($id && $id eq 'CommandCost'){
-      $value = !$value ? 'なし' : $value =~ /^\d+$/ ? "${value}消費" : $value;
-    }
-    if($id && $id eq 'CommandCharge'){
-      $value = !$value ? 'なし' : $value =~ /^\d+$/ ? "＋$value" : $value;
-    }
-    my $row = { Label => $label, Value => $value, CssClass => $css };
+    next if $id && $id eq 'Element' && !$custom && $value eq '' && $class !~ /^(?:呪歌|終律|相域)$/;
+    my $row = { Label => $label, Value => formatMagicDataValue($id, $label, $value, $class), CssClass => $css };
     if($allowed{$css} && !$seen{$css}++){ push @rows,$row; }
     else { push @extras,$row; }
   }
   return \@rows,\@extras,$notes;
+}
+
+sub formatMagicDataValue {
+  my ($id, $label, $value, $class) = @_;
+  return $value unless $id;
+  if($value eq ''){
+    return '―' if $id eq 'Element' || $id eq 'SongPet' || $id eq 'ApplyHumanForm';
+    return 'なし' if $id eq 'SongSing' || ($id eq 'Premise' && $class eq '騎芸');
+  }
+  if($id eq 'Target' || $id eq 'Range' || $id eq 'Duration'){ return textMagic($value); }
+  if($id =~ /^Song(?:Base|Add)Point$/ || ($id eq 'Condition' && ($class eq '呪歌' || $label eq '効果発生条件')) || ($id eq 'Cost' && $class eq '終律')){
+    return textSongPoint($value);
+  }
+  if($id eq 'CommandCost'){
+    return !$value ? 'なし' : $value =~ /^\d+$/ ? "${value}消費" : $value;
+  }
+  if($id eq 'CommandCharge'){
+    return !$value ? 'なし' : $value =~ /^\d+$/ ? "＋$value" : $value;
+  }
+  return $value;
 }
 
 ### 特殊神聖魔法 --------------------------------------------------
