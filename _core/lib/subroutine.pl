@@ -197,7 +197,7 @@ sub sheetFieldMaxLengths {
 }
 
 sub sheetFieldMaxLength {
-  my ($limits, $name, %options) = @_;
+  my ($limits, $name) = @_;
   return unless $limits;
 
   my $limit = $limits->{$name};
@@ -211,10 +211,7 @@ sub sheetFieldMaxLength {
       last;
     }
   }
-  if(ref($limit) eq 'HASH'){
-    return if $options{forEdit} && $limit->{saveOnly};
-    $limit = $limit->{max};
-  }
+  $limit = $limit->{max} if ref($limit) eq 'HASH';
   return $limit if defined($limit) && $limit =~ /\A[1-9][0-9]*\z/;
   return;
 }
