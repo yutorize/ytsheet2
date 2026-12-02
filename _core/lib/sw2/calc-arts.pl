@@ -31,7 +31,8 @@ sub dataCalc {
     else { $NL{summary} = $pc{magicSummary}; }
   }
   elsif($pc{category} eq 'god'){
-    $NL{name} = ($pc{godAka} ? "“$pc{godAka}”" : "").$pc{godName};
+    $NL{name} = $pc{godName} // '';
+    $NL{aka}  = $pc{godAka} // '';
     $NL{sub} = ($pc{godClass}||'―') . '／' . ($pc{godRank}||'―') . '／' . ($pc{godArea}||'―');
     $NL{summary} = $pc{godDeity};
   }
@@ -44,7 +45,7 @@ sub dataCalc {
     $NL{name} = $pc{skillName};
     $NL{summary} = $pc{skillRankB_summary};
   }
-  $pc{artsName} = $NL{name};
+  $pc{artsName} = $NL{aka} ? "“$NL{aka}”$NL{name}" : $NL{name};
 
   #### カテゴリの全角半角変換 --------------------------------------------------
   $pc{category} =~ tr/ａ-ｚＡ-Ｚ/a-zA-Z/;
@@ -84,9 +85,7 @@ sub dataCalc {
     $NL{name} = formatRecordListNames($NL{name}, defined($records->sheetTitle(\%pc)), @names);
   }
   else {
-    $NL{name} = $pc{category} eq 'god'
-      ? normalizeListText($NL{name}, 108)
-      : normalizeListName($NL{name}, undef, 108);
+    $NL{name} = normalizeListName($NL{name}, $NL{aka}, 108);
     $NL{sub}  = normalizeListText($NL{sub}, 40);
   }
 

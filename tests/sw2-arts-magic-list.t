@@ -61,4 +61,22 @@ my $longTitle = '題' x 108;
 is_deeply(list_names(%magics, magicPageTitle => $longTitle.'末'), [$longTitle.'..', @expected], '魔法のページタイトルも短縮して別枠に格納する');
 is_deeply(list_names(%magics, magicPageTitle => '表題', forbidden => 'all'), ['表題'], '秘匿された魔法の名称は格納しない');
 
+my $godName = 'アリア“第三”世';
+my $manualAka = '“'.('別' x 110).'”';
+is_deeply(
+  list_names(category => 'god', godName => $manualAka.$godName),
+  [undef, $godName],
+  '異名欄が空でも神格名の先頭の異名を外す',
+);
+is_deeply(
+  list_names(category => 'god', godAka => '騎士“青”'.('別' x 110), godName => '“第二”'.$godName),
+  [undef, $godName],
+  '異名欄と神格名の先頭に入力した異名を外す',
+);
+is_deeply(
+  list_names(category => 'god', godAka => '第一', godName => '“第二”'.$godName),
+  [undef, '“第一”“第二”'.$godName],
+  '上限内では異名欄と神格名の表記を残す',
+);
+
 done_testing;
