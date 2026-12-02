@@ -49,7 +49,7 @@ sub dataCalc {
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{clanName}, $NL{playerName}, $pc{group},
-    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide}, $pc{lastSession},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), $pc{lastSession},
     $pc{level}, $NL{base}, $NL{belong}, $NL{rule}, $NL{leaderName},
   ).'<>';
 

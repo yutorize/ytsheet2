@@ -83,7 +83,7 @@ sub dataCalc {
     $NL{factor}, $NL{factorCore}, $NL{factorStyle},
     $NL{gender}, $NL{age}, $NL{ageApp}, $NL{belong}, $NL{missing},
     $pc{level}, $pc{lastSession},
-    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     '',
   ).'<>';
 

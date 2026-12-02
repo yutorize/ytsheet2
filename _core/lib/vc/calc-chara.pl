@@ -76,7 +76,7 @@ sub dataCalc {
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{characterName}, $NL{playerName}, $pc{group},
-    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     $NL{race}, $NL{class}, "$NL{style1}／$NL{style2}",
     $pc{level}, $pc{resultPointsTotal}, $NL{gender}, $NL{age}, $NL{height}, $pc{lastSession},
   ).'<>';

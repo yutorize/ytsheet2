@@ -63,7 +63,7 @@ sub dataCalc {
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{itemName}, $NL{author}, $NL{category}, $NL{price}, $NL{age}, $NL{summary}, $NL{type},
-    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
   ).'<>';
   
   return %pc;

@@ -287,7 +287,7 @@ sub dataCalc {
     130 + $pc{expSpent}, $NL{gender}, $NL{age}, $NL{sign}, $NL{blood}, $NL{works},
     join('/', synCheck($pc{syndrome1}), synCheck($pc{syndrome2}), synCheck($pc{syndrome3})),
     join('/', @dloises), $pc{lastSession},
-    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide}, $pc{stage},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), $pc{stage},
   ).'<>';
 
   return %pc;

@@ -48,11 +48,13 @@ sub dataCalc {
   $NL{weakness}    = truncateListText($NL{weakness}, 25);
   $NL{habitat}     = truncateListText($NL{habitat}, 35);
   $pc{hide} = 'IN' if(!$pc{hide} && $pc{description} =~ /#login-only/i);
+  $NL{hide} = $pc{hide} ? 1 : '';
+  $NL{hide} = 'IN' if ($pc{hide} // '') eq 'IN';
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{name}, $NL{author}, $NL{taxa}, $NL{lv},
     $NL{intellect}, $NL{perception}, $NL{disposition}, $pc{sin}, $NL{initiative}, $NL{weakness},
-    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $NL{hide},
     $pc{partsNum}, $NL{habitat}, $NL{price},
   ).'<>';
 

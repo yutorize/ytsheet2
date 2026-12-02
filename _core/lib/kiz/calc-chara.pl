@@ -76,7 +76,7 @@ sub dataCalc {
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{characterName}, $NL{playerName}, $pc{group},
-    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     $NL{class}, $NL{negaiOutside}, $NL{negaiInside},
     $NL{gender}, $NL{age}, $NL{belong}, $pc{partner2On},
     $kizuna_count, $hibiware_count, $pc{lastSession},

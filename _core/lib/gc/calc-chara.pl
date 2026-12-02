@@ -140,7 +140,7 @@ sub dataCalc {
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{characterName}, $NL{playerName}, $pc{group},
-    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), $pc{hide},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     $NL{class}, $NL{style}, $NL{styleSub}, $NL{works},
     $pc{level}, $pc{expTotal},
     $NL{country}, $NL{gender}, $NL{age}, $NL{height}, $NL{weight},
