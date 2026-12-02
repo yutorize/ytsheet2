@@ -883,10 +883,10 @@ sub trim {
 
 ### 一覧用の文字列を整形 --------------------------------------------------
 sub normalizeListText {
-  my ($text, $max, $afterRuby) = @_;
+  my ($text, $max, $callback) = @_;
   $text //= '';
   $text =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-  $text = $afterRuby->($text) if $afterRuby;
+  $text = $callback->($text) if $callback;
   $text = trim(removeTags(unescapeTags($text)));
   return defined($max) ? truncateListText($text, $max) : $text;
 }
