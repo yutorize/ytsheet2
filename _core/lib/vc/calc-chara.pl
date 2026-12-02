@@ -53,9 +53,6 @@ sub dataCalc {
   $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
   $pc{tags} = normalizeHashtags($pc{tags});
 
-  ### 最終参加卓 --------------------------------------------------
-  setLastSession(\%pc);
-
   ### updatedLine --------------------------------------------------
   my %NL;
   $NL{characterName} = normalizeListName($pc{characterName}, undef, 108);
@@ -73,7 +70,7 @@ sub dataCalc {
     $NL{characterName}, $NL{playerName}, $pc{group},
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     $NL{race}, $NL{class}, "$NL{style1}／$NL{style2}",
-    $pc{level}, $pc{resultPointsTotal}, $NL{gender}, $NL{age}, $NL{height}, $pc{lastSession},
+    $pc{level}, $pc{resultPointsTotal}, $NL{gender}, $NL{age}, $NL{height}, getLastSession(\%pc),
   ).'<>';
 
   return %pc;

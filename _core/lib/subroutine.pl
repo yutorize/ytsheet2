@@ -922,8 +922,9 @@ sub truncateListText {
 }
 
 ### 最終参加卓 --------------------------------------------------
-sub setLastSession {
+sub getLastSession {
   my ($pc) = @_;
+  # 対象の履歴がない場合は、保存済みの最終参加卓を使う。
   my $title = $pc->{lastSession};
   foreach my $i (reverse 1 .. ($pc->{historyNum} // 0)){
     if($pc->{"history${i}Gm"} && $pc->{"history${i}Title"}){
@@ -931,7 +932,7 @@ sub setLastSession {
       last;
     }
   }
-  $pc->{lastSession} = normalizeListText($title, 108) if defined($title);
+  return normalizeListText($title, 108);
 }
 
 ### 改行変換 --------------------------------------------------

@@ -903,9 +903,6 @@ sub dataCalc {
   $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
   $pc{tags} = normalizeHashtags($pc{tags});
 
-  ### 最終参加卓 --------------------------------------------------
-  setLastSession(\%pc);
-
   ### updatedLine --------------------------------------------------
   my $rank  = $pc{honorRank} >= $pc{honorRankBarbaros} ? $pc{rank} : $pc{rankBarbaros};
   my $race  = (exists $data::races{$pc{race}}) ? $pc{race} : $pc{race} ? "その他:$pc{race}" : '';
@@ -934,7 +931,7 @@ sub dataCalc {
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{name}, $NL{playerName}, $pc{group},
     $pc{expTotal}, $NL{rank}, $NL{race}, $NL{gender}, $NL{age}, $NL{faith},
-    $classlv, $pc{lastSession},
+    $classlv, getLastSession(\%pc),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), $pc{fellowPublic},
   ).'<>';
 

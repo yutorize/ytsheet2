@@ -47,9 +47,6 @@ sub dataCalc {
   $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
   $pc{tags} = normalizeHashtags($pc{tags});
 
-  ### 最終参加卓 --------------------------------------------------
-  setLastSession(\%pc);
-
   ### updatedLine --------------------------------------------------
   my %NL;
   $NL{characterName} = normalizeListName($pc{characterName}, undef, 108);
@@ -64,7 +61,7 @@ sub dataCalc {
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{characterName}, $NL{playerName}, $pc{group},
-    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), $pc{lastSession},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), getLastSession(\%pc),
     $pc{level}, $pc{endurance}, $NL{taxa}, $NL{home}, $NL{origin}, $NL{background},
     $NL{clan}, $NL{clanEmotion}, $NL{address},
   ).'<>';

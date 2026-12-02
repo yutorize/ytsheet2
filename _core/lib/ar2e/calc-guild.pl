@@ -43,9 +43,6 @@ sub dataCalc {
   $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
   $pc{tags} = normalizeHashtags($pc{tags});
 
-  ### 最終参加卓 --------------------------------------------------
-  setLastSession(\%pc);
-
   ### updatedLine --------------------------------------------------
   my %NL;
   foreach ('guildName','playerName','masterName'){
@@ -54,7 +51,7 @@ sub dataCalc {
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{guildName}, $NL{playerName}, $pc{group},
-    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), $pc{lastSession},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), getLastSession(\%pc),
     $NL{masterName}, $pc{level},
   ).'<>';
 

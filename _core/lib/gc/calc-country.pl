@@ -56,9 +56,6 @@ sub dataCalc {
   $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
   $pc{tags} = normalizeHashtags($pc{tags});
 
-  ### 最終参加卓 --------------------------------------------------
-  setLastSession(\%pc);
-
   ### updatedLine --------------------------------------------------
   my %NL;
   foreach ('countryName','playerName','lordName'){
@@ -69,7 +66,7 @@ sub dataCalc {
     $NL{countryName}, $NL{playerName}, $pc{group},
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     $NL{lordName}, $pc{level}, $pc{countsTotal}, $pc{peerage},
-    $pc{lastSession},
+    getLastSession(\%pc),
   ).'<>';
 
   return %pc;

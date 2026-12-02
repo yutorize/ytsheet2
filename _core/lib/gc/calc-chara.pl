@@ -116,9 +116,6 @@ sub dataCalc {
   $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
   $pc{tags} = normalizeHashtags($pc{tags});
 
-  ### 最終参加卓 --------------------------------------------------
-  setLastSession(\%pc);
-
   ### updatedLine --------------------------------------------------
   my %NL;
   $NL{characterName} = normalizeListName($pc{characterName}, undef, 108);
@@ -139,7 +136,7 @@ sub dataCalc {
     $NL{class}, $NL{style}, $NL{styleSub}, $NL{works},
     $pc{level}, $pc{expTotal},
     $NL{country}, $NL{gender}, $NL{age}, $NL{height}, $NL{weight},
-    $pc{lastSession},
+    getLastSession(\%pc),
   ).'<>';
 
   return %pc;

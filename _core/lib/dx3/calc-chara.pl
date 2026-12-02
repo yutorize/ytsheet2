@@ -245,9 +245,6 @@ sub dataCalc {
   $pc{tags} = normalizeHashtags($pc{tags});
   $_ = escapePcData($_) foreach (@dloises);
 
-  ### 最終参加卓 --------------------------------------------------
-  setLastSession(\%pc);
-
   ### updatedLine --------------------------------------------------
   my %NL;
   $NL{name}       = normalizeListName($pc{characterName}, $pc{aka}, 108);
@@ -276,7 +273,7 @@ sub dataCalc {
     $NL{name}, $NL{playerName}, $pc{group},
     130 + $pc{expSpent}, $NL{gender}, $NL{age}, $NL{sign}, $NL{blood}, $NL{works},
     join('/', synCheck($pc{syndrome1}), synCheck($pc{syndrome2}), synCheck($pc{syndrome3})),
-    join('/', @dloises), $pc{lastSession},
+    join('/', @dloises), getLastSession(\%pc),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), $pc{stage},
   ).'<>';
 
