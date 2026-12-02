@@ -34,8 +34,6 @@ is(normalizeListName($manualAka, undef, 108), substr($manualAka, 0, 108).'..', '
 my $unclosed = '“二つ名'.$longAka.$name;
 is(normalizeListName($unclosed, undef, 108), substr($unclosed, 0, 108).'..', '閉じられていない引用符は名前の一部として扱う');
 
-is(normalizeListName($manualAka.('名' x 110), undef, 106, omitTruncation => 1), '名' x 110, '二つ名を外した名前を切り詰めずに返す');
-
 my @unit = (normalize => sub { removeTags(removeRuby(unescapeTags($_[0]))) }, omitEllipsis => 1);
 is(normalizeListName('　|部隊《ぶたい》　', undef, 108, @unit), '　部隊　', 'ユニット名のルビを除き前後の空白を残す');
 is(normalizeListName($manualAka.('名' x 110), undef, 108, @unit), '名' x 108, 'ユニット名は二つ名を外して108文字で切り詰める');

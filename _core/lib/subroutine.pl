@@ -904,7 +904,6 @@ sub normalizeListName {
     my $withoutAka = $baseName =~ s/\A\s*(?:(?<aka>“(?:[^“”]++|(?&aka))*”)\s*)+//r;
     $text = length($withoutAka) ? $withoutAka : $baseName;
   }
-  return $text if $options{omitTruncation};
   return $options{omitEllipsis} ? substr($text, 0, $max) : truncateListText($text, $max);
 }
 

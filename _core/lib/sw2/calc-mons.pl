@@ -27,18 +27,9 @@ sub dataCalc {
   ### updatedLine --------------------------------------------------
   my %NL;
   my $name = $pc{characterName} ? $pc{characterName} : $pc{monsterName};
-  my $nameMaxLength = 108;
-  if($name eq $pc{monsterName} && $pc{mount}){
-    my $mountName = normalizeListName($name, undef, $nameMaxLength - 2,
-      # 括弧内の前後の空白も表示に使う。
-      normalize => sub { substr(normalizeListText("【$_[0]】"), 1, -1) },
-      omitTruncation => 1,
-    );
-    $NL{name} = truncateListText("【$mountName】", $nameMaxLength);
-  }
-  else {
-    $NL{name} = normalizeListName($name, undef, $nameMaxLength);
-  }
+  my $isMountName = $name eq $pc{monsterName} && $pc{mount};
+  $NL{name} = normalizeListName($name, undef, $isMountName ? 106 : 108);
+  $NL{name} = "【$NL{name}】" if $isMountName;
   my $taxa = ($pc{mount} ? '騎獣／':'')
            . (($pc{taxa} && !grep { @$_[0] eq $pc{taxa} } @data::taxa) ? 'その他:' : '')
            . $pc{taxa};
