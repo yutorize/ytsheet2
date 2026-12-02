@@ -149,11 +149,7 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
-  $NL{name} = normalizeListText(($pc{aka} ? "“$pc{aka}”" : '').$pc{enemyName});
-  if(length($NL{name}) > 108){
-    if($NL{name} =~ s/“.+”//r){ $NL{name} =~ s/“.+”// }
-    $NL{name} = truncateListText($NL{name}, 108);
-  }
+  $NL{name}      = normalizeListName($pc{enemyName}, $pc{aka}, 108);
   $NL{author}    = normalizeListText($pc{author}, 25);
   $NL{enemyType} = normalizeListText($pc{enemyType}, 25);
   $NL{stage}     = normalizeListText($pc{stage}, 25);

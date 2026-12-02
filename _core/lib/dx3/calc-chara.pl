@@ -252,11 +252,7 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
-  $NL{name} = normalizeListText(($pc{aka} ? "“$pc{aka}”" : '').$pc{characterName});
-  if(length($NL{name}) > 108){
-    if($NL{name} =~ s/“.+”//r){ $NL{name} =~ s/“.+”// }
-    $NL{name} = truncateListText($NL{name}, 108);
-  }
+  $NL{name}       = normalizeListName($pc{characterName}, $pc{aka}, 108);
   $NL{playerName} = normalizeListText($pc{playerName}, 25);
   $NL{gender}     = normalizeListText($pc{gender}, 20);
   $NL{age}        = normalizeListText($pc{age}, 20);

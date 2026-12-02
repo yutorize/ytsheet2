@@ -891,6 +891,15 @@ sub normalizeListText {
   return defined($max) ? truncateListText($text, $max) : $text;
 }
 
+sub normalizeListName {
+  my ($name, $aka, $max) = @_;
+  my $text = normalizeListText(($aka ? "“$aka”" : '').($name // ''));
+  return $text if length($text) <= $max;
+
+  my $withoutAka = $text =~ s/“.+”//r;
+  return truncateListText($withoutAka || $text, $max);
+}
+
 sub truncateListText {
   my ($text, $max) = @_;
   return $text if length($text // '') <= $max;
