@@ -60,6 +60,11 @@ my @expected = ($longName.'..', map { "魔法${_}の検索用名称" } 3 .. 101)
 is_deeply(list_names(%magics), [undef, @expected], '魔法も重複を除いた先頭100件を一覧に格納する');
 my $longTitle = '題' x 108;
 is_deeply(list_names(%magics, magicPageTitle => $longTitle.'末'), [$longTitle.'..', @expected], '魔法のページタイトルも短縮して別枠に格納する');
+is_deeply(
+  list_names(%magics, magicPageTitle => '表題', magic2_magicName => '　<br>　'),
+  ['表題', @expected],
+  '整形後に空欄になった魔法名は100件枠に含めない',
+);
 is_deeply(list_names(%magics, magicPageTitle => '表題', forbidden => 'all'), ['表題'], '秘匿された魔法の名称は格納しない');
 
 my $godName = 'アリア“第三”世';

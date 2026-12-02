@@ -904,9 +904,11 @@ sub formatRecordListNames {
 
   # 検索用の名前と山括弧の表記をそろえてから重複を除く。
   unshift @names, escapeThanSign($displayName) unless $hasPageTitle;
-  @names = deduplicate(@names);
+  @names = deduplicate(grep { length } @names);
   splice @names, 100 if @names > 100;
 
+  # タイトルなしの行では先頭の項目が表示名になる。
+  unshift @names, '' if !$hasPageTitle && $displayName eq '' && @names;
   my $field = joinRecordListValues(@names);
   return $hasPageTitle ? joinRecordListValues($displayName).'>'.$field : $field;
 }

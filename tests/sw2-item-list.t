@@ -35,6 +35,8 @@ my %items = (
 my @expected = ($longName.'..', map { "品$_" } 3 .. 101);
 
 is_deeply(list_names(%items), [undef, @expected], '重複を除いた先頭100件を一覧に格納する');
+is_deeply(list_names(%items, item2_itemName => ''), [undef, @expected], '途中の空欄はアイテム名の100件枠に含めない');
+is_deeply(list_names(%items, itemName => ''), [undef, '', @expected], '先頭の表示名が空欄でも検索用の名称を100件収録する');
 my $longTitle = '題' x 108;
 is_deeply(list_names(%items, pageTitle => $longTitle.'末'), [$longTitle.'..', @expected], 'ページタイトルも短縮して別枠に格納する');
 is_deeply(list_names(%items, pageTitle => '表題', forbidden => 'all'), ['表題'], '秘匿されたアイテム名は格納しない');
