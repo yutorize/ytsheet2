@@ -40,10 +40,8 @@ sub dataCalc {
   $NL{clanName}   = normalizeListText($pc{clanName}, 108);
   $NL{playerName} = normalizeListText($pc{playerName}, 25);
   $NL{leaderName} = normalizeListText($pc{leaderName}, 108);
-  $NL{base}      = normalizeListText($pc{base});
-  $NL{belong}    = normalizeListText($pc{belong});
-  $NL{base}   = substr($pc{base}  , 0, 30).'..' if length($pc{base}  ) > 30;
-  $NL{belong} = substr($pc{belong}, 0, 30).'..' if length($pc{belong}) > 30;
+  $NL{base}       = normalizeListText($pc{base}, 30);
+  $NL{belong}     = normalizeListText($pc{belong}, 30);
   $NL{rule}   = substr($pc{rule}  , 0, 50).'..' if length($pc{rule}  ) > 50;
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,

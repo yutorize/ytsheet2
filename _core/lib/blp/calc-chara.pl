@@ -72,10 +72,8 @@ sub dataCalc {
   $NL{gender}        = normalizeListText($pc{gender}, 20);
   $NL{age}           = normalizeListText($pc{age}, 20);
   $NL{ageApp}        = normalizeListText($pc{ageApp}, 20);
-  $NL{belong}        = normalizeListText($pc{belong});
-  $NL{missing}       = normalizeListText($pc{missing});
-  $NL{belong}  = substr($pc{belong} , 0, 30).'..' if length($pc{belong} ) > 30;
-  $NL{missing} = substr($pc{missing}, 0, 30).'..' if length($pc{missing}) > 30;
+  $NL{belong}        = normalizeListText($pc{belong}, 30);
+  $NL{missing}       = normalizeListText($pc{missing}, 30);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{characterName}, $NL{playerName}, $pc{group},

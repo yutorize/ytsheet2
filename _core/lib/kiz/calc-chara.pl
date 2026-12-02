@@ -69,8 +69,7 @@ sub dataCalc {
   $NL{negaiInside}   = normalizeListText($pc{negaiInside}, 10);
   $NL{gender}        = normalizeListText($pc{gender}, 20);
   $NL{age}           = normalizeListText($pc{age}, 20);
-  $NL{belong}        = normalizeListText($pc{belong});
-  $NL{belong} = substr($pc{belong}, 0, 30).'..' if length($pc{belong}) > 30;
+  $NL{belong}        = normalizeListText($pc{belong}, 30);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{characterName}, $NL{playerName}, $pc{group},
