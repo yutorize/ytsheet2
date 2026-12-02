@@ -886,8 +886,9 @@ sub normalizeListText {
   my ($text, $max, $callback) = @_;
   $text //= '';
   $text =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
+  $text = removeTags(removeRuby(unescapeTags($text)));
   $text = $callback->($text) if $callback;
-  $text = trim(removeTags(unescapeTags($text)));
+  $text = trim($text);
   return defined($max) ? truncateListText($text, $max) : $text;
 }
 

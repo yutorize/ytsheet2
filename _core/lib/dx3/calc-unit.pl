@@ -31,16 +31,12 @@ sub dataCalc {
   ### updatedLine --------------------------------------------------
   my %NL;
   my $normalizeName = sub { removeTags(removeRuby(unescapeTags($_[0]))) };
-  $NL{unitName} = normalizeListName($pc{unitName}, undef, 108,
-    normalize => $normalizeName, omitEllipsis => 1,
-  );
-  $NL{playerName} = substr($normalizeName->($pc{playerName}), 0, 108);
+  $NL{unitName}   = normalizeListName($pc{unitName}, undef, 108);
+  $NL{playerName} = normalizeListText($pc{playerName}, 25);
   my @leaders;
   foreach my $num (1 .. $pc{memberNum}){
     next unless $pc{"member${num}Name"};
-    my $name = removeTags removeRuby unescapeTags $pc{"member${num}Name"};
-    $name = truncateListText($name, 108);
-    push @leaders, $name if $pc{"member${num}Leader"};
+    push @leaders, normalizeListName($pc{"member${num}Name"}, undef, 108) if $pc{"member${num}Leader"};
   }
   $NL{sheetSubType} = $pc{sheetSubType} if ($pc{sheetSubType} =~ /^(?:unit|company)$/);
   $NL{companySize}  = exists $set::companySize{$pc{companySize}} ? $pc{companySize} : 'その他';
