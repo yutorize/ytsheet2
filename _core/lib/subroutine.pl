@@ -894,18 +894,17 @@ sub normalizeListText {
 sub normalizeListName {
   my ($name, $aka, $max, %options) = @_;
   my $normalize = $options{normalize} // \&normalizeListText;
-  my ($left, $right) = @{ $options{wrapper} // ['', ''] };
   $name //= '';
-  my $text = $normalize->($left.($aka ? "“$aka”" : '').$name.$right);
+  my $text = $normalize->(($aka ? "“$aka”" : '').$name);
   return $text if length($text) <= $max;
 
-  my $baseName = $aka ? $normalize->($left.$name.$right) : $text;
-  my $body = substr($baseName, length($left), length($baseName) - length($left) - length($right));
-  if(length($body)){
+  my $baseName = $aka ? $normalize->($name) : $text;
+  if(length($baseName)){
     # 二つ名の中にある、対になった引用符も含めて読み取る。
-    my $withoutAka = $body =~ s/\A\s*(?:(?<aka>“(?:[^“”]++|(?&aka))*”)\s*)+//r;
-    $text = $left.(length($withoutAka) ? $withoutAka : $body).$right;
+    my $withoutAka = $baseName =~ s/\A\s*(?:(?<aka>“(?:[^“”]++|(?&aka))*”)\s*)+//r;
+    $text = length($withoutAka) ? $withoutAka : $baseName;
   }
+  return $text if $options{omitTruncation};
   return $options{omitEllipsis} ? substr($text, 0, $max) : truncateListText($text, $max);
 }
 
