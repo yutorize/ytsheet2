@@ -892,21 +892,21 @@ sub normalizeListText {
 }
 
 sub normalizeListName {
-  my ($name, $aka, $max) = @_;
-  my $text = normalizeListText(($aka ? "“$aka”" : '').($name // ''));
+  my ($name, $aka, $max, %options) = @_;
+  my $normalize = $options{normalize} // \&normalizeListText;
+  my ($left, $right) = @{ $options{wrapper} // ['', ''] };
+  $name //= '';
+  my $text = $normalize->($left.($aka ? "“$aka”" : '').$name.$right);
   return $text if length($text) <= $max;
 
-  my $baseName = $aka ? normalizeListText($name) : $text;
-  return truncateListText($text, $max) if $baseName eq '';
-
-  return truncateListText(stripLeadingListAka($baseName), $max);
-}
-
-sub stripLeadingListAka {
-  my ($name) = @_;
-  # 二つ名の中にある、対になった引用符も含めて読み取る。
-  my $withoutAka = $name =~ s/\A\s*(?:(?<aka>“(?:[^“”]++|(?&aka))*”)\s*)+//r;
-  return length($withoutAka) ? $withoutAka : $name;
+  my $baseName = $aka ? $normalize->($left.$name.$right) : $text;
+  my $body = substr($baseName, length($left), length($baseName) - length($left) - length($right));
+  if(length($body)){
+    # 二つ名の中にある、対になった引用符も含めて読み取る。
+    my $withoutAka = $body =~ s/\A\s*(?:(?<aka>“(?:[^“”]++|(?&aka))*”)\s*)+//r;
+    $text = $left.(length($withoutAka) ? $withoutAka : $body).$right;
+  }
+  return $options{omitEllipsis} ? substr($text, 0, $max) : truncateListText($text, $max);
 }
 
 sub truncateListText {

@@ -30,11 +30,11 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
-  foreach my $key ('unitName','playerName'){
-    $NL{$key} = removeTags removeRuby unescapeTags $pc{$key};
-    $NL{$key} = stripLeadingListAka($NL{$key}) if $key eq 'unitName' && length($NL{$key}) > 108;
-    $NL{$key} = substr($NL{$key}, 0, 108);
-  }
+  my $normalizeName = sub { removeTags(removeRuby(unescapeTags($_[0]))) };
+  $NL{unitName} = normalizeListName($pc{unitName}, undef, 108,
+    normalize => $normalizeName, omitEllipsis => 1,
+  );
+  $NL{playerName} = substr($normalizeName->($pc{playerName}), 0, 108);
   my @leaders;
   foreach my $num (1 .. $pc{memberNum}){
     next unless $pc{"member${num}Name"};
