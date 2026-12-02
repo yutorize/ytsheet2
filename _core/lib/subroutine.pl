@@ -921,6 +921,19 @@ sub truncateListText {
   return $prefix.'..';
 }
 
+### 最終参加卓 --------------------------------------------------
+sub setLastSession {
+  my ($pc) = @_;
+  my $title = $pc->{lastSession};
+  foreach my $i (reverse 1 .. ($pc->{historyNum} // 0)){
+    if($pc->{"history${i}Gm"} && $pc->{"history${i}Title"}){
+      $title = $pc->{"history${i}Title"};
+      last;
+    }
+  }
+  $pc->{lastSession} = normalizeListText($title, 108) if defined($title);
+}
+
 ### 改行変換 --------------------------------------------------
 sub convertEscapedBrToNewlines {
   my $pc = shift;

@@ -246,9 +246,7 @@ sub dataCalc {
   $_ = escapePcData($_) foreach (@dloises);
 
   ### 最終参加卓 --------------------------------------------------
-  foreach my $i (reverse 1 .. $pc{historyNum}){
-    if($pc{"history${i}Gm"} && $pc{"history${i}Title"}){ $pc{lastSession} = removeTags unescapeTags $pc{"history${i}Title"}; last; }
-  }
+  setLastSession(\%pc);
 
   ### updatedLine --------------------------------------------------
   my %NL;
