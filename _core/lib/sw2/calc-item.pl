@@ -39,7 +39,6 @@ sub dataCalc {
   $NL{summary} = normalizeListText($pc{summary}, 35);
   $NL{price}   = normalizeListText($pc{price});
   $NL{age}     = normalizeListText($pc{age});
-  my $nameMaxLength = 108;
   my @names;
   my @categories = map { normalizeListText($pc{"${_}category"}) } @prefixes;
   if($itemNum > 1){
@@ -54,13 +53,11 @@ sub dataCalc {
 
     my $forbidden = $pc{forbidden} // '';
     if($forbidden eq '' || $forbidden eq 'battle'){
-      @names = deduplicate(map { normalizeListText($pc{"${_}itemName"}, $nameMaxLength) } @prefixes);
-      splice @names, 100 if @names > 100;
+      @names = map { $pc{"${_}itemName"} } @prefixes;
     }
     @categories = (itemListDisplayCategory($commonLabels, @labelsByItem)) if $forbidden ne '';
   }
-  my $displayName = normalizeListText(itemSheetName(\%pc), $nameMaxLength);
-  $NL{itemName} = joinRecordListNames($displayName, defined($records->sheetTitle(\%pc)), @names);
+  $NL{itemName} = formatRecordListNames(itemSheetName(\%pc), defined($records->sheetTitle(\%pc)), @names);
   $NL{category} = joinRecordListValues(@categories);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,

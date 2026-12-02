@@ -897,13 +897,18 @@ sub splitRecordListValues {
   }
   return @values;
 }
-sub joinRecordListNames {
+sub formatRecordListNames {
   my ($displayName, $hasPageTitle, @names) = @_;
-  if($hasPageTitle){
-    return joinRecordListValues($displayName).'>'.joinRecordListValues(deduplicate(@names));
-  }
+  $displayName = normalizeListText($displayName, 108);
+  @names = map { normalizeListText($_, 108) } @names;
+
   # 検索用の名前と山括弧の表記をそろえてから重複を除く。
-  return joinRecordListValues(deduplicate(escapeThanSign($displayName), @names));
+  unshift @names, escapeThanSign($displayName) unless $hasPageTitle;
+  @names = deduplicate(@names);
+  splice @names, 100 if @names > 100;
+
+  my $field = joinRecordListValues(@names);
+  return $hasPageTitle ? joinRecordListValues($displayName).'>'.$field : $field;
 }
 
 sub splitRecordListNames {

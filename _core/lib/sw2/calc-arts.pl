@@ -72,21 +72,20 @@ sub dataCalc {
   $pc{tags} = normalizeHashtags($pc{tags});
 
   ### updatedLine --------------------------------------------------
-  my $isMagic = $pc{category} eq 'magic';
-  my $multipleMagics = $isMagic && $magicNum > 1;
-  $NL{name}    = normalizeListText($NL{name}, 108);
   $NL{author}  = normalizeListText($pc{author}, 25);
-  $NL{sub}     = normalizeListText($NL{sub}, 40) unless $isMagic;
   $NL{summary} = normalizeListText($NL{summary}, 35);
 
-  if($isMagic){
+  if($pc{category} eq 'magic'){
     $NL{sub} = magicListSubcategory(\%pc);
     my @names;
-    if($multipleMagics && ($pc{forbidden} eq '' || $pc{forbidden} eq 'battle')){
-      @names = map { normalizeListText($pc{"${_}magicName"}, 108) } @magicPrefixes;
-      @names = limitRecordListValues(1024, deduplicate(@names));
+    if($magicNum > 1 && ($pc{forbidden} eq '' || $pc{forbidden} eq 'battle')){
+      @names = map { $pc{"${_}magicName"} } @magicPrefixes;
     }
-    $NL{name} = joinRecordListNames($NL{name}, defined($records->sheetTitle(\%pc)), @names);
+    $NL{name} = formatRecordListNames($NL{name}, defined($records->sheetTitle(\%pc)), @names);
+  }
+  else {
+    $NL{name} = normalizeListText($NL{name}, 108);
+    $NL{sub}  = normalizeListText($NL{sub}, 40);
   }
 
   $::updatedLine = join('<>',

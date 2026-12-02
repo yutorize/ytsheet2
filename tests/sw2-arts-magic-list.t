@@ -9,8 +9,13 @@ binmode Test::More->builder->failure_output, ':encoding(UTF-8)';
 plan skip_all => 'CGI::Cookie is required' unless eval { require CGI::Cookie; 1 };
 
 our $core_dir = "$FindBin::Bin/../_core";
+our $mode_save = 1;
+our $updatedLine;
 require "$core_dir/lib/subroutine.pl";
 require "$core_dir/lib/sw2/subroutine-sw2.pl";
+require "$core_dir/lib/sw2/calc-arts.pl";
+
+sub setUpdatatLineImage { return ''; }
 
 sub list_levels {
   my %data = (magicClass => '真語魔法', @_);
@@ -32,5 +37,28 @@ is_deeply(
   ['99999999999999999999～100000000000000000000'],
   '桁数の多い数値も丸めずに範囲を集計する',
 );
+
+sub list_names {
+  my %data = @_;
+  dataCalc(\%data);
+  my $field = (split /<>/, $updatedLine)[4];
+  return [splitRecordListNames($field)];
+}
+
+my $records = magicRecordList();
+my $longName = '術' x 108;
+my %magics = (
+  category => 'magic',
+  magicClass => '真語魔法',
+  magicNum => 102,
+  magicName => $longName.'甲',
+  magic2_magicName => $longName.'乙',
+  map { ($records->prefix($_).'magicName') => "魔法${_}の検索用名称" } 3 .. 102,
+);
+my @expected = ($longName.'..', map { "魔法${_}の検索用名称" } 3 .. 101);
+is_deeply(list_names(%magics), [undef, @expected], '魔法も重複を除いた先頭100件を一覧に格納する');
+my $longTitle = '題' x 108;
+is_deeply(list_names(%magics, magicPageTitle => $longTitle.'末'), [$longTitle.'..', @expected], '魔法のページタイトルも短縮して別枠に格納する');
+is_deeply(list_names(%magics, magicPageTitle => '表題', forbidden => 'all'), ['表題'], '秘匿された魔法の名称は格納しない');
 
 done_testing;
