@@ -48,10 +48,10 @@ sub dataCalc {
   foreach ('enemyName','author'){
     $NL{$_} = normalizeListText($pc{$_});
   }
-  $NL{$_} = $pc{$_} foreach qw/taxon race element/;
+  $NL{$_} = $pc{$_} foreach qw/taxon element/;
   $NL{taxon}   = 'その他' unless (grep  { $_ eq $NL{taxon} } @set::enemyTaxa);
   $NL{element} = '他' unless ($NL{element} =~ /\A[―地水火風光闇,]+\z/);
-  $NL{race}   = truncateListText($NL{race}, 30);
+  $NL{race}   = normalizeListText($pc{race}, 30);
 
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,

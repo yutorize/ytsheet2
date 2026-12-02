@@ -34,4 +34,12 @@ is(normalizeListName($manualAka, undef, 108), substr($manualAka, 0, 108).'..', '
 my $unclosed = '“二つ名'.$longAka.$name;
 is(normalizeListName($unclosed, undef, 108), substr($unclosed, 0, 108).'..', '閉じられていない引用符は名前の一部として扱う');
 
+my $atLimit = '名' x 106;
+is(normalizeListText(escapePcData($atLimit.'<>'), 108), $atLimit.'&lt;&gt;', '文字参照を含む上限ちょうどの名前を残す');
+my $overLimit = '名' x 107;
+is(normalizeListText(escapePcData($overLimit.'<A>'), 108), $overLimit.'&lt;..', '切り詰め時に文字参照を丸ごと残す');
+is(truncateListText('&amp;&quot;&lt;&gt;', 2), '&amp;&quot;..', 'アンパサンドと引用符の文字参照も1文字ずつ数える');
+my $nameWithBrackets = ('名' x 103).'&lt;&gt;';
+is(normalizeListName($nameWithBrackets, '別', 108), '“別”'.$nameWithBrackets, '文字参照込みで上限ちょうどなら二つ名を残す');
+
 done_testing;

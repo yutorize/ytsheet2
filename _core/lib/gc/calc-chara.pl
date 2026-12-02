@@ -130,7 +130,7 @@ sub dataCalc {
   $NL{styleSub}      = normalizeListText($pc{styleSub}, 20);
   $NL{works}         = normalizeListText($pc{works}, 20);
   $NL{country}       = normalizeListText($pc{country}, 108);
-  $NL{gender}        = truncateListText($NL{gender}, 20);
+  $NL{gender}        = normalizeListText($pc{gender}, 20);
   $NL{age}           = normalizeListText($pc{age}, 20);
   $NL{height}        = normalizeListText($pc{height}, 20);
   $NL{weight}        = normalizeListText($pc{weight}, 20);

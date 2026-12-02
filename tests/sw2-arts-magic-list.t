@@ -31,6 +31,7 @@ my %multiple = (
 );
 is_deeply(list_levels(%multiple), ['10～20', 'あいうえおか..'], '範囲を先に集計し、自由記入を短縮する');
 is_deeply(list_levels(%multiple, forbidden => 'all'), ['10～20'], '秘匿時にも数値範囲を集計する');
+is_deeply(list_levels(%multiple, magic3_magicLevel => '入門程度&lt;&gt;'), ['10～20', '入門程度&lt;&gt;'], '集計後の自由記入も文字参照を1文字ずつ数える');
 is_deeply(list_levels(magicLevel => '１０ ～ １５'), ['１０ ～ １５'], '単体の範囲は入力時の表記を保持する');
 is_deeply(
   list_levels(magicNum => 2, magicLevel => '099999999999999999999', magic2_magicLevel => '100000000000000000000'),

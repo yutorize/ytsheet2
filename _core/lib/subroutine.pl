@@ -896,7 +896,7 @@ sub normalizeListName {
   my ($name, $aka, $max) = @_;
   $name //= '';
   my $text = normalizeListText(($aka ? "“$aka”" : '').$name);
-  return $text if length($text) <= $max;
+  return $text if listTextPrefix($text, $max) eq $text;
 
   my $baseName = $aka ? normalizeListText($name) : $text;
   if(length($baseName)){
@@ -907,10 +907,18 @@ sub normalizeListName {
   return truncateListText($text, $max);
 }
 
+sub listTextPrefix {
+  my ($text, $max) = @_;
+  # escapePcDataで生成する文字参照は1文字分として数える。
+  my ($prefix) = ($text // '') =~ /\A((?:&(?:amp|quot|lt|gt);|.){0,$max})/s;
+  return $prefix;
+}
+
 sub truncateListText {
   my ($text, $max) = @_;
-  return $text if length($text // '') <= $max;
-  return substr($text, 0, $max).'..';
+  my $prefix = listTextPrefix($text, $max);
+  return $text if $prefix eq ($text // '');
+  return $prefix.'..';
 }
 
 ### 改行変換 --------------------------------------------------

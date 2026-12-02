@@ -42,7 +42,7 @@ sub dataCalc {
   $NL{leaderName} = normalizeListText($pc{leaderName}, 108);
   $NL{base}       = normalizeListText($pc{base}, 30);
   $NL{belong}     = normalizeListText($pc{belong}, 30);
-  $NL{rule}   = substr($pc{rule}  , 0, 50).'..' if length($pc{rule}  ) > 50;
+  $NL{rule}       = normalizeListText($pc{rule}, 50);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{clanName}, $NL{playerName}, $pc{group},
