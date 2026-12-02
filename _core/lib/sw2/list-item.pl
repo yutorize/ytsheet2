@@ -46,9 +46,7 @@ my @lines = loadLines();
 @lines = filterTag(@lines)   if $::in{tag};
 @lines = filterImage(@lines) if $::in{image};
 @lines = filterContainsRegex(lines => \@lines, key => 'author', flags => 'i') if $::in{author};
-@lines = filterContainsRegex(lines => \@lines, key => 'age') if $::in{age};
-
-## 名称とカテゴリ
+## 名称・カテゴリ・製作時期
 if($::in{category} eq 'all'){
   $::in{category} = '';
 }
@@ -60,14 +58,18 @@ my @categoryTerms = map {
   [$exclude, qr/\Q$term\E/];
 } @categoryQuery;
 my $namePattern = $::in{name} ne '' ? qr/\Q$::in{name}\E/i : undef;
-if($namePattern || @categoryTerms){
-  @lines = grep { matchItemListSearch(splitField($_), $namePattern, \@categoryTerms) } @lines;
+my $agePattern = $::in{age} ? qr/\Q$::in{age}\E/ : undef;
+if($namePattern || @categoryTerms || $agePattern){
+  @lines = grep { matchItemListSearch(splitField($_), $namePattern, \@categoryTerms, $agePattern) } @lines;
 }
 
 sub matchItemListSearch {
-  my ($row, $namePattern, $categoryTerms) = @_;
+  my ($row, $namePattern, $categoryTerms, $agePattern) = @_;
   if($namePattern){
     return 0 unless any { defined($_) && /$namePattern/ } splitRecordListNames($row->{name});
+  }
+  if($agePattern){
+    return 0 unless any { /$agePattern/ } splitItemListAges($row->{age});
   }
   return 1 unless @$categoryTerms;
 
@@ -134,7 +136,7 @@ foreach (@$pageLines) {
     AUTHOR   => $pc{author},
     CATEGORY => $pc{category},
     PRICE    => $pc{price},
-    AGE      => $pc{age},
+    AGE      => join('／', splitItemListAges($pc{age})),
     SUMMARY  => $pc{summary},
     MAGIC    => ($pc{type} =~ /\[ma\]/ ? "<img class=\"${set::icon_dir}item_magic.png\">" : ''),
     TAGS     => renderTagLinks($pc{tags}),

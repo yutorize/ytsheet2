@@ -42,7 +42,7 @@ sub dataCalc {
   $NL{initiative}  = normalizeListText($pc{mount} ? '' : $pc{initiative}, 10);
   $NL{weakness}    = normalizeListText($pc{weakness}, 25);
   $NL{habitat}     = normalizeListText($pc{mount} ? '' : $pc{habitat}, 35);
-  $NL{price}       = normalizeListText($pc{mount} ? "$pc{price}／$pc{priceRental}" : '');
+  $NL{price}       = $pc{mount} ? join('／', map { normalizeListText($pc{$_}, 25) } qw/price priceRental/) : '';
   $pc{hide} = 'IN' if(!$pc{hide} && $pc{description} =~ /#login-only/i);
   $NL{hide} = $pc{hide} ? 1 : '';
   $NL{hide} = 'IN' if ($pc{hide} // '') eq 'IN';

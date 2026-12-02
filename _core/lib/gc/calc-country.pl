@@ -58,9 +58,9 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
-  foreach ('countryName','playerName','lordName'){
-    $NL{$_} = normalizeListText($pc{$_});
-  }
+  $NL{countryName} = normalizeListName($pc{countryName}, undef, 108);
+  $NL{playerName}  = normalizeListText($pc{playerName}, 25);
+  $NL{lordName}    = normalizeListName($pc{lordName}, undef, 108);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{countryName}, $NL{playerName}, $pc{group},

@@ -254,6 +254,7 @@ sub dataCalc {
   $NL{sign}       = normalizeListText($pc{sign}, 20);
   $NL{blood}      = normalizeListText($pc{blood}, 20);
   $NL{works}      = normalizeListText($pc{works}, 20);
+  $NL{stage}      = normalizeListText($pc{stage}, 50);
   foreach (@dloises){
     $_ = normalizeListText($_, 30, sub {
       my ($name) = @_;
@@ -274,7 +275,7 @@ sub dataCalc {
     130 + $pc{expSpent}, $NL{gender}, $NL{age}, $NL{sign}, $NL{blood}, $NL{works},
     join('/', synCheck($pc{syndrome1}), synCheck($pc{syndrome2}), synCheck($pc{syndrome3})),
     join('/', @dloises), getLastSession(\%pc),
-    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), $pc{stage},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), $NL{stage},
   ).'<>';
 
   return %pc;

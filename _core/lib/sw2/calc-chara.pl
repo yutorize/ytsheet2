@@ -919,13 +919,19 @@ sub dataCalc {
   foreach my $class (@data::class_list){
     $classlv .= $pc{'lv'.$classData{$class}{id}}.'/';
   }
-  my $freeclass;
+  my @freeClasses;
   foreach my $num (1 .. $pc{freeClassNum}) {
     next unless $pc{"freeClass${num}Name"} && $pc{"freeClass${num}Lv"};
-    my $className = normalizeListText($pc{"freeClass${num}Name"}, undef, sub { $_[0] =~ y/|/｜/dr });
-    $freeclass .= $className.$pc{"freeClass${num}Lv"}.'/';
+    my $className = normalizeListText($pc{"freeClass${num}Name"}, 25, sub { $_[0] =~ tr{|/}{｜／}r });
+    next unless length($className);
+    push @freeClasses, [$className, $pc{"freeClass${num}Lv"}];
   }
-  $classlv .= '|'.$freeclass if $freeclass;
+  if(@freeClasses > 20){
+    # 一覧の冒険者レベルは収録した技能レベルの最大値から求める。
+    @freeClasses = sort { $b->[1] <=> $a->[1] } @freeClasses;
+    splice @freeClasses, 20;
+  }
+  $classlv .= '|'.join('', map { $_->[0].$_->[1].'/' } @freeClasses) if @freeClasses;
 
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,

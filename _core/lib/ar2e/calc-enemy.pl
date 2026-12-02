@@ -40,9 +40,8 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
-  foreach ('enemyName','author'){
-    $NL{$_} = normalizeListText($pc{$_});
-  }
+  $NL{enemyName} = normalizeListName($pc{enemyName}, undef, 108);
+  $NL{author}    = normalizeListText($pc{author}, 25);
   $NL{$_} = $pc{$_} foreach qw/taxon element/;
   $NL{taxon}   = 'その他' unless (grep  { $_ eq $NL{taxon} } @set::enemyTaxa);
   $NL{element} = '他' unless ($NL{element} =~ /\A[―地水火風光闇,]+\z/);

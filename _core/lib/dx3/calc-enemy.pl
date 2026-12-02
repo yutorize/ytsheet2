@@ -101,14 +101,6 @@ sub dataCalc {
     }
   }
 
-  ### Eロイス --------------------------------------------------
-  my @loises;
-  foreach my $num (1 .. $pc{effectNum}){
-    if($pc{"effect${num}Type"} =~ /^[de]lois$/){
-      push(@loises, $pc{"effect${num}Name"});
-    }
-  }
-
   ### 0を消去 --------------------------------------------------
   foreach (
     'skillMelee','skillRanged','skillRC','skillNegotiate',
@@ -147,13 +139,18 @@ sub dataCalc {
   $NL{name}      = normalizeListName($pc{enemyName}, $pc{aka}, 108);
   $NL{author}    = normalizeListText($pc{author}, 25);
   $NL{enemyType} = normalizeListText($pc{enemyType}, 25);
-  $NL{stage}     = normalizeListText($pc{stage}, 25);
-  foreach (@loises){
-    $_ = normalizeListText($_, 30, sub {
+  $NL{stage}     = normalizeListText($pc{stage}, 50);
+  my @loises;
+  foreach my $num (1 .. $pc{effectNum}){
+    next unless $pc{"effect${num}Type"} =~ /\A[de]lois\z/;
+    my $lois = normalizeListText($pc{"effect${num}Name"}, 30, sub {
       my ($name) = @_;
       $name =~ s/[:：].+?$//g;
       return $name =~ s#/#／#gr;
     });
+    next unless length($lois);
+    push @loises, $lois;
+    last if @loises >= 7;
   }
   sub synCheck {
     my $syn = shift;

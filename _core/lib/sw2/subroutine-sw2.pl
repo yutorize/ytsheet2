@@ -960,6 +960,20 @@ sub itemListDisplayCategory {
   }
   return join ' ', @display;
 }
+
+my $itemListAgesPrefix = 'v1>';
+sub formatItemListAges {
+  my @ages = deduplicate(grep { length } map { normalizeListText($_, 25) } @_);
+  return @ages ? $itemListAgesPrefix.joinRecordListValues(@ages) : '';
+}
+
+sub splitItemListAges {
+  my $field = shift // '';
+  # 旧形式は先頭アイテムの製作時期がそのまま入る。
+  return splitRecordListValues($1) if $field =~ /\A\Q$itemListAgesPrefix\E(.*)\z/;
+  return $field;
+}
+
 sub upgradeItemData {
   my %pc = %{$_[0]};
   my $ver = $pc{ver};

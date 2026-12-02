@@ -34,31 +34,34 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
+  my $forbidden = $pc{forbidden} // '';
   $NL{type} = $pc{magic} ? '[ma]' : '';
   $NL{author}  = normalizeListText($pc{author}, 25);
   $NL{summary} = normalizeListText($pc{summary}, 35);
-  $NL{price}   = normalizeListText($pc{price});
-  $NL{age}     = normalizeListText($pc{age});
+  $NL{price}   = normalizeListText($pc{price}, 25);
+  # 秘匿シートの製作時期は、従来どおり先頭アイテムの値を一覧に出す。
+  my @agePrefixes = $forbidden ne '' ? ('') : @prefixes;
+  $NL{age} = formatItemListAges(map { $pc{"${_}age"} } @agePrefixes);
   my @names;
   my @categories = map { normalizeListText($pc{"${_}category"}) } @prefixes;
   if($itemNum > 1){
     my @labelsByItem = splitItemListCategoryLabels(@categories);
     my $commonLabels = commonItemListCategoryLabels(@labelsByItem);
-    if(defined $commonLabels){
-      $NL{price} = join '／', map { normalizeListText($pc{"${_}price"}) } @prefixes;
+    if($itemNum <= 5 && defined($commonLabels)){
+      $NL{price} = join '／', map { normalizeListText($pc{"${_}price"}, 25) } @prefixes;
     }
     else {
       $NL{price} = 'さまざま';
     }
 
-    my $forbidden = $pc{forbidden} // '';
     if($forbidden eq '' || $forbidden eq 'battle'){
       @names = map { $pc{"${_}itemName"} } @prefixes;
     }
     @categories = (itemListDisplayCategory($commonLabels, @labelsByItem)) if $forbidden ne '';
   }
   $NL{itemName} = formatRecordListNames(itemSheetName(\%pc), defined($records->sheetTitle(\%pc)), @names);
-  $NL{category} = joinRecordListValues(@categories);
+  # カテゴリの一致判定と集約を終えてから、一覧に格納する値を切り詰める。
+  $NL{category} = joinRecordListValues(map { truncateListText($_, 50) } @categories);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{itemName}, $NL{author}, $NL{category}, $NL{price}, $NL{age}, $NL{summary}, $NL{type},

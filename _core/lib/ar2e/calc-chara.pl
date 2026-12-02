@@ -290,7 +290,7 @@ sub dataCalc {
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     $NL{race}, $NL{gender}, $NL{age}, $pc{expTotal}, $pc{level},
     "$NL{classMain}/$NL{classSupport}/$NL{classTitle}",
-    $NL{homeArea}, " $pc{areaTags} ", $NL{guildName}, $pc{payment},
+    $NL{homeArea}, formatListTags($pc{areaTags}), $NL{guildName}, $pc{payment},
     getLastSession(\%pc),
   ).'<>';
 
