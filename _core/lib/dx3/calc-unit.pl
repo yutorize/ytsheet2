@@ -30,7 +30,6 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
-  my $normalizeName = sub { removeTags(removeRuby(unescapeTags($_[0]))) };
   $NL{unitName}   = normalizeListName($pc{unitName}, undef, 108);
   $NL{playerName} = normalizeListText($pc{playerName}, 25);
   my @leaders;
