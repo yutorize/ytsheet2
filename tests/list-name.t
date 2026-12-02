@@ -15,6 +15,11 @@ my $longAka = '別' x 110;
 is(normalizeListName($name, $longAka, 108), $name, '名前の途中の引用符は残す');
 is(normalizeListName('“第二”'.$name, $longAka, 108), $name, '連続した二つ名をすべて外す');
 is(normalizeListName('　“第二”　'.$name, $longAka, 108), $name, '二つ名の間の空白も取り除く');
+my $quotedAka = '騎士“青”'.$longAka;
+is(normalizeListName($name, $quotedAka, 108), $name, '引用符を含む長い二つ名を外す');
+is(normalizeListName('“第二”'.$name, $quotedAka, 108), $name, '二つ名欄と名前の先頭にある二つ名を外す');
+is(normalizeListName('“アリア”', $quotedAka, 108), '“アリア”', '引用符だけで囲まれた名前本体を残す');
+is(normalizeListName($name, '騎士“青”', 108), '“騎士“青””'.$name, '上限内の二つ名は引用符を含んでいても残す');
 
 my $longName = $name.('名' x 110);
 is(normalizeListName($longName, '', 108), substr($longName, 0, 108).'..', '二つ名がない名前を先頭から切り詰める');

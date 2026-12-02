@@ -896,8 +896,11 @@ sub normalizeListName {
   my $text = normalizeListText(($aka ? "“$aka”" : '').($name // ''));
   return $text if length($text) <= $max;
 
-  my $withoutAka = $text =~ s/\A(?:“[^“”]*”\s*)+//r;
-  return truncateListText(length($withoutAka) ? $withoutAka : $text, $max);
+  my $baseName = $aka ? normalizeListText($name) : $text;
+  return truncateListText($text, $max) if $baseName eq '';
+
+  my $withoutAka = $baseName =~ s/\A(?:“[^“”]*”\s*)+//r;
+  return truncateListText(length($withoutAka) ? $withoutAka : $baseName, $max);
 }
 
 sub truncateListText {
