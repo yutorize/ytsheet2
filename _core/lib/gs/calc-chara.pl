@@ -238,7 +238,7 @@ sub dataCalc {
   my %NL;
   my $race     = ($pc{race}     && $pc{raceFree}    ) ? "$pc{race}($pc{raceFree})"         : $pc{race}     || $pc{raceFree};
   my $raceBase = ($pc{raceBase} && $pc{raceBaseFree}) ? "$pc{raceBase}($pc{raceBaseFree})" : $pc{raceBase} || $pc{raceBaseFree};
-  $NL{characterName} = normalizeListText($pc{characterName}, 108);
+  $NL{characterName} = normalizeListName($pc{characterName}, undef, 108);
   $NL{playerName}    = normalizeListText($pc{playerName}, 25);
   $NL{race}          = normalizeListText($race, 20);
   $NL{raceBase}      = normalizeListText($raceBase, 20);

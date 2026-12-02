@@ -27,11 +27,17 @@ sub dataCalc {
   ### updatedLine --------------------------------------------------
   my %NL;
   my $name = $pc{characterName} ? $pc{characterName} : $pc{monsterName};
-  $name = "【$name】" if $name eq $pc{monsterName} && $pc{mount};
+  if($name eq $pc{monsterName} && $pc{mount}){
+    my $mountName = normalizeListText("【$name】");
+    $mountName = '【'.stripLeadingListAka(substr($mountName, 1, -1)).'】' if length($mountName) > 108;
+    $NL{name} = truncateListText($mountName, 108);
+  }
+  else {
+    $NL{name} = normalizeListName($name, undef, 108);
+  }
   my $taxa = ($pc{mount} ? '騎獣／':'')
            . (($pc{taxa} && !grep { @$_[0] eq $pc{taxa} } @data::taxa) ? 'その他:' : '')
            . $pc{taxa};
-  $NL{name}        = normalizeListText($name, 108);
   $NL{author}      = normalizeListText($pc{author}, 25);
   $NL{taxa}        = normalizeListText($taxa, 20);
   $NL{lv}          = normalizeListText(($pc{mount} && $pc{lv} eq '') ? "$pc{lvMin}-$pc{lvMax}" : $pc{lv});

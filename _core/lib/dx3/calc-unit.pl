@@ -32,6 +32,7 @@ sub dataCalc {
   my %NL;
   foreach my $key ('unitName','playerName'){
     $NL{$key} = removeTags removeRuby unescapeTags $pc{$key};
+    $NL{$key} = stripLeadingListAka($NL{$key}) if $key eq 'unitName' && length($NL{$key}) > 108;
     $NL{$key} = substr($NL{$key}, 0, 108);
   }
   my @leaders;

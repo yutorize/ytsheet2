@@ -27,4 +27,11 @@ is(normalizeListName('名' x 105, '別', 108), '“別”'.('名' x 105), '上�
 is(normalizeListName('0', $longAka, 108), '0', '名前が0でも二つ名を外す');
 is(normalizeListName('', $longAka, 108), '“'.('別' x 107).'..', '名前が空なら二つ名を切り詰める');
 
+my $manualAka = "“$quotedAka”";
+is(normalizeListName($manualAka.'　“第二”'.$name, undef, 108), $name, '手入力で連ねた二つ名と入れ子の引用符を扱う');
+is(normalizeListName('“二つ名”'.$name, undef, 108), '“二つ名”'.$name, '上限内なら手入力の二つ名を残す');
+is(normalizeListName($manualAka, undef, 108), substr($manualAka, 0, 108).'..', '手入力の二つ名だけならその部分を切り詰める');
+my $unclosed = '“二つ名'.$longAka.$name;
+is(normalizeListName($unclosed, undef, 108), substr($unclosed, 0, 108).'..', '閉じられていない引用符は名前の一部として扱う');
+
 done_testing;

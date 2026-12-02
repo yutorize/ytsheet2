@@ -899,8 +899,14 @@ sub normalizeListName {
   my $baseName = $aka ? normalizeListText($name) : $text;
   return truncateListText($text, $max) if $baseName eq '';
 
-  my $withoutAka = $baseName =~ s/\A(?:“[^“”]*”\s*)+//r;
-  return truncateListText(length($withoutAka) ? $withoutAka : $baseName, $max);
+  return truncateListText(stripLeadingListAka($baseName), $max);
+}
+
+sub stripLeadingListAka {
+  my ($name) = @_;
+  # 二つ名の中にある、対になった引用符も含めて読み取る。
+  my $withoutAka = $name =~ s/\A\s*(?:(?<aka>“(?:[^“”]++|(?&aka))*”)\s*)+//r;
+  return length($withoutAka) ? $withoutAka : $name;
 }
 
 sub truncateListText {

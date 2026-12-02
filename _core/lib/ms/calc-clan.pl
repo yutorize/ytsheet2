@@ -37,7 +37,7 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
-  $NL{clanName}   = normalizeListText($pc{clanName}, 108);
+  $NL{clanName}   = normalizeListName($pc{clanName}, undef, 108);
   $NL{playerName} = normalizeListText($pc{playerName}, 25);
   $NL{leaderName} = normalizeListText($pc{leaderName}, 108);
   $NL{base}       = normalizeListText($pc{base}, 30);

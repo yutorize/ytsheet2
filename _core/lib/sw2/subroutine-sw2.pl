@@ -899,8 +899,8 @@ sub splitRecordListValues {
 }
 sub formatRecordListNames {
   my ($displayName, $hasPageTitle, @names) = @_;
-  $displayName = normalizeListText($displayName, 108);
-  @names = map { normalizeListText($_, 108) } @names;
+  $displayName = normalizeListName($displayName, undef, 108);
+  @names = map { normalizeListName($_, undef, 108) } @names;
 
   # 検索用の名前と山括弧の表記をそろえてから重複を除く。
   unshift @names, escapeThanSign($displayName) unless $hasPageTitle;

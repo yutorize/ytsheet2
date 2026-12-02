@@ -84,7 +84,9 @@ sub dataCalc {
     $NL{name} = formatRecordListNames($NL{name}, defined($records->sheetTitle(\%pc)), @names);
   }
   else {
-    $NL{name} = normalizeListText($NL{name}, 108);
+    $NL{name} = $pc{category} eq 'god'
+      ? normalizeListText($NL{name}, 108)
+      : normalizeListName($NL{name}, undef, 108);
     $NL{sub}  = normalizeListText($NL{sub}, 40);
   }
 
