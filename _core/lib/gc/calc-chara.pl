@@ -123,20 +123,17 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
-  foreach ('characterName','playerName','class','style','styleSub','works','country','clanEgendermotion','age','height','weight'){
-    $NL{$_} = normalizeListText($pc{$_});
-  }
-  $NL{characterName} = truncateListText($NL{characterName}, 108);
-  $NL{playerName}    = truncateListText($NL{playerName}, 25);
-  $NL{class}    = truncateListText($NL{class}, 20);
-  $NL{style}    = truncateListText($NL{style}, 20);
-  $NL{styleSub} = truncateListText($NL{styleSub}, 20);
-  $NL{works}    = truncateListText($NL{works}, 20);
-  $NL{country}  = truncateListText($NL{country}, 108);
-  $NL{gender} = truncateListText($NL{gender}, 20);
-  $NL{age}    = truncateListText($NL{age}, 20);
-  $NL{height} = truncateListText($NL{height}, 20);
-  $NL{weight} = truncateListText($NL{weight}, 20);
+  $NL{characterName} = normalizeListText($pc{characterName}, 108);
+  $NL{playerName}    = normalizeListText($pc{playerName}, 25);
+  $NL{class}         = normalizeListText($pc{class}, 20);
+  $NL{style}         = normalizeListText($pc{style}, 20);
+  $NL{styleSub}      = normalizeListText($pc{styleSub}, 20);
+  $NL{works}         = normalizeListText($pc{works}, 20);
+  $NL{country}       = normalizeListText($pc{country}, 108);
+  $NL{gender}        = truncateListText($NL{gender}, 20);
+  $NL{age}           = normalizeListText($pc{age}, 20);
+  $NL{height}        = normalizeListText($pc{height}, 20);
+  $NL{weight}        = normalizeListText($pc{weight}, 20);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{characterName}, $NL{playerName}, $pc{group},

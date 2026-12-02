@@ -279,25 +279,20 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
-  $NL{name} = ($pc{aka} ? "“$pc{aka}”" : "").$pc{characterName};
-  $NL{race} = $pc{race} eq 'free' ? $pc{raceFree} : $pc{race};
-  $NL{$_} = $pc{$_} foreach ('playerName','gender','age','classMain','classSupport','classTitle','homeArea','guildName');
-  foreach (keys %NL){
-    $NL{$_} = normalizeListText($NL{$_});
-  }
+  $NL{name} = normalizeListText(($pc{aka} ? "“$pc{aka}”" : '').$pc{characterName});
   if(length($NL{name}) > 108){
     if($NL{name} =~ s/“.+”//r){ $NL{name} =~ s/“.+”// }
     $NL{name} = truncateListText($NL{name}, 108);
   }
-  $NL{playerName} = truncateListText($NL{playerName}, 25);
-  $NL{race}   = truncateListText($NL{race}, 30);
-  $NL{gender} = truncateListText($NL{gender}, 20);
-  $NL{age}    = truncateListText($NL{age}, 20);
-  $NL{classMain}    = truncateListText($NL{classMain}, 20);
-  $NL{classSupport} = truncateListText($NL{classSupport}, 20);
-  $NL{classTitle}   = truncateListText($NL{classTitle}, 20);
-  $NL{homeArea}  = truncateListText($NL{homeArea}, 30);
-  $NL{guildName} = truncateListText($NL{guildName}, 108);
+  $NL{playerName}   = normalizeListText($pc{playerName}, 25);
+  $NL{race}         = normalizeListText(($pc{race} eq 'free' ? $pc{raceFree} : $pc{race}), 30);
+  $NL{gender}       = normalizeListText($pc{gender}, 20);
+  $NL{age}          = normalizeListText($pc{age}, 20);
+  $NL{classMain}    = normalizeListText($pc{classMain}, 20);
+  $NL{classSupport} = normalizeListText($pc{classSupport}, 20);
+  $NL{classTitle}   = normalizeListText($pc{classTitle}, 20);
+  $NL{homeArea}     = normalizeListText($pc{homeArea}, 30);
+  $NL{guildName}    = normalizeListText($pc{guildName}, 108);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{name}, $NL{playerName}, $pc{group},

@@ -910,22 +910,20 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
-  $NL{name}  = ($pc{aka} ? "“$pc{aka}”" : "").$pc{characterName};
-  $NL{rank}  = $pc{honorRank} >= $pc{honorRankBarbaros} ? $pc{rank} : $pc{rankBarbaros};
-  $NL{race}  = (exists $data::races{$pc{race}}) ? $pc{race} : $pc{race} ? "その他:$pc{race}" : '';
-  $NL{faith} = $pc{faith} eq 'その他の信仰' ? ("その他:$pc{faithOther}" || $pc{faith}) : $pc{faith};
-  $NL{$_} = $pc{$_} foreach ('playerName','gender','age');
-  my %listMaxLengths = (
-    playerName => 25, rank => 20, race => 30,
-    gender => 20, age => 20, faith => 50,
-  );
-  foreach (keys %NL){
-    $NL{$_} = normalizeListText($NL{$_}, $listMaxLengths{$_});
-  }
+  $NL{name} = normalizeListText(($pc{aka} ? "“$pc{aka}”" : '').$pc{characterName});
   if(length($NL{name}) > 108){
     if($NL{name} =~ s/“.+”//r){ $NL{name} =~ s/“.+”// }
     $NL{name} = truncateListText($NL{name}, 108);
   }
+  my $rank  = $pc{honorRank} >= $pc{honorRankBarbaros} ? $pc{rank} : $pc{rankBarbaros};
+  my $race  = (exists $data::races{$pc{race}}) ? $pc{race} : $pc{race} ? "その他:$pc{race}" : '';
+  my $faith = $pc{faith} eq 'その他の信仰' ? ("その他:$pc{faithOther}" || $pc{faith}) : $pc{faith};
+  $NL{playerName} = normalizeListText($pc{playerName}, 25);
+  $NL{rank}       = normalizeListText($rank, 20);
+  $NL{race}       = normalizeListText($race, 30);
+  $NL{gender}     = normalizeListText($pc{gender}, 20);
+  $NL{age}        = normalizeListText($pc{age}, 20);
+  $NL{faith}      = normalizeListText($faith, 50);
   my $classlv;
   foreach my $class (@data::class_list){
     $classlv .= $pc{'lv'.$classData{$class}{id}}.'/';

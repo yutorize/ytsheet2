@@ -62,16 +62,14 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
-  foreach ('characterName','playerName','class','negaiOutside','negaiInside','gender','age','belong'){
-    $NL{$_} = normalizeListText($pc{$_});
-  }
-  $NL{characterName} = truncateListText($NL{characterName}, 108);
-  $NL{playerName}    = truncateListText($NL{playerName}, 25);
-  $NL{class}        = truncateListText($NL{class}, 10);
-  $NL{negaiOutside} = truncateListText($NL{negaiOutside}, 10);
-  $NL{negaiInside}  = truncateListText($NL{negaiInside}, 10);
-  $NL{gender} = truncateListText($NL{gender}, 20);
-  $NL{age}    = truncateListText($NL{age}, 20);
+  $NL{characterName} = normalizeListText($pc{characterName}, 108);
+  $NL{playerName}    = normalizeListText($pc{playerName}, 25);
+  $NL{class}         = normalizeListText($pc{class}, 10);
+  $NL{negaiOutside}  = normalizeListText($pc{negaiOutside}, 10);
+  $NL{negaiInside}   = normalizeListText($pc{negaiInside}, 10);
+  $NL{gender}        = normalizeListText($pc{gender}, 20);
+  $NL{age}           = normalizeListText($pc{age}, 20);
+  $NL{belong}        = normalizeListText($pc{belong});
   $NL{belong} = substr($pc{belong}, 0, 30).'..' if length($pc{belong}) > 30;
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,

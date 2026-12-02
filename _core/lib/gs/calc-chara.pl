@@ -236,20 +236,16 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
-  $NL{$_} = $pc{$_} foreach ('characterName','playerName','gender','age','rank','faith');
-  $NL{race}     = ($pc{race}     && $pc{raceFree}    ) ? "$pc{race}($pc{raceFree})"         : $pc{race}     || $pc{raceFree};
-  $NL{raceBase} = ($pc{raceBase} && $pc{raceBaseFree}) ? "$pc{raceBase}($pc{raceBaseFree})" : $pc{raceBase} || $pc{raceBaseFree};
-  foreach (keys %NL){
-    $NL{$_} = normalizeListText($NL{$_});
-  }
-  $NL{characterName} = truncateListText($NL{characterName}, 108);
-  $NL{playerName}    = truncateListText($NL{playerName}, 25);
-  $NL{race}     = truncateListText($NL{race}, 20);
-  $NL{raceBase} = truncateListText($NL{raceBase}, 20);
-  $NL{gender}   = truncateListText($NL{gender}, 20);
-  $NL{age}      = truncateListText($NL{age}, 20);
-  $NL{rank}     = truncateListText($NL{rank}, 20);
-  $NL{faith}    = truncateListText($NL{faith}, 20);
+  my $race     = ($pc{race}     && $pc{raceFree}    ) ? "$pc{race}($pc{raceFree})"         : $pc{race}     || $pc{raceFree};
+  my $raceBase = ($pc{raceBase} && $pc{raceBaseFree}) ? "$pc{raceBase}($pc{raceBaseFree})" : $pc{raceBase} || $pc{raceBaseFree};
+  $NL{characterName} = normalizeListText($pc{characterName}, 108);
+  $NL{playerName}    = normalizeListText($pc{playerName}, 25);
+  $NL{race}          = normalizeListText($race, 20);
+  $NL{raceBase}      = normalizeListText($raceBase, 20);
+  $NL{gender}        = normalizeListText($pc{gender}, 20);
+  $NL{age}           = normalizeListText($pc{age}, 20);
+  $NL{rank}          = normalizeListText($pc{rank}, 20);
+  $NL{faith}         = normalizeListText($pc{faith}, 20);
   my $classlv;
   foreach my $class (@data::class_list){
     $classlv .= $pc{'lv'.$data::class{$class}{id}}.'/';

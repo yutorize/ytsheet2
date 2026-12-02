@@ -72,14 +72,12 @@ sub dataCalc {
   $pc{tags} = normalizeHashtags($pc{tags});
 
   ### updatedLine --------------------------------------------------
-  $NL{author} = $pc{author};
   my $isMagic = $pc{category} eq 'magic';
-  $NL{$_} = normalizeListText($NL{$_}) foreach (keys %NL);
   my $multipleMagics = $isMagic && $magicNum > 1;
-  $NL{name}    = truncateListText($NL{name}, 108);
-  $NL{author}  = truncateListText($NL{author}, 25);
-  $NL{sub}     = truncateListText($NL{sub}, 40) unless $isMagic;
-  $NL{summary} = truncateListText($NL{summary}, 35);
+  $NL{name}    = normalizeListText($NL{name}, 108);
+  $NL{author}  = normalizeListText($pc{author}, 25);
+  $NL{sub}     = normalizeListText($NL{sub}, 40) unless $isMagic;
+  $NL{summary} = normalizeListText($NL{summary}, 35);
 
   if($isMagic){
     $NL{sub} = magicListSubcategory(\%pc);

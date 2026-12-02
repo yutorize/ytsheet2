@@ -252,21 +252,17 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
-  $NL{name}  = ($pc{aka} ? "“$pc{aka}”" : "").$pc{characterName};
-  $NL{$_} = $pc{$_} foreach ('playerName','gender','age','sign','blood','works');
-  foreach (keys %NL){
-    $NL{$_} = normalizeListText($NL{$_});
-  }
+  $NL{name} = normalizeListText(($pc{aka} ? "“$pc{aka}”" : '').$pc{characterName});
   if(length($NL{name}) > 108){
     if($NL{name} =~ s/“.+”//r){ $NL{name} =~ s/“.+”// }
     $NL{name} = truncateListText($NL{name}, 108);
   }
-  $NL{playerName} = truncateListText($NL{playerName}, 25);
-  $NL{gender} = truncateListText($NL{gender}, 20);
-  $NL{age}    = truncateListText($NL{age}, 20);
-  $NL{sign}   = truncateListText($NL{sign}, 20);
-  $NL{blood}  = truncateListText($NL{blood}, 20);
-  $NL{works}  = truncateListText($NL{works}, 20);
+  $NL{playerName} = normalizeListText($pc{playerName}, 25);
+  $NL{gender}     = normalizeListText($pc{gender}, 20);
+  $NL{age}        = normalizeListText($pc{age}, 20);
+  $NL{sign}       = normalizeListText($pc{sign}, 20);
+  $NL{blood}      = normalizeListText($pc{blood}, 20);
+  $NL{works}      = normalizeListText($pc{works}, 20);
   foreach (@dloises){
     $_ = normalizeListText($_, 30, sub {
       my ($name) = @_;

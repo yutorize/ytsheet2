@@ -60,18 +60,15 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
-  foreach ('characterName','playerName','gender','race','class','style1','style2','gender','age','height'){
-    $NL{$_} = normalizeListText($pc{$_});
-  }
-  $NL{characterName} = truncateListText($NL{characterName}, 108);
-  $NL{playerName}    = truncateListText($NL{playerName}, 25);
-  $NL{race}   = truncateListText($NL{race}, 20);
-  $NL{class}  = truncateListText($NL{class}, 20);
-  $NL{style1} = truncateListText($NL{style1}, 20);
-  $NL{style2} = truncateListText($NL{style2}, 20);
-  $NL{gender} = truncateListText($NL{gender}, 20);
-  $NL{age}    = truncateListText($NL{age}, 20);
-  $NL{height} = truncateListText($NL{height}, 20);
+  $NL{characterName} = normalizeListText($pc{characterName}, 108);
+  $NL{playerName}    = normalizeListText($pc{playerName}, 25);
+  $NL{race}          = normalizeListText($pc{race}, 20);
+  $NL{class}         = normalizeListText($pc{class}, 20);
+  $NL{style1}        = normalizeListText($pc{style1}, 20);
+  $NL{style2}        = normalizeListText($pc{style2}, 20);
+  $NL{gender}        = normalizeListText($pc{gender}, 20);
+  $NL{age}           = normalizeListText($pc{age}, 20);
+  $NL{height}        = normalizeListText($pc{height}, 20);
 
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,

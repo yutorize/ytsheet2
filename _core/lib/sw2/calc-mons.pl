@@ -26,27 +26,22 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
-  $NL{name} = $pc{characterName} ? $pc{characterName} : $pc{monsterName};
-  $NL{name} = "【$NL{name}】" if $NL{name} eq $pc{monsterName} && $pc{mount};
-  $NL{taxa} = ($pc{mount} ? '騎獣／':'')
+  my $name = $pc{characterName} ? $pc{characterName} : $pc{monsterName};
+  $name = "【$name】" if $name eq $pc{monsterName} && $pc{mount};
+  my $taxa = ($pc{mount} ? '騎獣／':'')
            . (($pc{taxa} && !grep { @$_[0] eq $pc{taxa} } @data::taxa) ? 'その他:' : '')
            . $pc{taxa};
-  $NL{lv} = ($pc{mount} && $pc{lv} eq '') ? "$pc{lvMin}-$pc{lvMax}" : $pc{lv};
-  $NL{$_} = $pc{$_} foreach ('author','intellect','perception','weakness');
-  $NL{$_} = $pc{mount} ? '' : $pc{$_} foreach ('disposition','initiative','habitat');
-  $NL{price} = $pc{mount} ? "$pc{price}／$pc{priceRental}" : '';
-  foreach (keys %NL){
-    $NL{$_} = normalizeListText($NL{$_});
-  }
-  $NL{name}    = truncateListText($NL{name}, 108);
-  $NL{author}  = truncateListText($NL{author}, 25);
-  $NL{taxa}    = truncateListText($NL{taxa}, 20);
-  $NL{intellect}   = truncateListText($NL{intellect}, 15);
-  $NL{perception}  = truncateListText($NL{perception}, 15);
-  $NL{disposition} = truncateListText($NL{disposition}, 15);
-  $NL{initiative}  = truncateListText($NL{initiative}, 10);
-  $NL{weakness}    = truncateListText($NL{weakness}, 25);
-  $NL{habitat}     = truncateListText($NL{habitat}, 35);
+  $NL{name}        = normalizeListText($name, 108);
+  $NL{author}      = normalizeListText($pc{author}, 25);
+  $NL{taxa}        = normalizeListText($taxa, 20);
+  $NL{lv}          = normalizeListText(($pc{mount} && $pc{lv} eq '') ? "$pc{lvMin}-$pc{lvMax}" : $pc{lv});
+  $NL{intellect}   = normalizeListText($pc{intellect}, 15);
+  $NL{perception}  = normalizeListText($pc{perception}, 15);
+  $NL{disposition} = normalizeListText($pc{mount} ? '' : $pc{disposition}, 15);
+  $NL{initiative}  = normalizeListText($pc{mount} ? '' : $pc{initiative}, 10);
+  $NL{weakness}    = normalizeListText($pc{weakness}, 25);
+  $NL{habitat}     = normalizeListText($pc{mount} ? '' : $pc{habitat}, 35);
+  $NL{price}       = normalizeListText($pc{mount} ? "$pc{price}／$pc{priceRental}" : '');
   $pc{hide} = 'IN' if(!$pc{hide} && $pc{description} =~ /#login-only/i);
   $NL{hide} = $pc{hide} ? 1 : '';
   $NL{hide} = 'IN' if ($pc{hide} // '') eq 'IN';

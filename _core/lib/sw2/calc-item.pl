@@ -35,9 +35,10 @@ sub dataCalc {
   ### updatedLine --------------------------------------------------
   my %NL;
   $NL{type} = $pc{magic} ? '[ma]' : '';
-  foreach (qw/author price age summary/){
-    $NL{$_} = normalizeListText($pc{$_});
-  }
+  $NL{author}  = normalizeListText($pc{author}, 25);
+  $NL{summary} = normalizeListText($pc{summary}, 35);
+  $NL{price}   = normalizeListText($pc{price});
+  $NL{age}     = normalizeListText($pc{age});
   my @names;
   my @categories = map { normalizeListText($pc{"${_}category"}) } @prefixes;
   if($itemNum > 1){
@@ -58,8 +59,6 @@ sub dataCalc {
   }
   $NL{itemName} = joinRecordListNames(normalizeListText(itemSheetName(\%pc)), defined($records->sheetTitle(\%pc)), @names);
   $NL{category} = joinRecordListValues(@categories);
-  $NL{author}  = truncateListText($NL{author}, 25);
-  $NL{summary} = truncateListText($NL{summary}, 35);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{itemName}, $NL{author}, $NL{category}, $NL{price}, $NL{age}, $NL{summary}, $NL{type},

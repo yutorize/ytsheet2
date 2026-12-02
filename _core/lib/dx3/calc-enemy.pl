@@ -149,18 +149,14 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
-  $NL{name}  = ($pc{aka} ? "“$pc{aka}”" : "").$pc{enemyName};
-  $NL{$_} = $pc{$_} foreach (qw/author enemyType stage/);
-  foreach (keys %NL){
-    $NL{$_} = normalizeListText($NL{$_});
-  }
+  $NL{name} = normalizeListText(($pc{aka} ? "“$pc{aka}”" : '').$pc{enemyName});
   if(length($NL{name}) > 108){
     if($NL{name} =~ s/“.+”//r){ $NL{name} =~ s/“.+”// }
     $NL{name} = truncateListText($NL{name}, 108);
   }
-  $NL{author}    = truncateListText($NL{author}, 25);
-  $NL{enemyType} = truncateListText($NL{enemyType}, 25);
-  $NL{stage}     = truncateListText($NL{stage}, 25);
+  $NL{author}    = normalizeListText($pc{author}, 25);
+  $NL{enemyType} = normalizeListText($pc{enemyType}, 25);
+  $NL{stage}     = normalizeListText($pc{stage}, 25);
   foreach (@loises){
     $_ = normalizeListText($_, 30, sub {
       my ($name) = @_;
