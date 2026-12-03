@@ -13,8 +13,9 @@ sub dataCalc {
     #%pc = upgradeEnemyData(\%pc);
   }
 
-  ### レベルの範囲制限 --------------------------------------------------
-  $pc{level} = limitInteger($pc{level}, 0, 999);
+  ## 上限カット --------------------------------------------------
+  $pc{level} = 9999 if $pc{level} > 9999;
+  $pc{level} = 0 if $pc{level} < 0;
 
   ### 属性 --------------------------------------------------
   $pc{element} = join ',', deduplicate split(',', $pc{element});
@@ -47,12 +48,13 @@ sub dataCalc {
     ? (join(',', deduplicate split(//, $pc{element} =~ s/,//gr)) || '―')
     : '他';
   $NL{race}   = normalizeListText($pc{race}, 30);
+  $NL{level}  = limitInteger($pc{level}, 0, 999);
 
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{enemyName}, $NL{author}, formatListGroup($pc{group}, \@set::groups_enemy),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
-    $NL{taxon}.($NL{race}?"($NL{race})":''), $NL{element}, $pc{level}, ($pc{isMob}?1:''),
+    $NL{taxon}.($NL{race}?"($NL{race})":''), $NL{element}, $NL{level}, ($pc{isMob}?1:''),
   ).'<>';
   return %pc;
 }

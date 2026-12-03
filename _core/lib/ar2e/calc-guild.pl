@@ -20,7 +20,7 @@ sub dataCalc {
   $pc{expTotal} = 0;
   $pc{expTotal} += s_eval($pc{"history".$_."Exp"}) foreach (1 .. $pc{historyNum});
   $pc{historyExpTotal} = $pc{expTotal};
-  $pc{level} = max(1, min(999, ($pc{guildSupportNum} || 0) - 1));
+  $pc{level} = ($pc{guildSupportNum} || 0) - 1;
   $pc{expUsed} = ($pc{level} - $pc{makeLv}) * ($pc{makeLv} + $pc{level} - 1) / 2 * 10;
   $pc{expRest} = $pc{expTotal} - $pc{expUsed};
   
@@ -48,11 +48,13 @@ sub dataCalc {
   $NL{guildName}  = normalizeListName($pc{guildName}, undef, 108);
   $NL{playerName} = normalizeListText($pc{playerName}, 25);
   $NL{masterName} = normalizeListName($pc{masterName}, undef, 108);
+  # ギルドレベルはサポート行数から1を引いた値。
+  $NL{level}      = limitInteger($pc{guildSupportNum}, 2, 1000) - 1;
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{guildName}, $NL{playerName}, formatListGroup($pc{group}, \@set::groups_guild),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), getLastSession(\%pc),
-    $NL{masterName}, $pc{level},
+    $NL{masterName}, $NL{level},
   ).'<>';
 
   return %pc;

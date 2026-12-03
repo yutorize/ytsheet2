@@ -14,9 +14,8 @@ sub dataCalc {
     %pc = upgradeCharaData(\%pc);
   }
 
-  $pc{level} = limitInteger($pc{level}, 1, 999);
-
   ### 経験点／ゴールド計算 --------------------------------------------------
+  my $level = int($pc{level});
   ## 履歴から
   $pc{moneyTotal}   = 0;
   #$pc{depositTotal} = 0;
@@ -70,9 +69,7 @@ sub dataCalc {
   $pc{skillLvLimitAdd} = !$pc{skillLvLimitAdd} ? '' : $pc{skillLvLimitAdd} > 0 ? "+$pc{skillLvLimitAdd}" : $pc{skillLvLimitAdd};
   ## 成長点消費
   #レベル
-  foreach my $lv (2 .. $pc{level}){
-    $pc{expUsedLevel} += ($lv - 1) * 10;
-  }
+  $pc{expUsedLevel} += ($level - 1) * $level * 5 if $level >= 2;
   #一般スキル
   $pc{expUsedGeneralSkills} = ($pc{skillLvGeneral} - 2) * 5;
   $pc{skillLvGeneral} -= $skill{'レガシーサイン'};
@@ -95,10 +92,19 @@ sub dataCalc {
   $pc{classTitle} = '';
 
   ## レベルアップ
+  my @classChanges = sort { $a <=> $b }
+    map { /\AlvUp([1-9][0-9]*)Class\z/ && 2 <= $1 && $1 <= $level && $pc{$_} ? $1 : () } keys %pc;
   $pc{skillLvLimit} += 1+1+4; #種族1＋メイン1＋任意4
+  $pc{skillLvLimit} += max(0, $level - 1) * 3 - @classChanges;
   $pc{hpGrow} = 0;
   $pc{mpGrow} = 0;
-  foreach my $lv (2 .. $pc{level}){
+  # クラスの指定があるレベルで区切り、その間のHP／MP成長をまとめて加算する。
+  my $startLevel = 2;
+  foreach my $lv (@classChanges){
+    if($lv > $startLevel && (my $class = $data::class{$pc{classMain}})){
+      $pc{hpGrow} += $class->{stt}{HpGrow} * ($lv - $startLevel);
+      $pc{mpGrow} += $class->{stt}{MpGrow} * ($lv - $startLevel);
+    }
     my $name = $pc{"lvUp${lv}Class"};
     ## クラス
     if($data::class{$name}){
@@ -107,23 +113,24 @@ sub dataCalc {
     }
     elsif($name eq 'free' ){ $pc{classSupport} = $pc{"lvUp${lv}ClassFree"}; }
     elsif($name eq 'title'){ $pc{classTitle}   = $pc{"lvUp${lv}ClassFree"}; }
-    ## HP／MP成長
-    if($data::class{$pc{classMain}}){
-      $pc{hpGrow} += $data::class{$pc{classMain}}{stt}{HpGrow};
-      $pc{mpGrow} += $data::class{$pc{classMain}}{stt}{MpGrow};
-    }
     ## フェイト成長
-    if($pc{"lvUp${lv}Class"} eq 'fate'){ $pc{fateGrow} += int($lv / 10)+1; }
-    ## スキル習得可能数
-    $pc{skillLvLimit} += $name ? 2 : 3;
+    if($name eq 'fate'){ $pc{fateGrow} += int($lv / 10)+1; }
+    $startLevel = $lv;
+  }
+  if($level >= $startLevel && (my $class = $data::class{$pc{classMain}})){
+    $pc{hpGrow} += $class->{stt}{HpGrow} * ($level - $startLevel + 1);
+    $pc{mpGrow} += $class->{stt}{MpGrow} * ($level - $startLevel + 1);
   }
 
   ### 能力値 --------------------------------------------------
-  foreach my $s ('Str','Dex','Agi','Int','Sen','Mnd','Luk'){
-    $pc{"stt${s}Grow"} = 0;
-    foreach my $lv (2 .. $pc{level}){
-      if($pc{"lvUp${lv}Stt${s}"}){ $pc{"stt${s}Grow"}++; }
+  my %growth;
+  foreach my $key (keys %pc){
+    if($key =~ /\AlvUp([1-9][0-9]*)Stt(Str|Dex|Agi|Int|Sen|Mnd|Luk)\z/ && 2 <= $1 && $1 <= $level && $pc{$key}){
+      $growth{$2}++;
     }
+  }
+  foreach my $s ('Str','Dex','Agi','Int','Sen','Mnd','Luk'){
+    $pc{"stt${s}Grow"} = $growth{$s} // 0;
     $pc{"stt${s}Base"} = $pc{"stt${s}Race"} + $pc{"stt${s}Make"} + $pc{"stt${s}BaseAdd"} + $pc{"stt${s}Grow"};
     $pc{"stt${s}Bonus"} = int($pc{"stt${s}Base"} / 3);
     $pc{"stt${s}Total"} = $pc{"stt${s}Bonus"} + $pc{"stt${s}Main"} + $pc{"stt${s}Support"} + $pc{"stt${s}Add"};
@@ -285,11 +292,12 @@ sub dataCalc {
   $NL{classTitle}   = normalizeListText($pc{classTitle}, 20);
   $NL{homeArea}     = normalizeListText($pc{homeArea}, 30);
   $NL{guildName}    = normalizeListText($pc{guildName}, 108);
+  $NL{level}        = limitInteger($pc{level}, 1, 999);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{name}, $NL{playerName}, formatListGroup($pc{group}),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
-    $NL{race}, $NL{gender}, $NL{age}, $pc{expTotal}, $pc{level},
+    $NL{race}, $NL{gender}, $NL{age}, $pc{expTotal}, $NL{level},
     "$NL{classMain}/$NL{classSupport}/$NL{classTitle}",
     $NL{homeArea}, formatListTags($pc{areaTags}), $NL{guildName}, $pc{payment},
     getLastSession(\%pc),

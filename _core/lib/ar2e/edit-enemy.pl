@@ -113,7 +113,7 @@ print <<"HTML";
       <div id="base-data">
         <dl><dt>分類<dd>@{[ selectInput "taxon",'', qw/植物 動物 人間 妖精 妖魔 アンデッド 精霊 人造生物 機械 魔獣 霊獣 巨人 竜 魔族/ ]} (@{[ input "race",'','','placeholder="種族名"' ]})</dl>
         <dl><dt>属性<dd>@{[ checkboxes "element",'', qw/地 水 火 風 光 闇/ ]}</dl>
-        <dl><dt>レベル<dd>@{[ input "level",'number','','min="0" max="999"' ]} @{[ checkbox "isMob", "モブ", 'checkEnemyType' ]}</dl>
+        <dl><dt>レベル<dd>@{[ input "level",'number','','min="0" max="9999"' ]} @{[ checkbox "isMob", "モブ", 'checkEnemyType' ]}</dl>
         <dl><dt>識別値<dd>@{[ input "identifyTarget",'number' ]}</dl>
       </div>
       <div id="status-mob">
