@@ -322,7 +322,7 @@ sub magicDataViewRows {
   my $ids = $layout ? data::arts::preset($class,0) : data::arts::schema()->{default};
   my %allowed = map { data::arts::fieldDefinition($_)->{class} => 1 } @$ids;
   $allowed{element} = 1 if !$layout || $layout eq 'psychokinesis';
-  my $items = data::arts::rows(\%pc,$prefix,$classPrefix);
+  my $items = data::arts::rows(\%pc,$prefix);
   my $custom = $pc{"${classPrefix}DataCustom"};
   if($custom){
     my @group = qw/Target Range Duration Resist/;

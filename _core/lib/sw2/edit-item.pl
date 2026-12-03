@@ -15,7 +15,7 @@ my $LOGIN_ID = $::LOGIN_ID;
 ### データ読み込み ###################################################################################
 my $records = itemRecordList();
 my ($data, undef, $message, $latest) = loadSheetData(
-  $::mode eq 'edit' ? ($records->lastNumberKey(), $records->countKey()) : (),
+  $::mode eq 'edit' ? $records->lastNumberKey() : (),
 );
 our %pc = %{ $data };
 if(my $formError = $records->normalizeForm(\%pc)){ error($formError); }

@@ -21,7 +21,6 @@ sub new {
 sub key           { return $_[0]{key}; }
 sub label         { return $_[0]{label}; }
 sub nameField     { return $_[0]{nameField}; }
-sub countKey      { return $_[0]{countKey}; }
 sub formOrderKey  { return $_[0]{formOrderKey}; }
 sub lastNumberKey { return $_[0]{lastNumberKey}; }
 
@@ -109,9 +108,7 @@ sub prepareForm {
   my @order = $self->order($data);
   $latest //= {};
   $data->{$self->{formOrderKey}} = join ',', @order;
-  $data->{$self->{lastNumberKey}} = $self->_lastNumber(
-    $data, @order, $latest->{$self->{lastNumberKey}}, $latest->{$self->{countKey}},
-  );
+  $data->{$self->{lastNumberKey}} = $self->_lastNumber($data, @order, $latest->{$self->{lastNumberKey}});
   $self->_remapFields($data, { map { $_ => $order[$_ - 1] } 1 .. @order });
   return @order;
 }
