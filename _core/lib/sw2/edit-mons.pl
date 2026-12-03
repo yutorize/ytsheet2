@@ -121,11 +121,11 @@ print <<"HTML";
       </dl>
       <dl class="mount-only">
         <dt>適正レベル
-        <dd>@{[ input 'lvMin','number','checkMountLevel','min="0"' ]} ～ @{[ input 'lvMax','number','checkMountLevel','min="0"' ]}
+        <dd>@{[ input 'lvMin','number','checkMountLevel','min="0" max="999"' ]} ～ @{[ input 'lvMax','number','checkMountLevel','min="0" max="999"' ]}
       </dl>
       <dl>
         <dt><span class="mount-only">騎獣</span>レベル
-        <dd>@{[ input 'lv','number','checkLevel','min="0"' ]}
+        <dd>@{[ input 'lv','number','checkLevel','min="0" max="999"' ]}
         <dd class="mount-only small">※入力すると、閲覧画面では現在の騎獣レベルのステータスのみ表示されます
       </dl>
       <dl>

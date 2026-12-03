@@ -288,7 +288,7 @@ print <<"HTML";
                 @{[ renderMagicNameFields("schoolMagic$num") ]}
                 <dl class="class    " onchange="checkMagicClass(this.closest('.input-data'))"><dt>系統        <dd>@{[ renderMagicClassFields("schoolMagic$num") ]}</dl>
                 <dl class="a-cost   "><dt>必要名誉点  <dd>@{[ input "schoolMagic${num}AcquireCost" ]}</dl>
-                <dl class="level    "><dt>習得レベル  <dd>@{[ input "schoolMagic${num}Lv" ]}</dl>
+                <dl class="level    "><dt>習得レベル  <dd>@{[ input "schoolMagic${num}Lv",'','', 'maxlength="6"' ]}</dl>
                 @{[ renderMagicDataCustomCheckbox("schoolMagic$num", "checkMagicClass(this.closest('.input-data'))") ]}
                 @{[ renderMagicDataInputs("schoolMagic$num") ]}
                 <dl class="summary  "><dt>概要        <dd>@{[ input "schoolMagic${num}Summary" ]}</dl>
@@ -394,7 +394,7 @@ sub renderMagicFields ($recordPrefix) {
   my $prefix = $recordPrefix.'magic';
   return <<~"HTML";
     @{[ renderMagicNameFields($prefix, onNameInput => 'setName', actionSeparator => ' ') ]}
-    <dl class="level"><dt>習得レベル<dd>@{[ input "${prefix}Level" ]}</dl>
+    <dl class="level"><dt>習得レベル<dd>@{[ input "${prefix}Level",'','', 'maxlength="6"' ]}</dl>
     @{[ renderMagicDataInputs($prefix, 'magic') ]}
     <dl class="summary"><dt>概要<dd>@{[ input "${prefix}Summary" ]}</dl>
     <dl class="effect"><dt>効果<dd>@{[ textarea "${prefix}Effect" ]}</dl>
