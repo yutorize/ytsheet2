@@ -11,6 +11,10 @@ sub dataCalc {
   if($pc{ver}){
     %pc = upgradeArtsData(\%pc);
   }
+
+  #### カテゴリの全角半角変換 --------------------------------------------------
+  $pc{category} =~ tr/ａ-ｚＡ-Ｚ/a-zA-Z/;
+
   my $records = magicRecordList();
   if(my $formError = $records->normalizeForm(\%pc)){ error($formError); }
   my @magicPrefixes = $records->prefixes(\%pc);
@@ -47,9 +51,6 @@ sub dataCalc {
   }
   $pc{artsName} = $NL{aka} ? "“$NL{aka}”$NL{name}" : $NL{name};
 
-  #### カテゴリの全角半角変換 --------------------------------------------------
-  $pc{category} =~ tr/ａ-ｚＡ-Ｚ/a-zA-Z/;
-
   #### 改行を<br>に変換 --------------------------------------------------
   convertNewlinesToBrTag(\%pc,
     qw/magicDescription
@@ -73,8 +74,9 @@ sub dataCalc {
   $pc{tags} = normalizeHashtags($pc{tags});
 
   ### updatedLine --------------------------------------------------
-  $NL{author}  = normalizeListText($pc{author}, 25);
-  $NL{summary} = normalizeListText($NL{summary}, 35);
+  $NL{category} = $pc{category} =~ /\A(?:magic|god|school|skill)\z/ ? $pc{category} : '';
+  $NL{author}   = normalizeListText($pc{author}, 25);
+  $NL{summary}  = normalizeListText($NL{summary}, 35);
 
   if($pc{category} eq 'magic'){
     $NL{sub} = magicListSubcategory(\%pc);
@@ -91,7 +93,7 @@ sub dataCalc {
 
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
-    $NL{name}, $NL{author}, $pc{category}, $NL{sub}, $NL{summary},
+    $NL{name}, $NL{author}, $NL{category}, $NL{sub}, $NL{summary},
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
   ).'<>';
 
