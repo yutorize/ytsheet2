@@ -61,7 +61,7 @@ function calcCounts(){
     countsArtifact += Number(form['artifact'+i+'Cost'].value || 0) * Number(form['artifact'+i+'Quantity'].value || 0);
   }
   const countsUsed = countsAS + countsArtifact;
-  const level = Math.max(1, Math.min(999, Math.trunc(countsTotal / 1000)));
+  const level = Math.trunc(countsTotal / 1000);
   document.querySelector("#level dd").textContent = level;
   document.querySelector("#counts dd").textContent = commify(countsTotal - countsUsed);
   document.querySelector("#peerage dd").textContent = newPeerage;

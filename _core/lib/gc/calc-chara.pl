@@ -13,12 +13,12 @@ sub dataCalc {
     %pc = upgradeCharaData(\%pc);
   }
 
-  $pc{level} = limitInteger($pc{level}, 1, 999);
-
   ### 経験点 --------------------------------------------------
+  my $level = int($pc{level});
   foreach my $num (0 .. $pc{historyNum}){ $pc{expTotal} += s_eval($pc{"history${num}Exp"}); }
   $pc{historyExpTotal} = $pc{expTotal};
-  foreach my $level (2 .. $pc{level}){ $pc{expUsed} += $level * 10; }
+  # 2から現在レベルまで、各レベルの10倍を合計する。
+  $pc{expUsed} += ($level - 1) * ($level + 2) * 5 if $level >= 2;
   $pc{expRest} = $pc{expTotal} - $pc{expUsed};
 
   ### 装備 --------------------------------------------------
@@ -57,11 +57,16 @@ sub dataCalc {
   }
 
   ### 能力値 --------------------------------------------------
+  # レベル数にかかわらず、保存データにある成長欄だけを集計する。
+  my @growthKeys = sort { length($a) <=> length($b) || $a cmp $b }
+    grep { /\Astt(?:Str|Ref|Per|Int|Mnd|Emp)Grow([1-9][0-9]*)\z/ && $1 >= 2 && $1 <= $level } keys %pc;
+  foreach my $key (@growthKeys){
+    my $totalKey = $key =~ s/[0-9]+\z//r;
+    $pc{$totalKey} += $pc{$key};
+  }
   foreach my $stt ('Str','Ref','Per','Int','Mnd','Emp'){
     $pc{"stt${stt}Total"} = 0;
-    foreach my $i (2 .. $pc{level}){
-      $pc{"stt${stt}Grow"} += $pc{"stt${stt}Grow${i}"};
-    }
+    $pc{"stt${stt}Grow"} += 0 if $level >= 2;
     foreach my $type ('Works','Make','Grow','Mod'){
       $pc{"stt${stt}Total"} += $pc{"stt${stt}${type}"};
     }
@@ -131,12 +136,13 @@ sub dataCalc {
   $NL{age}           = normalizeListText($pc{age}, 20);
   $NL{height}        = normalizeListText($pc{height}, 20);
   $NL{weight}        = normalizeListText($pc{weight}, 20);
+  $NL{level}         = limitInteger($pc{level}, 1, 999);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     $NL{class}, $NL{style}, $NL{styleSub}, $NL{works},
-    $pc{level}, $pc{expTotal},
+    $NL{level}, $pc{expTotal},
     $NL{country}, $NL{gender}, $NL{age}, $NL{height}, $NL{weight},
     getLastSession(\%pc),
   ).'<>';
