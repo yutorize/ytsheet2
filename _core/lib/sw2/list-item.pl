@@ -69,7 +69,7 @@ sub matchItemListSearch {
     return 0 unless any { defined($_) && /$namePattern/ } splitRecordListNames($row->{name});
   }
   if($agePattern){
-    return 0 unless any { /$agePattern/ } splitItemListAges($row->{age});
+    return 0 unless any { /$agePattern/ } splitRecordListValues($row->{age});
   }
   return 1 unless @$categoryTerms;
 
@@ -116,12 +116,8 @@ foreach (@$pageLines) {
   #名称とカテゴリの表示
   my ($pageTitle, $firstName) = splitRecordListNames($pc{name});
   $pc{name} = $pageTitle // $firstName // '';
-  my ($displayCategory, @categories) = splitRecordListDisplayValues($pc{category});
-  $pc{category} = $displayCategory // $categories[0] // '';
-  if(!defined($displayCategory) && @categories > 1){
-    my @labelsByItem = splitItemListCategoryLabels(@categories);
-    $pc{category} = itemListDisplayCategory(commonItemListCategoryLabels(@labelsByItem), @labelsByItem);
-  }
+  my ($displayCategory, $firstCategory) = splitRecordListDisplayValues($pc{category});
+  $pc{category} = $displayCategory // $firstCategory // '';
   $pc{category} =~ s/[ 　]/<br>/g;
 
   #価格
@@ -136,7 +132,7 @@ foreach (@$pageLines) {
     AUTHOR   => $pc{author},
     CATEGORY => $pc{category},
     PRICE    => $pc{price},
-    AGE      => join('／', splitItemListAges($pc{age})),
+    AGE      => join('／', splitRecordListValues($pc{age})),
     SUMMARY  => $pc{summary},
     MAGIC    => ($pc{type} =~ /\[ma\]/ ? "<img class=\"${set::icon_dir}item_magic.png\">" : ''),
     TAGS     => renderTagLinks($pc{tags}),

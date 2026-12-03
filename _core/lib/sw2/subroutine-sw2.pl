@@ -881,18 +881,6 @@ sub limitRecordListCount {
   splice @_, 100 if @_ > 100;
   return @_;
 }
-sub limitRecordListValues {
-  my ($remaining, @values) = @_;
-  my @kept;
-  foreach my $value (@values){
-    # 一覧に保存されるエスケープ後の長さと区切り文字を数える。
-    my $length = length(joinRecordListValues($value)) + (@kept ? length($recordListSeparator) : 0);
-    last if $length > $remaining;
-    push @kept, $value;
-    $remaining -= $length;
-  }
-  return @kept;
-}
 sub splitRecordListValues {
   my $field = shift // '';
   my @values = split /\Q$recordListSeparator\E/, $field, -1;
@@ -971,23 +959,12 @@ sub formatItemListCategories {
   my ($display, @categories) = @_;
   $display = truncateListText($display, 50);
   @categories = limitRecordListCount(deduplicate(grep { length } map { truncateListText($_, 50) } @categories));
-  my $values = joinRecordListValues(@categories);
-  # 表示と検索で同じ値だけを使う場合は、従来の形式で格納する。
-  return $values if @categories <= 1 && $display eq ($categories[0] // '');
-  return joinRecordListValues($display).'>'.$values;
+  return joinRecordListValues($display).'>'.joinRecordListValues(@categories);
 }
 
-my $itemListAgesPrefix = 'v1>';
 sub formatItemListAges {
   my @ages = limitRecordListCount(deduplicate(grep { length } map { normalizeListText($_, 25) } @_));
-  return @ages ? $itemListAgesPrefix.joinRecordListValues(@ages) : '';
-}
-
-sub splitItemListAges {
-  my $field = shift // '';
-  # 旧形式は先頭アイテムの製作時期がそのまま入る。
-  return splitRecordListValues($1) if $field =~ /\A\Q$itemListAgesPrefix\E(.*)\z/;
-  return $field;
+  return joinRecordListValues(@ages);
 }
 
 sub upgradeItemData {
@@ -1055,30 +1032,30 @@ sub selectMagicData {
   return ($magic, $message);
 }
 
-my $magicListSubcategoryPrefix = 'v1>';
 sub magicListSubcategory {
   my ($data) = @_;
   my $class = normalizeListText($data->{magicClass}, 26);
-  my $minor = $data->{magicMinor} ? 1 : 0;
   my @levels = map {
     normalizeListText($data->{"${_}magicLevel"})
   } $magicRecords->prefixes($data);
   @levels = aggregateMagicListLevels($data->{forbidden} // '', @levels) if @levels > 1;
-  @levels = deduplicate(map {
+  @levels = map {
     my ($number) = parseMagicListLevel($_);
     defined($number) ? $_ : truncateListText($_, 6);
-  } @levels);
+  } @levels;
+  # 入力された全角スラッシュを、小分類内の区切りと区別する。
+  ($class, @levels) = map { escapeThanSign($_) =~ s/／/&#65295;/gr } $class, @levels;
 
-  return $magicListSubcategoryPrefix.joinRecordListValues($class, $minor, limitRecordListValues(512, @levels));
-}
-
-sub splitMagicListSubcategory {
-  my ($sub) = @_;
-  # 旧形式の小分類にはエスケープされていない「>」がない。
-  return unless $sub =~ /\A\Q$magicListSubcategoryPrefix\E([^<>]*)\z/;
-  my ($class, $minor, @levels) = splitRecordListValues($1);
-  return unless defined($minor) && $minor =~ /\A[01]\z/;
-  return ($class, $minor, @levels);
+  my $remaining = 512;
+  my @kept;
+  foreach my $level (deduplicate(@levels)){
+    my $length = length($level) + (@kept ? 1 : 0); # レベル間の区切りを含める。
+    last if $length > $remaining;
+    push @kept, $level;
+    $remaining -= $length;
+  }
+  push @kept, '小魔法' if $data->{magicMinor};
+  return join '／', $class, @kept;
 }
 
 sub parseMagicListLevel {
