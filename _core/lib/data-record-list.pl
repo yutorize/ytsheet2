@@ -57,10 +57,14 @@ sub prefixes {
   return map { $self->prefix($_) } 1 .. $self->count($data);
 }
 
-sub _isNumber {
+sub _isPositiveDecimal {
+  return defined($_[0]) && $_[0] =~ /\A[1-9][0-9]*\z/;
+}
+
+sub _isFormNumber {
   my ($number) = @_;
-  # 編集画面でも正確に採番できる整数の範囲を使う。
-  return defined($number) && $number =~ /\A[1-9][0-9]*\z/ && $number <= 9_007_199_254_740_991;
+  # フォームの欄番号は JavaScript の Number で管理する。
+  return _isPositiveDecimal($number) && $number <= 9_007_199_254_740_991;
 }
 
 sub _isLinkId {
@@ -89,9 +93,11 @@ sub orderError { return "409:$_[0]{label}のリンクID情報が欠落または�
 
 sub _lastNumber {
   my ($self, $data, @numbers) = @_;
-  my $last = 1;
+  my $last = '1';
+  # 先頭にゼロのない正の整数は、桁数と文字列の順で比較できる。
   foreach my $number ($data->{$self->{lastNumberKey}}, @numbers){
-    $last = $number if _isNumber($number) && $number > $last;
+    next unless _isPositiveDecimal($number);
+    $last = $number if (length($number) <=> length($last) || $number cmp $last) > 0;
   }
   return $last;
 }
@@ -144,7 +150,7 @@ sub normalizeForm {
   my @order = split /,/, ($data->{$formOrderKey} // ''), -1;
   return "400:$self->{label}の並び順が不正です。"
     if !_validLinkIds(\@order)
-    || grep { !_isNumber($_) || !exists $data->{$self->prefix($_).$self->{nameField}} } @order;
+    || grep { !_isFormNumber($_) || !exists $data->{$self->prefix($_).$self->{nameField}} } @order;
 
   my @ids = map { $data->{$self->linkIdField($_)} } @order;
   my $validIds = _validLinkIds(\@ids);
