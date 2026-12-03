@@ -10,6 +10,7 @@ use File::Basename qw/dirname/;
 use Encode qw/encode decode/;
 use IO::Compress::Zip;
 use IO::Uncompress::Unzip;
+use Time::Local qw/timelocal/;
 
 ### サブルーチン #####################################################################################
 our %statusCode = (
@@ -529,6 +530,11 @@ sub resolveSheetBirthTime {
   return undef;
 }
 
+sub hasBirthTimeFallbackMetadata {
+  my ($pc) = @_;
+  return ($pc->{ver} // '') =~ /\S/ && defined(parseSheetUpdateTime($pc->{updateTime}));
+}
+
 ### 暗号化 --------------------------------------------------
 my $USE_ARGON2 = eval {
   require Crypt::Argon2;
@@ -889,6 +895,12 @@ sub epocToDate {
 sub epocToDateQuery {
   my ($sec, $min, $hour, $day, $mon, $year) = (localtime(shift))[0..5];
   return sprintf("%04d-%02d-%02d-%02d-%02d-%02d",$year+1900,$mon+1,$day,$hour,$min, $sec);
+}
+
+sub parseSheetUpdateTime {
+  my ($date) = @_;
+  return undef unless defined($date) && $date =~ /\A([0-9]{4})-([0-9]{2})-([0-9]{2}) ([0-9]{2}):([0-9]{2})(?::([0-9]{2}))?\z/;
+  return scalar eval { timelocal($6 // 0, $5, $4, $3, $2 - 1, $1) };
 }
 
 ### 数式を安全にevalする --------------------------------------------------

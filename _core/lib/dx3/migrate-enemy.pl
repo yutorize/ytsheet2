@@ -46,6 +46,8 @@ sub dx3MigrationParseRecord {
     $pc{$key} = CGI::unescapeHTML($value);
   }
   error('409:保存済みデータとIDが一致しません。') unless ($pc{id} // '') eq $id;
+  error('400:保存済みデータのバージョンまたは更新時刻を確認できないため、作成時刻を補完できません。')
+    unless isSheetBirthTime($pc{birthTime}) || hasBirthTimeFallbackMetadata(\%pc);
   $pc{birthTime} = resolveSheetBirthTime($pc{birthTime}, $file);
   error('400:作成日時が不正です。') unless defined $pc{birthTime};
   return \%pc;

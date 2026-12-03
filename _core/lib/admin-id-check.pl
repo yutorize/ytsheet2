@@ -11,7 +11,6 @@ use Fcntl qw(:DEFAULT :flock);
 use File::Spec;
 use File::Basename qw(dirname basename);
 use File::Temp qw(tempfile);
-use Time::Local qw(timelocal);
 use HTML::Template;
 
 my $admin_id_check_windows_api;
@@ -891,6 +890,8 @@ sub adminIdCheckReadRecord {
     $pc{$key} = CGI::unescapeHTML($value);
   }
   die "保存済みシートのIDが認証台帳と一致しません。\n" unless defined($pc{id}) && $pc{id} eq $id;
+  die "保存済みシートのバージョンまたは更新時刻を確認できないため、作成時刻を補完できません。\n"
+    unless isSheetBirthTime($pc{birthTime}) || hasBirthTimeFallbackMetadata(\%pc);
   $pc{birthTime} = resolveSheetBirthTime($pc{birthTime}, $file);
   die "保存済みシートの作成時刻が欠落しているか不正です。\n"
     unless defined $pc{birthTime};
@@ -905,11 +906,7 @@ sub adminIdCheckRestoreLine {
   if (($set::game // '') eq 'gc' && $record->{type} eq 'chara') {
     delete @pc{qw(expTotal expUsed)};
   }
-  my $now = $mtime;
-  if (($pc{updateTime} // '') =~ /\A(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})(?::(\d{2}))?\z/) {
-    my $epoch = eval { timelocal($6 // 0, $5, $4, $3, $2 - 1, $1) };
-    $now = $epoch if defined($epoch) && !$@;
-  }
+  my $now = parseSheetUpdateTime($pc{updateTime}) // $mtime;
   local $::mode_save = 1;
   local $::file = $file;
   local $::now = $now;
