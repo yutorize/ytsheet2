@@ -135,7 +135,7 @@ print <<"HTML";
         </dl>
         <dl class="box">
           <dt class="in-toc">レベル
-          <dd>@{[ input 'level', 'number', 'calcBattle', 'min="0" max="999"' ]}
+          <dd>@{[ input 'level', 'number', 'calcBattle' ]}
         </dl>
       </div>
 

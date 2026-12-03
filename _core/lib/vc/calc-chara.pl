@@ -14,8 +14,6 @@ sub dataCalc {
     %pc = upgradeCharaData(\%pc);
   }
 
-  $pc{level} = limitInteger($pc{level}, 0, 999);
-
   ### 戦果点 --------------------------------------------------
   foreach my $num (0 .. $pc{historyNum}){ $pc{resultPoint} += s_eval($pc{"history${num}Result"}); }
   $pc{historyResultTotal} = $pc{resultPoint};
@@ -66,6 +64,7 @@ sub dataCalc {
   $NL{gender}        = normalizeListText($pc{gender}, 20);
   $NL{age}           = normalizeListText($pc{age}, 20);
   $NL{height}        = normalizeListText($pc{height}, 20);
+  $NL{level}         = limitInteger($pc{level}, 0, 999);
   $NL{resultPointsTotal} = limitInteger($pc{resultPointsTotal}, 0, 999_999_999);
 
   $::updatedLine = join('<>',
@@ -73,7 +72,7 @@ sub dataCalc {
     $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     $NL{race}, $NL{class}, "$NL{style1}／$NL{style2}",
-    $pc{level}, $NL{resultPointsTotal}, $NL{gender}, $NL{age}, $NL{height}, getLastSession(\%pc),
+    $NL{level}, $NL{resultPointsTotal}, $NL{gender}, $NL{age}, $NL{height}, getLastSession(\%pc),
   ).'<>';
 
   return %pc;
