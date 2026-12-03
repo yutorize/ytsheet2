@@ -72,17 +72,21 @@ sub maskPcData {
 my @linkIds = $records->order(\%pc);
 my $itemCount = $records->count(\%pc);
 my $multipleItems = $itemCount > 1;
-my $sheetURL = !$pc{modeDownload} && !defined($itemLinkId) ? recordSheetURL() : undef;
+my $sheetURL = recordSheetURL();
+my $showSingleViewLinks = !$pc{modeDownload} && !defined($itemLinkId);
 
 if($multipleItems){
   $SHEET->param(multipleItems => 1);
   $SHEET->param(itemPageTitle => renderCharacterName(itemSheetName(\%pc)));
 }
+else {
+  $SHEET->param(itemSheetURL => $sheetURL);
+}
 my @items = map {
   my $position = $_ + 1;
   my $linkId = $linkIds[$_];
   my $anchor = $multipleItems ? ($linkId // "row-$position") : '';
-  my $singleViewURL = defined($sheetURL) && defined($linkId) ? "$sheetURL&item=$linkId" : undef;
+  my $singleViewURL = $showSingleViewLinks && defined($linkId) ? "$sheetURL&item=$linkId" : undef;
   renderItemData($records->prefix($position), $anchor, $singleViewURL);
 } 0 .. $itemCount - 1;
 $SHEET->param(Items => \@items);

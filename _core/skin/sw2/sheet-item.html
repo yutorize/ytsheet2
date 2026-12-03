@@ -92,7 +92,7 @@
       </ul></TMPL_IF>
       
       <TMPL_UNLESS multipleItems>
-        <p class="small"><a href="?id=<TMPL_VAR id>">シート全体を表示</a></p>
+        <p class="small"><a href="<TMPL_VAR itemSheetURL ESCAPE=HTML>">シート全体を表示</a></p>
       </TMPL_UNLESS>
 
       <TMPL_LOOP Items>
