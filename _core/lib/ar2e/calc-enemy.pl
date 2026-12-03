@@ -41,9 +41,11 @@ sub dataCalc {
   my %NL;
   $NL{enemyName} = normalizeListName($pc{enemyName}, undef, 108);
   $NL{author}    = normalizeListText($pc{author}, 25);
-  $NL{$_} = $pc{$_} foreach qw/taxon element/;
+  $NL{taxon} = $pc{taxon};
   $NL{taxon}   = 'その他' unless (grep  { $_ eq $NL{taxon} } @set::enemyTaxa);
-  $NL{element} = '他' unless ($NL{element} =~ /\A[―地水火風光闇,]+\z/);
+  $NL{element} = $pc{element} =~ /\A[―地水火風光闇,]+\z/
+    ? (join(',', deduplicate split(//, $pc{element} =~ s/,//gr)) || '―')
+    : '他';
   $NL{race}   = normalizeListText($pc{race}, 30);
 
   $::updatedLine = join('<>',
