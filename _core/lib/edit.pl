@@ -250,7 +250,7 @@ sub loadSheetData {
   my $dir =  $set::char_dir;
   # フォームに引き継ぐ項目と、呼び出し元が指定した項目をまとめて読む。
   if($::in{log} || $::in{overwrite}){
-    my @formKeys = (qw/protect forbidden birthTime mainImage/,
+    my @formKeys = (qw/protect forbidden mainImage/,
       map {
         my $s = imageSuffix($_);
         "image$s","imageUpdate$s","imageFit$s","imagePercent$s","imagePositionX$s","imagePositionY$s","imageCopyright$s","imageCopyrightURL$s","imageSpoiler$s",
@@ -476,7 +476,6 @@ sub renderEditPageEnd {
   my $afterSheetHtml = $opt{afterSheetHtml} // '';
   return <<~"HTML";
           @{[ renderDecorationForm() ]}
-          @{[ input 'birthTime','hidden' ]}
           <input type="hidden" name="id" value="$::in{id}">
         </form>
         $afterSheetHtml

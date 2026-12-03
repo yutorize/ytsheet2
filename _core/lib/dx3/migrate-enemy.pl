@@ -36,7 +36,7 @@ sub dx3MigrationCalculators {
 }
 
 sub dx3MigrationParseRecord {
-  my ($text, $id) = @_;
+  my ($text, $id, $file) = @_;
   my %pc;
   foreach my $line (split /\n/, $text) {
     $line =~ s/\r\z//;
@@ -46,13 +46,14 @@ sub dx3MigrationParseRecord {
     $pc{$key} = CGI::unescapeHTML($value);
   }
   error('409:保存済みデータとIDが一致しません。') unless ($pc{id} // '') eq $id;
-  error('400:作成日時が不正です。') unless ($pc{birthTime} // '') =~ /\A[0-9]+\z/;
+  $pc{birthTime} = resolveSheetBirthTime($pc{birthTime}, $file);
+  error('400:作成日時が不正です。') unless defined $pc{birthTime};
   return \%pc;
 }
 
 sub dx3MigrationConvertRecord {
   my ($text, $id, $file, $now, $latest) = @_;
-  my $pc = dx3MigrationParseRecord($text, $id);
+  my $pc = dx3MigrationParseRecord($text, $id, $file);
   dx3MigrationCalculators();
   local $::mode_save = 0;
   # 旧形式のコンボ値はアップグレードの入力なので、変換後まで削除しない。

@@ -96,12 +96,24 @@ if($mode eq 'make'){
   $pc{birthTime} = $file = $now;
 }
 elsif($mode eq 'save'){
-  my $storedType;
-  ($file, $storedType) = authSheet($pc{id},$pc{pass},$LOGIN_ID);
+  my ($storedType, $owner);
+  ($file, $storedType, $owner) = authSheet($pc{id},$pc{pass},$LOGIN_ID);
   if(!$file){ error('404:シートが存在しないか、編集権限がありません。'); }
   if(($storedType // '') ne ($pc{type} // '')){
     error('409:シートの種別が変更されています。編集画面を開き直してください。');
   }
+
+  my $dir = $set::char_dir;
+  my $storedFile = ($owner ? "_$owner/" : 'anonymous/') . $file;
+  # dataSaveが移行する旧形式では、所有者ディレクトリの外にデータがある。
+  if(!-f sheetZipPath($dir, $storedFile) && !-d sheetLegacyDirPath($dir, $storedFile)
+    && -d sheetLegacyDirPath($dir, $file)){
+    $storedFile = $file;
+  }
+  my %latest = getLatestData($dir, $storedFile, qw/id birthTime/);
+  error('409:保存済みシートのIDが認証台帳と一致しません。') unless ($latest{id} // '') eq $pc{id};
+  $pc{birthTime} = resolveSheetBirthTime($latest{birthTime}, $file);
+  error('409:保存済みシートの作成時刻を確認できません。') unless defined $pc{birthTime};
 }
 
 ## 最終更新（認証後の時刻を使う）

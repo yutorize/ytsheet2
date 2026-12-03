@@ -501,6 +501,7 @@ sub getLatestData {
   my %pc;
   foreach my $line (readSheetRecordLines($dir, $file, 'data')){
     chomp $line;
+    $line =~ s/\r\z//;
     my ($key, $value) = split(/<>/, $line, 2);
     $pc{$key} = $value;
   }
@@ -510,6 +511,22 @@ sub getLatestData {
   }
 
   return %output;
+}
+
+### 作成時刻の取得 --------------------------------------------------
+sub isSheetBirthTime {
+  my ($value) = @_;
+  my $now = time;
+  return defined($value) && length($value) <= length($now)
+    && $value =~ /\A[0-9]+\z/ && $value > 0 && $value <= $now;
+}
+
+sub resolveSheetBirthTime {
+  my ($stored, $file) = @_;
+  return $stored if isSheetBirthTime($stored);
+  # 新規保存時のファイル名は、先頭に0を付けない作成時のUnix秒。
+  return $file if isSheetBirthTime($file) && $file =~ /\A[1-9][0-9]{9,}\z/;
+  return undef;
 }
 
 ### 暗号化 --------------------------------------------------
