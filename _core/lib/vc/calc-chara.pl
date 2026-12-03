@@ -66,13 +66,14 @@ sub dataCalc {
   $NL{gender}        = normalizeListText($pc{gender}, 20);
   $NL{age}           = normalizeListText($pc{age}, 20);
   $NL{height}        = normalizeListText($pc{height}, 20);
+  $NL{resultPointsTotal} = limitInteger($pc{resultPointsTotal}, 0, 999_999_999);
 
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{characterName}, $NL{playerName}, $pc{group},
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     $NL{race}, $NL{class}, "$NL{style1}／$NL{style2}",
-    $pc{level}, $pc{resultPointsTotal}, $NL{gender}, $NL{age}, $NL{height}, getLastSession(\%pc),
+    $pc{level}, $NL{resultPointsTotal}, $NL{gender}, $NL{age}, $NL{height}, getLastSession(\%pc),
   ).'<>';
 
   return %pc;
