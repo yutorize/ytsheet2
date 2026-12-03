@@ -24,7 +24,6 @@ setFields({
   element => 11,
   lv      => 12,
   mob     => 13,
-  lvOverflow => 14,
 });
 
 ### テンプレート読み込み #############################################################################
@@ -61,7 +60,7 @@ if($::in{element}){
 @lines = filterRange(
   lines => \@lines,
   key => 'lv',
-  overflowKey => 'lvOverflow',
+  overflowValue => listIntegerOverflow(),
 ) if hasInteger($::in{'lv-min'}, $::in{'lv-max'});
 
 ### ソート ###########################################################################################

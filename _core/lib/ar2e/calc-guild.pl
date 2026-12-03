@@ -50,12 +50,11 @@ sub dataCalc {
   $NL{masterName} = normalizeListName($pc{masterName}, undef, 108);
   # ギルドレベルはサポート行数から1を引いた値。
   $NL{level}      = limitInteger($pc{guildSupportNum}, 2, listIntegerOverflow() + 1) - 1;
-  $NL{levelOverflow} = $NL{level} == listIntegerOverflow() ? 1 : '';
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{guildName}, $NL{playerName}, formatListGroup($pc{group}, \@set::groups_guild),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), getLastSession(\%pc),
-    $NL{masterName}, $NL{level}, $NL{levelOverflow},
+    $NL{masterName}, $NL{level},
   ).'<>';
 
   return %pc;

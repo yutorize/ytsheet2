@@ -23,7 +23,6 @@ setFields({
   session => 10,
   master  => 11,
   lv      => 12,
-  lvOverflow => 13,
 });
 
 ### テンプレート読み込み #############################################################################
@@ -51,7 +50,7 @@ my @lines = loadLines();
 @lines = filterRange(
   lines => \@lines,
   key => 'lv',
-  overflowKey => 'lvOverflow',
+  overflowValue => listIntegerOverflow(),
 ) if hasInteger($::in{'lv-min'}, $::in{'lv-max'});
 
 ### ソート ###########################################################################################

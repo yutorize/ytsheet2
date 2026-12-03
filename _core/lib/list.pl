@@ -436,6 +436,7 @@ sub filterRange {
   my $maxKey = $args{maxKey} || "${key}-max";
   my $minValueOf = $args{minValueOf};
   my $maxValueOf = $args{maxValueOf};
+  my $overflowValue = $args{overflowValue};
 
   if   ($::in{$minKey} eq $::in{$maxKey}){ $::in{$key} = $::in{$minKey}; }
   elsif($::in{$minKey} || $::in{$maxKey}){ $::in{$key} = $::in{$minKey}.'～'.$::in{$maxKey}; }
@@ -450,12 +451,10 @@ sub filterRange {
     } @lines;
   }
   if($::in{$maxKey} ne '') {
-    my $overflowIndex = $fields{$args{overflowKey} // ''};
-    my $overflowRegex = defined($overflowIndex) ? qr/^(?:[^<]*<>){$overflowIndex}1<>/ : undef;
     @lines = grep {
       my $value = $maxValueOf ? $maxValueOf->(($_ =~ $regex)[0]) : ($_ =~ $regex)[0];
-      # 超過フラグがある行は、検索の上限以下と確認できない。
-      $value <= $::in{$maxKey} && (!defined($overflowRegex) || $_ !~ $overflowRegex)
+      # 格納上限を超えた値は、検索の上限以下と確認できない。
+      (!defined($overflowValue) || $value != $overflowValue) && $value <= $::in{$maxKey}
     } @lines;
   }
   return @lines;
