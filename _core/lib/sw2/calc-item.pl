@@ -44,6 +44,7 @@ sub dataCalc {
   $NL{age} = formatItemListAges(map { $pc{"${_}age"} } @agePrefixes);
   my @names;
   my @categories = map { normalizeListText($pc{"${_}category"}) } @prefixes;
+  my $displayCategory = $categories[0] // '';
   if($itemNum > 1){
     my @labelsByItem = splitItemListCategoryLabels(@categories);
     my $commonLabels = commonItemListCategoryLabels(@labelsByItem);
@@ -57,11 +58,11 @@ sub dataCalc {
     if($forbidden eq '' || $forbidden eq 'battle'){
       @names = map { $pc{"${_}itemName"} } @prefixes;
     }
-    @categories = (itemListDisplayCategory($commonLabels, @labelsByItem)) if $forbidden ne '';
+    $displayCategory = itemListDisplayCategory($commonLabels, @labelsByItem);
+    @categories = ($displayCategory) if $forbidden ne '';
   }
   $NL{itemName} = formatRecordListNames(itemSheetName(\%pc), defined($records->sheetTitle(\%pc)), @names);
-  # カテゴリの一致判定と集約を終えてから、一覧に格納する値を切り詰める。
-  $NL{category} = joinRecordListValues(map { truncateListText($_, 50) } limitRecordListCount(@categories));
+  $NL{category} = formatItemListCategories($displayCategory, @categories);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{itemName}, $NL{author}, $NL{category}, $NL{price}, $NL{age}, $NL{summary}, $NL{type},

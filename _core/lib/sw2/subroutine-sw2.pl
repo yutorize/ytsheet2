@@ -917,11 +917,14 @@ sub formatRecordListNames {
 }
 
 sub splitRecordListNames {
+  return splitRecordListDisplayValues(@_);
+}
+sub splitRecordListDisplayValues {
   my ($field) = @_;
-  my ($first, $names) = split />/, ($field // ''), 2;
-  if(defined $names){
-    my ($pageTitle) = splitRecordListValues($first);
-    return ($pageTitle // '', splitRecordListValues($names));
+  my ($first, $values) = split />/, ($field // ''), 2;
+  if(defined $values){
+    my ($display) = splitRecordListValues($first);
+    return ($display // '', splitRecordListValues($values));
   }
   return (undef, splitRecordListValues($first));
 }
@@ -962,6 +965,16 @@ sub itemListDisplayCategory {
     push @display, defined($labels) ? @$labels : $base;
   }
   return join ' ', @display;
+}
+
+sub formatItemListCategories {
+  my ($display, @categories) = @_;
+  $display = truncateListText($display, 50);
+  @categories = limitRecordListCount(deduplicate(grep { length } map { truncateListText($_, 50) } @categories));
+  my $values = joinRecordListValues(@categories);
+  # 表示と検索で同じ値だけを使う場合は、従来の形式で格納する。
+  return $values if @categories <= 1 && $display eq ($categories[0] // '');
+  return joinRecordListValues($display).'>'.$values;
 }
 
 my $itemListAgesPrefix = 'v1>';

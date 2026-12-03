@@ -73,7 +73,7 @@ sub matchItemListSearch {
   }
   return 1 unless @$categoryTerms;
 
-  my @categories = splitRecordListValues($row->{category});
+  my (undef, @categories) = splitRecordListDisplayValues($row->{category});
   @categories = ('') unless @categories;
   foreach my $term (@$categoryTerms){
     my ($exclude, $pattern) = @$term;
@@ -116,9 +116,9 @@ foreach (@$pageLines) {
   #名称とカテゴリの表示
   my ($pageTitle, $firstName) = splitRecordListNames($pc{name});
   $pc{name} = $pageTitle // $firstName // '';
-  my @categories = splitRecordListValues($pc{category});
-  $pc{category} = $categories[0] // '';
-  if(@categories > 1){
+  my ($displayCategory, @categories) = splitRecordListDisplayValues($pc{category});
+  $pc{category} = $displayCategory // $categories[0] // '';
+  if(!defined($displayCategory) && @categories > 1){
     my @labelsByItem = splitItemListCategoryLabels(@categories);
     $pc{category} = itemListDisplayCategory(commonItemListCategoryLabels(@labelsByItem), @labelsByItem);
   }
