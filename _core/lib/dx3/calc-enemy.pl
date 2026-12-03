@@ -130,8 +130,13 @@ sub dataCalc {
   #### 保存処理でなければここまで --------------------------------------------------
   if(!$::mode_save){ return %pc; }
 
-  ### 一覧用の副能力値 --------------------------------------------------
+  #### エスケープ --------------------------------------------------
+  $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
+  $pc{tags} = normalizeHashtags($pc{tags});
+
+  ### updatedLine --------------------------------------------------
   my %NL;
+  #### 一覧用の副能力値 --------------------------------------------------
   my $maxValue = 999_999_999;
   $NL{maxHpTotal} = $pc{maxHp} eq ''
     ? max(0, min($maxValue, $pc{maxHpTotal}))
@@ -141,11 +146,6 @@ sub dataCalc {
     : limitInteger($pc{initiativeTotal}, 0, $maxValue);
   $NL{$_} = limitInteger($pc{$_}, 0, $maxValue) foreach qw/armorTotal encroachTotal/;
 
-  #### エスケープ --------------------------------------------------
-  $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
-  $pc{tags} = normalizeHashtags($pc{tags});
-
-  ### updatedLine --------------------------------------------------
   $NL{name}      = normalizeListName($pc{enemyName}, $pc{aka}, 108);
   $NL{author}    = normalizeListText($pc{author}, 25);
   $NL{enemyType} = normalizeListText($pc{enemyType}, 25);
