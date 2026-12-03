@@ -857,6 +857,13 @@ sub hasInteger {
   return 0;
 }
 
+### 整数の範囲制限 --------------------------------------------------
+sub limitInteger {
+  my ($value, $min, $max) = @_;
+  return '' unless defined($value) && $value =~ /\A[+-]?[0-9]+\z/;
+  return max($min, min($max, 0 + $value));
+}
+
 ### エポック秒 => 年-月-日 時:分 --------------------------------------------------
 sub epocToDate {
   my ($min, $hour, $day, $mon, $year) = (localtime(shift))[1..5];

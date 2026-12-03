@@ -10,12 +10,25 @@ require $set::data_items;
 sub dataCalc {
   my %pc = %{$_[0]};
   my %st;
+
+  ### 技能レベルの範囲制限 --------------------------------------------------
+  foreach my $key (
+    (map { 'lv'.$data::class{$_}{id} } @data::class_names),
+    'lvSeeker',
+    (grep { /\A(?:freeClass[0-9]+Lv|lvCommon[0-9]+)\z/ } keys %pc),
+  ){
+    $pc{$key} = limitInteger($pc{$key}, 0, 99) if exists $pc{$key};
+  }
+
   ### アップデート --------------------------------------------------
   if($pc{ver}){
     %pc = upgradeCharaData(\%pc);
   }
 
   ### 技能 --------------------------------------------------
+  # 保存済みの計算値を、正規化後の技能レベルから作り直す。
+  delete @pc{qw/level lvCaster lvWiz lvMonster/};
+  delete @pc{grep { /\AlvFC[0-9]+\z/ } keys %pc};
   my %classData; my @classNames; my @classCasterNames;
   addFreeClassData(\%pc, \%classData, \@classNames, \@classCasterNames);
 
@@ -883,9 +896,6 @@ sub dataCalc {
   ){
     delete $pc{$_} if !$pc{$_};
   }
-  foreach my $data (values %data::class){
-    delete $pc{'lv'.$data->{id}} if !$pc{'lv'.$data->{id}};
-  }
 
   #### 改行を<br>に変換 --------------------------------------------------
   convertNewlinesToBrTag(\%pc,
@@ -917,7 +927,8 @@ sub dataCalc {
   $NL{faith}      = normalizeListText($faith, 50);
   my $classlv;
   foreach my $class (@data::class_list){
-    $classlv .= $pc{'lv'.$classData{$class}{id}}.'/';
+    my $id = $classData{$class} && $classData{$class}{id};
+    $classlv .= ($id ? $pc{'lv'.$id} : '').'/';
   }
   my @freeClasses;
   foreach my $num (1 .. $pc{freeClassNum}) {

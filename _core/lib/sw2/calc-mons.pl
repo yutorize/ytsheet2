@@ -8,8 +8,12 @@ require $set::data_mons;
 sub dataCalc {
   my %pc = %{$_[0]};
 
-  ####  --------------------------------------------------
-  $pc{partsNum} ||= 1;
+  ### 穢れ・レベル・部位数の範囲制限 --------------------------------------------------
+  $pc{sin} = limitInteger($pc{sin}, 0, 5);
+  $pc{$_} = limitInteger($pc{$_}, 0, 999) foreach qw/lv lvMin lvMax/;
+  $pc{partsNum} = limitInteger($pc{partsNum}, 1, 99);
+
+  ### 分類 --------------------------------------------------
   if(!$pc{taxa} && $pc{taxaSelect} eq 'その他'){ $pc{taxa} = 'その他' }
 
   #### 改行を<br>に変換 --------------------------------------------------
@@ -35,7 +39,7 @@ sub dataCalc {
            . $pc{taxa};
   $NL{author}      = normalizeListText($pc{author}, 25);
   $NL{taxa}        = normalizeListText($taxa, 20);
-  $NL{lv}          = normalizeListText(($pc{mount} && $pc{lv} eq '') ? "$pc{lvMin}-$pc{lvMax}" : $pc{lv});
+  $NL{lv}          = ($pc{mount} && $pc{lv} eq '') ? join('-', grep { length } @pc{qw/lvMin lvMax/}) : $pc{lv};
   $NL{intellect}   = normalizeListText($pc{intellect}, 15);
   $NL{perception}  = normalizeListText($pc{perception}, 15);
   $NL{disposition} = normalizeListText($pc{mount} ? '' : $pc{disposition}, 15);
