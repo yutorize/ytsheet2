@@ -144,7 +144,8 @@ function calcExp(){
   // 消費：職業
   expUsed = originClass ? -1000 : 0;
   for(let key in SET.class){
-    expUsed += classExpTable[ Number( lv[ SET.class[key].id ] ) ];
+    const classLevel = lv[SET.class[key].id] || 0;
+    expUsed += classExpTable[Math.min(classLevel, classExpTable.length - 1)] ?? 0;
   }
   // 消費：成長点
   expUsed += Number(form.adpFromExp.value) * 500;

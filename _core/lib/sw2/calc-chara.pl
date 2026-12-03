@@ -167,20 +167,24 @@ sub dataCalc {
   );
   $pc{expRest} = $pc{expTotal};
   foreach (@classNames){
-    $pc{expRest} -= $expTable{$classData{$_}{expTable}}[$pc{'lv'.$classData{$_}{id}}];
+    my $table = $expTable{$classData{$_}{expTable}};
+    next unless $table;
+    my $level = $pc{'lv'.$classData{$_}{id}} || 0;
+    $pc{expRest} -= $table->[min($level, $#$table)];
   }
 
   ### 求道者 --------------------------------------------------
-  $pc{expRest} -= $expTable{S}[$pc{lvSeeker}];
+  my $seekerExp = $expTable{S}[min($pc{lvSeeker} || 0, $#{ $expTable{S} })];
+  $pc{expRest} -= $seekerExp;
   if($pc{lvSeeker}){
     $pc{lvMonster} = $pc{level};
-    $pc{lvMonster} += $expTable{S}[$pc{lvSeeker}] >= 90001 ? 7
-                    : $expTable{S}[$pc{lvSeeker}] >= 70001 ? 6
-                    : $expTable{S}[$pc{lvSeeker}] >= 50001 ? 5
-                    : $expTable{S}[$pc{lvSeeker}] >= 40001 ? 4
-                    : $expTable{S}[$pc{lvSeeker}] >= 30001 ? 3
-                    : $expTable{S}[$pc{lvSeeker}] >= 20001 ? 2
-                    : $expTable{S}[$pc{lvSeeker}] >= 10001 ? 1
+    $pc{lvMonster} += $seekerExp >= 90001 ? 7
+                    : $seekerExp >= 70001 ? 6
+                    : $seekerExp >= 50001 ? 5
+                    : $seekerExp >= 40001 ? 4
+                    : $seekerExp >= 30001 ? 3
+                    : $seekerExp >= 20001 ? 2
+                    : $seekerExp >= 10001 ? 1
                     : 0;
   }
   $pc{sttSeekerGrow} = $pc{lvSeeker} >= 17 ? 30

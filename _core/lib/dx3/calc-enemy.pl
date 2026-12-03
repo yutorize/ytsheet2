@@ -16,37 +16,7 @@ sub dataCalc {
     %pc = upgradeEnemyData(\%pc);
   }
 
-  ### 能力値 --------------------------------------------------
-  my %status = (0=>'body', 1=>'sense', 2=>'mind', 3=>'social');
-
-  foreach my $num (keys %status){
-    my $name = $status{$num};
-    my $Name = ucfirst $name;
-
-    if ($pc{'stt'.$Name} eq ''){
-      my $base = 0;
-      if($data::syndrome_status{$pc{syndrome1}}){ $pc{'sttSyn1'.$Name} = $data::syndrome_status{$pc{syndrome1}}[$num] }
-      if($data::syndrome_status{$pc{syndrome2}}){ $pc{'sttSyn2'.$Name} = $data::syndrome_status{$pc{syndrome2}}[$num] }
-      $base += $pc{'sttSyn1'.$Name};
-      $base += $pc{syndrome2} ? $pc{'sttSyn2'.$Name} : $base;
-
-      $pc{'sttTotal'.$Name} = $base;
-    }
-    else {
-      $pc{'sttTotal'.$Name} = $pc{'stt'.$Name};
-    }
-  }
-
-  ### 副能力値 --------------------------------------------------
-  if($pc{maxHp} eq ''){ $pc{maxHpTotal} = $pc{sttTotalBody} * 2 + $pc{sttTotalMind} + 20; }
-  else { $pc{maxHpTotal} = $pc{maxHp}; }
-
-  if($pc{initiative} eq ''){ $pc{initiativeTotal} = $pc{sttTotalSense} * 2 + $pc{sttTotalMind}; }
-  else { $pc{initiativeTotal} = $pc{initiative}; }
-
-  $pc{dodgeTotal} = $pc{dodge};
-  $pc{armorTotal} = $pc{armor};
-  $pc{encroachTotal} = $pc{encroach};
+  calcDx3EnemyStatus(\%pc);
 
   ### 技能 --------------------------------------------------
   my %skill_name_to_id = (
@@ -131,15 +101,26 @@ sub dataCalc {
   if(!$::mode_save){ return %pc; }
 
   ### 一覧用の副能力値 --------------------------------------------------
+  # 保存時に改行が除かれるため、一覧用の副能力値も保存後の入力から求める。
+  my @statKeys = qw/maxHp initiative armor encroach syndrome1 syndrome2/;
+  push @statKeys, map { ("stt$_", "sttSyn1$_", "sttSyn2$_") } qw/Body Sense Mind/;
+  my @withNewlines = grep { ($pc{$_} // '') =~ /[\r\n]/ } @statKeys;
+  my $listPc = \%pc;
+  if(@withNewlines){
+    $listPc = { %pc };
+    $listPc->{$_} =~ tr/\r\n//d foreach @withNewlines;
+    calcDx3EnemyStatus($listPc);
+  }
+
   my %NL;
   my $maxValue = 999_999_999;
-  $NL{maxHpTotal} = $pc{maxHp} eq ''
-    ? max(0, min($maxValue, $pc{maxHpTotal}))
-    : limitInteger($pc{maxHpTotal}, 0, $maxValue);
-  $NL{initiativeTotal} = $pc{initiative} eq ''
-    ? max(0, min($maxValue, $pc{initiativeTotal}))
-    : limitInteger($pc{initiativeTotal}, 0, $maxValue);
-  $NL{$_} = limitInteger($pc{$_}, 0, $maxValue) foreach qw/armorTotal encroachTotal/;
+  $NL{maxHpTotal} = $listPc->{maxHp} eq ''
+    ? max(0, min($maxValue, $listPc->{maxHpTotal}))
+    : limitInteger($listPc->{maxHpTotal}, 0, $maxValue);
+  $NL{initiativeTotal} = $listPc->{initiative} eq ''
+    ? max(0, min($maxValue, $listPc->{initiativeTotal}))
+    : limitInteger($listPc->{initiativeTotal}, 0, $maxValue);
+  $NL{$_} = limitInteger($listPc->{$_}, 0, $maxValue) foreach qw/armorTotal encroachTotal/;
 
   #### エスケープ --------------------------------------------------
   $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
@@ -180,6 +161,42 @@ sub dataCalc {
   ).'<>';
 
   return %pc;
+}
+
+sub calcDx3EnemyStatus {
+  my ($pc) = @_;
+
+  ### 能力値 --------------------------------------------------
+  my %status = (0=>'body', 1=>'sense', 2=>'mind', 3=>'social');
+
+  foreach my $num (keys %status){
+    my $name = $status{$num};
+    my $Name = ucfirst $name;
+
+    if ($pc->{'stt'.$Name} eq ''){
+      my $base = 0;
+      if($data::syndrome_status{$pc->{syndrome1}}){ $pc->{'sttSyn1'.$Name} = $data::syndrome_status{$pc->{syndrome1}}[$num] }
+      if($data::syndrome_status{$pc->{syndrome2}}){ $pc->{'sttSyn2'.$Name} = $data::syndrome_status{$pc->{syndrome2}}[$num] }
+      $base += $pc->{'sttSyn1'.$Name};
+      $base += $pc->{syndrome2} ? $pc->{'sttSyn2'.$Name} : $base;
+
+      $pc->{'sttTotal'.$Name} = $base;
+    }
+    else {
+      $pc->{'sttTotal'.$Name} = $pc->{'stt'.$Name};
+    }
+  }
+
+  ### 副能力値 --------------------------------------------------
+  if($pc->{maxHp} eq ''){ $pc->{maxHpTotal} = $pc->{sttTotalBody} * 2 + $pc->{sttTotalMind} + 20; }
+  else { $pc->{maxHpTotal} = $pc->{maxHp}; }
+
+  if($pc->{initiative} eq ''){ $pc->{initiativeTotal} = $pc->{sttTotalSense} * 2 + $pc->{sttTotalMind}; }
+  else { $pc->{initiativeTotal} = $pc->{initiative}; }
+
+  $pc->{dodgeTotal} = $pc->{dodge};
+  $pc->{armorTotal} = $pc->{armor};
+  $pc->{encroachTotal} = $pc->{encroach};
 }
 
 1;
