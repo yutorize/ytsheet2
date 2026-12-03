@@ -100,12 +100,12 @@ function calcSubStt() {
 }
 let maxHp = 0;
 function calcMaxHp(){
-  maxHp = Math.max(0, Math.min(Number(form.maxHp.max), status.body * 2 + status.mind + 20));
+  maxHp = status.body * 2 + status.mind + 20;
   form.maxHp.placeholder = maxHp;
 }
 let initiative = 0;
 function calcInitiative(){
-  initiative = Math.max(0, Math.min(Number(form.initiative.max), status.sense * 2 + status.mind));
+  initiative = status.sense * 2 + status.mind;
   form.initiative.placeholder = initiative;
 }
 // 技能

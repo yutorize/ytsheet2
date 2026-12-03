@@ -38,13 +38,10 @@ sub dataCalc {
   }
 
   ### 副能力値 --------------------------------------------------
-  my $maxValue = 999_999_999;
-  $pc{$_} = limitInteger($pc{$_}, 0, $maxValue) foreach qw/maxHp initiative armor encroach/;
-
-  if($pc{maxHp} eq ''){ $pc{maxHpTotal} = max(0, min($maxValue, $pc{sttTotalBody} * 2 + $pc{sttTotalMind} + 20)); }
+  if($pc{maxHp} eq ''){ $pc{maxHpTotal} = $pc{sttTotalBody} * 2 + $pc{sttTotalMind} + 20; }
   else { $pc{maxHpTotal} = $pc{maxHp}; }
 
-  if($pc{initiative} eq ''){ $pc{initiativeTotal} = max(0, min($maxValue, $pc{sttTotalSense} * 2 + $pc{sttTotalMind})); }
+  if($pc{initiative} eq ''){ $pc{initiativeTotal} = $pc{sttTotalSense} * 2 + $pc{sttTotalMind}; }
   else { $pc{initiativeTotal} = $pc{initiative}; }
 
   $pc{dodgeTotal} = $pc{dodge};
@@ -133,12 +130,22 @@ sub dataCalc {
   #### 保存処理でなければここまで --------------------------------------------------
   if(!$::mode_save){ return %pc; }
 
+  ### 一覧用の副能力値 --------------------------------------------------
+  my %NL;
+  my $maxValue = 999_999_999;
+  $NL{maxHpTotal} = $pc{maxHp} eq ''
+    ? max(0, min($maxValue, $pc{maxHpTotal}))
+    : limitInteger($pc{maxHpTotal}, 0, $maxValue);
+  $NL{initiativeTotal} = $pc{initiative} eq ''
+    ? max(0, min($maxValue, $pc{initiativeTotal}))
+    : limitInteger($pc{initiativeTotal}, 0, $maxValue);
+  $NL{$_} = limitInteger($pc{$_}, 0, $maxValue) foreach qw/armorTotal encroachTotal/;
+
   #### エスケープ --------------------------------------------------
   $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
   $pc{tags} = normalizeHashtags($pc{tags});
 
   ### updatedLine --------------------------------------------------
-  my %NL;
   $NL{name}      = normalizeListName($pc{enemyName}, $pc{aka}, 108);
   $NL{author}    = normalizeListText($pc{author}, 25);
   $NL{enemyType} = normalizeListText($pc{enemyType}, 25);
@@ -168,7 +175,7 @@ sub dataCalc {
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     $NL{enemyType}, $NL{stage},
     join('/', synCheck($pc{syndrome1}), synCheck($pc{syndrome2}), synCheck($pc{syndrome3})),
-    $pc{maxHpTotal}, $pc{initiativeTotal}, $pc{armorTotal}, $pc{encroachTotal},
+    $NL{maxHpTotal}, $NL{initiativeTotal}, $NL{armorTotal}, $NL{encroachTotal},
     join('/', @loises),
   ).'<>';
 
