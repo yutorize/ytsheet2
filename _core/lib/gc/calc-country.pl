@@ -14,7 +14,8 @@ sub dataCalc {
   }
 
   ### カウント・レベル・爵位 --------------------------------------------------
-  $pc{countsTotal} = $set::peerageRank{$pc{makePeerage}}{counts};
+  my $makePeerageRank = $set::peerageRank{$pc{makePeerage} // ''};
+  $pc{countsTotal} = $makePeerageRank ? $makePeerageRank->{counts} : 0;
   foreach my $num (0 .. $pc{historyNum}){ $pc{countsTotal} += s_eval($pc{"history${num}Counts"}); }
   foreach my $num (1 .. $pc{academySupportNum}){ $pc{countsUsed} += $pc{"academySupport${num}Cost"}; }
   foreach my $num (1 .. $pc{artifactNum}){ $pc{countsUsed} += $pc{"artifact${num}Cost"} * $pc{"artifact${num}Quantity"}; }
@@ -28,6 +29,8 @@ sub dataCalc {
       $pc{peerage} = $key;
     }
   }
+  $pc{peerage} = '' unless exists $set::peerageRank{$pc{peerage} // ''};
+
   ### 資源 --------------------------------------------------
   foreach my $type ('Food','Tech','Horse','Mineral','Forest','Funds'){
     $pc{"resource${type}Total"} = 1;
