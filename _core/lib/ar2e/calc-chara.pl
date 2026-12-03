@@ -14,6 +14,7 @@ sub dataCalc {
     %pc = upgradeCharaData(\%pc);
   }
 
+  $pc{level} = limitInteger($pc{level}, 1, 999);
 
   ### 経験点／ゴールド計算 --------------------------------------------------
   ## 履歴から

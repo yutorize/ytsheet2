@@ -14,6 +14,8 @@ sub dataCalc {
     %pc = upgradeCharaData(\%pc);
   }
 
+  $pc{level} = limitInteger($pc{level}, 0, 999);
+
   ### 戦果点 --------------------------------------------------
   foreach my $num (0 .. $pc{historyNum}){ $pc{resultPoint} += s_eval($pc{"history${num}Result"}); }
   $pc{historyResultTotal} = $pc{resultPoint};

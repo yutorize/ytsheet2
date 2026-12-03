@@ -13,9 +13,8 @@ sub dataCalc {
     #%pc = upgradeEnemyData(\%pc);
   }
 
-  ## 上限カット --------------------------------------------------
-  $pc{level} = 9999 if $pc{level} > 9999;
-  $pc{level} = 0 if $pc{level} < 0;
+  ### レベルの範囲制限 --------------------------------------------------
+  $pc{level} = limitInteger($pc{level}, 0, 999);
 
   ### 属性 --------------------------------------------------
   $pc{element} = join ',', deduplicate split(',', $pc{element});

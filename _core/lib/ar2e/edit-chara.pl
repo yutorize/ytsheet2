@@ -488,7 +488,7 @@ print <<"HTML";
       <div>
         <dl>
           <dt><ruby>ＣＬ<rp>(</rp><rt>キャラクターレベル</rt><rp>)</rp></ruby>:
-          <dd>@{[ input 'level','number','changeLv','min="1"' ]}
+          <dd>@{[ input 'level','number','changeLv','min="1" max="999"' ]}
         </dl>
         <table class="edit-table no-border-cells">
           <thead>

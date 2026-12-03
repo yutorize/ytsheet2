@@ -13,6 +13,8 @@ sub dataCalc {
     %pc = upgradeCharaData(\%pc);
   }
 
+  $pc{level} = limitInteger($pc{level}, 1, 999);
+
   ### 経験点 --------------------------------------------------
   foreach my $num (0 .. $pc{historyNum}){ $pc{expTotal} += s_eval($pc{"history${num}Exp"}); }
   $pc{historyExpTotal} = $pc{expTotal};

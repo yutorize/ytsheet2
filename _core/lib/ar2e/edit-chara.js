@@ -7,7 +7,7 @@ window.onload = function() {
   race = form.race.value;
   classMainLv1    = form.classMainLv1.value;
   classSupportLv1 = form.classSupportLv1.value;
-  [...Array(Number(form.level.value-1))].map((_, i) => checkGrow(i+2));
+  for(let lv = 2; lv <= level; lv++){ checkGrow(lv); }
   checkLv();
   checkRace();
   checkClass();
@@ -45,14 +45,10 @@ function changeRegu(){
 // レベル変更 ----------------------------------------
 let level = 1;
 function changeLv() {
+  if(form.level.value === '' || !form.level.validity.valid){ return; }
   const newLevel = Number(form.level.value);
-  if(newLevel <= 0){
-    alert('キャラクターレベルを0以下にはできません');
-    form.level.value = level;
-    return;
-  }
   if(newLevel - level > 0){
-    for(let i = level+1; i <= newLevel; i++){ addLvUp(i); }
+    for(let i = Math.max(2, level+1); i <= newLevel; i++){ addLvUp(i); }
   }
   else if(newLevel - level < 0) {
     for(let i = level; i > newLevel; i--){ delLvUp(i); }

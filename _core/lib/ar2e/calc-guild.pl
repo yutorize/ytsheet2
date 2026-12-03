@@ -20,7 +20,7 @@ sub dataCalc {
   $pc{expTotal} = 0;
   $pc{expTotal} += s_eval($pc{"history".$_."Exp"}) foreach (1 .. $pc{historyNum});
   $pc{historyExpTotal} = $pc{expTotal};
-  $pc{level} = ($pc{guildSupportNum} || 0) - 1;
+  $pc{level} = max(1, min(999, ($pc{guildSupportNum} || 0) - 1));
   $pc{expUsed} = ($pc{level} - $pc{makeLv}) * ($pc{makeLv} + $pc{level} - 1) / 2 * 10;
   $pc{expRest} = $pc{expTotal} - $pc{expUsed};
   

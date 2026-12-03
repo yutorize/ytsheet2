@@ -20,7 +20,7 @@ sub dataCalc {
   foreach my $num (1 .. $pc{artifactNum}){ $pc{countsUsed} += $pc{"artifact${num}Cost"} * $pc{"artifact${num}Quantity"}; }
   $pc{countsRest} = $pc{countsTotal} - $pc{countsUsed};
 
-  $pc{level} = int($pc{countsTotal} / 1000);
+  $pc{level} = max(1, min(999, int($pc{countsTotal} / 1000)));
   foreach my $key (
     sort { $set::peerageRank{$a}{lv} <=> $set::peerageRank{$b}{lv} } keys %set::peerageRank
   ){
