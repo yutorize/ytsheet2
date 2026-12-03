@@ -14,6 +14,12 @@ sub dataCalc {
     %pc = upgradeCharaData(\%pc);
   }
 
+  ### 職業レベルの範囲制限 --------------------------------------------------
+  foreach my $class (@data::class_names){
+    my $key = 'lv'.$data::class{$class}{id};
+    $pc{$key} = limitInteger($pc{$key}, 0, 99) if exists $pc{$key};
+  }
+
   ### 経験点／名誉点／所持金計算 --------------------------------------------------
   ## 履歴から
   $pc{moneyTotal}   = 0;
@@ -68,6 +74,7 @@ sub dataCalc {
    66000 => { lv=> 9, pt=> 30 },
    91000 => { lv=>10, pt=> 35 },
   );
+  delete $pc{level};
   foreach my $key (sort {$a <=> $b} keys %adventurerExpTable){
     if($pc{expTotal} >= $key) {
       $pc{level}     = $adventurerExpTable{$key}{lv};
@@ -203,10 +210,6 @@ sub dataCalc {
   }
 
   ### 0を消去 --------------------------------------------------
-  foreach (@data::class_names){
-    my $id = $data::class{$_}{id};
-    delete $pc{'lv'.$id} if !$pc{'lv'.$id};
-  }
   foreach (
     'statusLifeMod',
     'statusMoveMod',
