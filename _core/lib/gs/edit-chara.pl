@@ -882,10 +882,9 @@ print renderEditPageEnd(
 sub classInputBox {
   my $name = shift;
   my $id = $data::class{$name}{id};
-  my $max = max(10, limitInteger($pc{"lv$id"}, 0, 99) || 0);
   return qq|<dt id="class${id}">|
   . qq|<ruby>$name<rt>$data::class{$name}{kana}</ruby>|
-  . '<dd>' . input("lv${id}", 'number','changeLv',qq|min="0" max="$max"|);
+  . '<dd>' . (input "lv${id}", 'number','changeLv','min="0" max="10"');
 }
 sub renderDataList {
   return <<~"HTML";

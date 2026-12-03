@@ -488,14 +488,12 @@ print <<"HTML";
                 <dd style="grid-column:span 2">
                 <select name="lvSeeker" onchange="calcLv();calcStt();">
                   ${\ do {
-                    my $savedLevel = limitInteger($pc{lvSeeker}, 0, 99);
                     my $i = 0;
-                    my @options = map {
-                      qq|<option value="$i"|. ($savedLevel eq $i++ ? ' selected':'') .">$_</option>"
-                    } @data::seeker_lv;
-                    push @options, qq|<option value="$savedLevel" selected>レベル$savedLevel</option>|
-                      if $savedLevel > $#data::seeker_lv;
-                    join '', @options;
+                    join ('',
+                      map {
+                        qq|<option value="$i"|. ($pc{lvSeeker} eq $i++ ? ' selected':'') .">$_</option>"
+                      } @data::seeker_lv
+                    );
                   } }
                 </select>
                 @{[
@@ -527,7 +525,7 @@ print <<"HTML";
                   return <<~"ROW";
                   <tr id="free-class-row$num"><td class="handle">
                   <td class="name">@{[ input "freeClass${num}Name",'','changeClassName' ]}
-                  <td class="lv"  >@{[ classLevelInput("freeClass${num}Lv",'changeLv',17) ]}
+                  <td class="lv"  >@{[ input "freeClass${num}Lv",'number','changeLv','min="0" max="17"' ]}
                   <td class="exp" >@{[ selectBox "freeClass${num}ExpTable",'changeLv','A','B' ]}
                   <td class="battle">
                     @{[ checkbox "freeClass${num}Acc",'命中力','changeLv' ]}
@@ -558,7 +556,7 @@ print <<"HTML";
                 return <<~"ROW";
                 <tr id="common-class-row${num}"><td class="handle">
                 <td>@{[ input "commonClass$num",'','calcCommonClass' ]}
-                <td>@{[ classLevelInput("lvCommon$num",'calcCommonClass',15) ]}
+                <td>@{[ input "lvCommon$num", 'number','calcCommonClass','min="0" max="15"' ]}
                 ROW
               }
             ) ]}
@@ -1657,13 +1655,8 @@ sub classInputBox {
   $html .= '<dd';
   $html .= ' data-stage="2.0"' if $data::class{$name}{'2.0'};
   $html .= ' data-stage="2.5"' if $data::class{$name}{'2.5'};
-  $html .= '>' . classLevelInput("lv${id}", 'changeLv', 17);
+  $html .= '>' . input("lv${id}", 'number','changeLv','min="0" max="17"');
   return $html;
-}
-sub classLevelInput {
-  my ($key, $oninput, $max) = @_;
-  $max = max($max, limitInteger($pc{$key}, 0, 99) || 0);
-  return input($key, 'number', $oninput, qq|min="0" max="$max"|);
 }
 ## 名誉点入力欄
 sub honorInput {

@@ -77,10 +77,6 @@ const expTable = {
   ]
 };
 
-function experienceAtLevel(table, level){
-  return table[Math.min(level, table.length - 1)] ?? 0;
-}
-
 let race = '';
 let equipMod = {};
 let replaceStatus = {};
@@ -201,8 +197,7 @@ function checkLvCap() {
   const unlockZeroData = form.unlockZeroData?.checked ?? true;
 
   document.querySelectorAll(':is(#classes,#free-classes) input[type="number"][max]').forEach(input => {
-      const savedLevel = Math.min(99, Number(input.defaultValue) || 0);
-      input.max = savedLevel > 17 ? savedLevel : (unlockZeroData ? 17 : 15);
+      input.setAttribute('max', unlockZeroData ? '17' : '15');
       if (!unlockZeroData && input.value.match(/^1[67]$/)) {
         input.value = '15';
         input.dispatchEvent(new Event('input'));
@@ -252,7 +247,7 @@ function calcLv(){
       lv[id] = Number(form['lv'+id].value);
       if(classData[key]['2.0'] && !SET.allClassOn){ lv[id] = 0; }
       
-      expUse += experienceAtLevel(expTable[classData[key].expTable], lv[id]);
+      expUse += expTable[ classData[key].expTable ][ lv[id] ];
       
       levelAllClass.push(lv[id]);
       if(classData[key].magic){ levelCasters.push(lv[id]); }
@@ -285,12 +280,12 @@ function calcLv(){
       }
       lv['FC'+num] = lvValue;
       levelAllClass.push(lvValue);
-      if(table && expTable[table]){ expUse += experienceAtLevel(expTable[table], lvValue); }
+      if(table && expTable[table]){ expUse += expTable[ table ][ lvValue ]; }
     }
   }
   if(form.lvSeeker){
     lvSeeker = Number(form.lvSeeker.value);
-    expUse += experienceAtLevel(expTable.S, lvSeeker);
+    expUse += expTable['S'][ lvSeeker ];
   }
   
   document.getElementById("exp-use").textContent = commify(expUse);

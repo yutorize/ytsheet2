@@ -55,8 +55,7 @@ sub dataCalc {
   $pc{expUsed} = 0;
   foreach (@data::class_names){
     my $id = $data::class{$_}{id};
-    my $level = $pc{'lv'.$id} || 0;
-    $pc{'expUsed'.$id} = $exp[min($level, $#exp)] - ($_ eq $pc{careerOriginClass} ? 1000 : 0);
+    $pc{'expUsed'.$id} = $exp[$pc{'lv'.$id}] - ($_ eq $pc{careerOriginClass} ? 1000 : 0);
     $pc{expUsed}      += $pc{'expUsed'.$id};
   }
   $pc{expUsed} += $pc{adpFromExp} * 500;
