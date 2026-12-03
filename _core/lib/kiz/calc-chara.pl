@@ -70,7 +70,7 @@ sub dataCalc {
     $NL{characterName}, $NL{playerName}, $pc{group},
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     $NL{class}, $NL{negaiOutside}, $NL{negaiInside},
-    $NL{gender}, $NL{age}, $NL{belong}, $pc{partner2On},
+    $NL{gender}, $NL{age}, $NL{belong}, ($pc{partner2On} ? 1 : ''),
     $kizuna_count, $hibiware_count, getLastSession(\%pc),
   ).'<>';
 

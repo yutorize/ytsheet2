@@ -949,7 +949,8 @@ sub dataCalc {
     $NL{name}, $NL{playerName}, $pc{group},
     $pc{expTotal}, $NL{rank}, $NL{race}, $NL{gender}, $NL{age}, $NL{faith},
     $classlv, getLastSession(\%pc),
-    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), $pc{fellowPublic},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
+    ($pc{fellowPublic} ? 1 : ''),
   ).'<>';
 
   return %pc;
