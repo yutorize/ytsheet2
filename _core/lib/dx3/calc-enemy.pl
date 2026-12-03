@@ -38,10 +38,13 @@ sub dataCalc {
   }
 
   ### 副能力値 --------------------------------------------------
-  if($pc{maxHp} eq ''){ $pc{maxHpTotal} = $pc{sttTotalBody} * 2 + $pc{sttTotalMind} + 20; }
+  my $maxValue = 999_999_999;
+  $pc{$_} = limitInteger($pc{$_}, 0, $maxValue) foreach qw/maxHp initiative armor encroach/;
+
+  if($pc{maxHp} eq ''){ $pc{maxHpTotal} = max(0, min($maxValue, $pc{sttTotalBody} * 2 + $pc{sttTotalMind} + 20)); }
   else { $pc{maxHpTotal} = $pc{maxHp}; }
 
-  if($pc{initiative} eq ''){ $pc{initiativeTotal} = $pc{sttTotalSense} * 2 + $pc{sttTotalMind}; }
+  if($pc{initiative} eq ''){ $pc{initiativeTotal} = max(0, min($maxValue, $pc{sttTotalSense} * 2 + $pc{sttTotalMind})); }
   else { $pc{initiativeTotal} = $pc{initiative}; }
 
   $pc{dodgeTotal} = $pc{dodge};

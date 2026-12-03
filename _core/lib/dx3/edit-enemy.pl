@@ -133,6 +133,7 @@ print renderEditHeaderMenu(
 );
 print qq|<aside class="message">$message</aside>| if $message;
 
+my $statRange = 'min="0" max="999999999"';
 print <<"HTML";
   <section id="section-common">
     @{[ renderProtectBlock() ]}
@@ -210,11 +211,11 @@ print <<"HTML";
       <div class="box-union" id="sub-status">
         <dl class="box" id="max-hp">
           <dt>HP
-          <dd>@{[ input "maxHp",'number','calcMaxHp' ]}
+          <dd>@{[ input "maxHp",'number','calcMaxHp',$statRange ]}
         </dl>
         <dl class="box" id="initiative">
           <dt>行動値
-          <dd>@{[ input "initiative",'number','calcInitiative' ]}
+          <dd>@{[ input "initiative",'number','calcInitiative',$statRange ]}
         </dl>
         <dl class="box crc-only" id="armor">
           <dt>回避値
@@ -222,11 +223,11 @@ print <<"HTML";
         </dl>
         <dl class="box" id="armor">
           <dt>装甲値
-          <dd>@{[ input "armor",'number' ]}
+          <dd>@{[ input "armor",'number','',$statRange ]}
         </dl>
         <dl class="box" id="encroach">
           <dt>侵蝕率
-          <dd>@{[ input "encroach",'number','checkEncroachBonus' ]}
+          <dd>@{[ input "encroach",'number','checkEncroachBonus',$statRange ]}
         </dl>
       </div>
 
