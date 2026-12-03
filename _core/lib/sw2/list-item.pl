@@ -26,7 +26,6 @@ setFields({
   image    => 11,
   tags     => 12,
   hide     => 13,
-  recordList => 14,
 });
 
 ### テンプレート読み込み #############################################################################
@@ -64,24 +63,17 @@ if($namePattern || @categoryTerms || $agePattern){
   @lines = grep { matchItemListSearch(splitField($_), $namePattern, \@categoryTerms, $agePattern) } @lines;
 }
 
-sub splitItemListField {
-  my ($row, $key) = @_;
-  return splitRecordListDisplayValues($row->{$key}) if ($row->{recordList} // '') eq '1';
-  return (undef, $row->{$key} // '');
-}
-
 sub matchItemListSearch {
   my ($row, $namePattern, $categoryTerms, $agePattern) = @_;
   if($namePattern){
-    return 0 unless any { defined($_) && /$namePattern/ } splitItemListField($row, 'name');
+    return 0 unless any { defined($_) && /$namePattern/ } splitRecordListNames($row->{name});
   }
   if($agePattern){
-    my (undef, @ages) = splitItemListField($row, 'age');
-    return 0 unless any { /$agePattern/ } @ages;
+    return 0 unless any { /$agePattern/ } splitRecordListValues($row->{age});
   }
   return 1 unless @$categoryTerms;
 
-  my (undef, @categories) = splitItemListField($row, 'category');
+  my (undef, @categories) = splitRecordListDisplayValues($row->{category});
   @categories = ('') unless @categories;
   foreach my $term (@$categoryTerms){
     my ($exclude, $pattern) = @$term;
@@ -97,7 +89,7 @@ if($::in{sort}){
   if($s eq 'name'){
     my @titles = map {
       my $row = splitField($_);
-      my ($pageTitle, $firstName) = splitItemListField($row, 'name');
+      my ($pageTitle, $firstName) = splitRecordListNames($row->{name});
       $pageTitle // $firstName // '';
     } @lines;
     @lines = @lines[sort { $titles[$a] cmp $titles[$b] } 0 .. $#titles];
@@ -122,10 +114,9 @@ foreach (@$pageLines) {
   );
   
   #名称とカテゴリの表示
-  my ($pageTitle, $firstName) = splitItemListField(\%pc, 'name');
+  my ($pageTitle, $firstName) = splitRecordListNames($pc{name});
   $pc{name} = $pageTitle // $firstName // '';
-  my ($displayCategory, $firstCategory) = splitItemListField(\%pc, 'category');
-  my (undef, @ages) = splitItemListField(\%pc, 'age');
+  my ($displayCategory, $firstCategory) = splitRecordListDisplayValues($pc{category});
   $pc{category} = $displayCategory // $firstCategory // '';
   $pc{category} =~ s/[ 　]/<br>/g;
 
@@ -141,7 +132,7 @@ foreach (@$pageLines) {
     AUTHOR   => $pc{author},
     CATEGORY => $pc{category},
     PRICE    => $pc{price},
-    AGE      => join('／', @ages),
+    AGE      => join('／', splitRecordListValues($pc{age})),
     SUMMARY  => $pc{summary},
     MAGIC    => ($pc{type} =~ /\[ma\]/ ? "<img class=\"${set::icon_dir}item_magic.png\">" : ''),
     TAGS     => renderTagLinks($pc{tags}),

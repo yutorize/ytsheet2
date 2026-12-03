@@ -870,7 +870,9 @@ sub selectItemData { return $itemRecords->select(@_); }
 sub itemSheetName { return $itemRecords->sheetName(@_); }
 my $recordListSeparator = '␟';
 sub joinRecordListValues {
-  return join $recordListSeparator, map {
+  return '' unless @_;
+  # 連結形式のフィールドは区切り文字から始める。
+  return $recordListSeparator . join $recordListSeparator, map {
     my $value = escapeThanSign($_);
     $value =~ s/\\/\\\\/g;
     $value =~ s/\Q$recordListSeparator\E/\\u241F/g;
@@ -883,6 +885,7 @@ sub limitRecordListCount {
 }
 sub splitRecordListValues {
   my $field = shift // '';
+  return $field unless $field =~ s/\A\Q$recordListSeparator\E//;
   my @values = split /\Q$recordListSeparator\E/, $field, -1;
   foreach (@values){
     s/\\(\\|u241F)/$1 eq 'u241F' ? $recordListSeparator : '\\'/ge;
@@ -908,8 +911,9 @@ sub splitRecordListNames {
   return splitRecordListDisplayValues(@_);
 }
 sub splitRecordListDisplayValues {
-  my ($field) = @_;
-  my ($first, $values) = split />/, ($field // ''), 2;
+  my $field = shift // '';
+  return (undef, $field) unless index($field, $recordListSeparator) == 0;
+  my ($first, $values) = split />/, $field, 2;
   if(defined $values){
     my ($display) = splitRecordListValues($first);
     return ($display // '', splitRecordListValues($values));

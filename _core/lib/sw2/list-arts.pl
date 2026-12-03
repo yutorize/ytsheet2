@@ -25,7 +25,6 @@ setFields({
   image    => 9,
   tags     => 10,
   hide     => 11,
-  recordList => 12,
 });
 
 ### テンプレート読み込み #############################################################################
@@ -63,7 +62,7 @@ if($::in{name}){
   my $pattern = qr/\Q$::in{name}\E/i;
   @lines = grep {
     my $row = splitField($_);
-    any { defined($_) && /$pattern/ } splitArtsListNames($row);
+    any { defined($_) && /$pattern/ } splitArtsListNames($row->{name}, $row->{category});
   } @lines;
 }
 @lines = filterContainsRegex(lines => \@lines, key => 'author', flags => 'i') if $::in{author};
@@ -83,9 +82,9 @@ if($::in{sub} ne ''){
 }
 
 sub splitArtsListNames {
-  my ($row) = @_;
-  return splitRecordListNames($row->{name}) if ($row->{recordList} // '') eq '1';
-  return (undef, $row->{name});
+  my ($name, $category) = @_;
+  return (undef, $name) if $category ne 'magic';
+  return splitRecordListNames($name);
 }
 
 sub renderMagicListSubcategory {
@@ -105,7 +104,7 @@ if($::in{sort}){
   if($s eq 'name'){
     my @names = map {
       my $row = splitField($_);
-      my ($pageTitle, $firstName) = splitArtsListNames($row);
+      my ($pageTitle, $firstName) = splitArtsListNames($row->{name}, $row->{category});
       $pageTitle // $firstName // '';
     } @lines;
     @lines = @lines[sort { $names[$a] cmp $names[$b] } 0 .. $#names];
@@ -136,7 +135,7 @@ foreach (@$pageLines) {
   $pc{sub} = '―' if $category eq 'skill';
   
   #名前
-  my ($pageTitle, $firstName) = splitArtsListNames(\%pc);
+  my ($pageTitle, $firstName) = splitArtsListNames($pc{name}, $category);
   $pc{name} = $pageTitle // $firstName // '';
   my $showMagicName = $category eq 'magic' && !defined($pageTitle);
   if($pc{category} eq 'school' || $showMagicName){
