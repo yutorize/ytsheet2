@@ -878,16 +878,6 @@ sub adminIdCheckRestoreLine {
   local $::updatedLine;
   local $::in{type} = $record->{type} eq 'chara' ? '' : $record->{type};
   local *::error = sub { die "calc\n"; };
-  local *::setUpdatatLineImage = sub {
-    my ($pc) = @_;
-    my @images;
-    foreach my $n (1 .. $set::image_maxcount) {
-      my $s = imageSuffix($n);
-      push @images, $n . ($pc->{"imageSpoiler$s"} ? escapeThanSign('+' . $pc->{"imageSpoiler$s"}) : '')
-        if $pc->{"image$s"} && !$pc->{"imageHide$s"};
-    }
-    return join(',', @images);
-  };
   my $calculated = eval {
     unless ($calculators->{$config->{calc}}) {
       require $config->{calc};

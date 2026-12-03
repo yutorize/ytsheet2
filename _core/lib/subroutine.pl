@@ -889,6 +889,13 @@ sub trim {
 }
 
 ### 一覧用の文字列を整形 --------------------------------------------------
+sub formatListGroup {
+  my ($group, $groups) = @_;
+  return '' unless defined($group) && length($group);
+  $groups //= \@set::groups;
+  return (any { escapePcData($_->[0]) eq $group } @$groups) ? $group : '';
+}
+
 sub normalizeListText {
   my ($text, $max, $callback) = @_;
   $text //= '';
@@ -1760,10 +1767,32 @@ sub logFileUpdate {
   if($mode eq 'view'){ print "Location:./?id=$::in{id}\n\n"; }
 }
 
-### 画像接尾辞 --------------------------------------------------
+### 画像設定 --------------------------------------------------
 sub imageSuffix {
   my $imageNo = shift;
   return $imageNo == 1 ? '' : $imageNo;
+}
+
+my @imageSpoilerTypes = (
+  ['R-18',      'R-18（性的な）画像としてスポイラー'],
+  ['R-18G',     'R-18G（グロテスクな）画像としてスポイラー'],
+  ['sensitive', 'センシティブ（その他の理由／R-18ではない）としてスポイラー'],
+  ['spoiler',   'ネタバレとしてスポイラー'],
+);
+sub imageSpoilerOptions {
+  return map { join('=>', @$_) } @imageSpoilerTypes;
+}
+
+sub setUpdatatLineImage {
+  my ($pc) = @_;
+  my @data;
+  foreach my $n (1 .. $set::image_maxcount){
+    my $suffix = imageSuffix($n);
+    next unless $pc->{"image$suffix"} && !$pc->{"imageHide$suffix"};
+    my $spoiler = $pc->{"imageSpoiler$suffix"} // '';
+    push @data, $n . ((any { $_->[0] eq $spoiler } @imageSpoilerTypes) ? "+$spoiler" : '');
+  }
+  return join(',', @data);
 }
 
 1;

@@ -50,7 +50,7 @@ sub dataCalc {
   $NL{masterName} = normalizeListName($pc{masterName}, undef, 108);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
-    $NL{guildName}, $NL{playerName}, $pc{group},
+    $NL{guildName}, $NL{playerName}, formatListGroup($pc{group}, \@set::groups_guild),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), getLastSession(\%pc),
     $NL{masterName}, $pc{level},
   ).'<>';

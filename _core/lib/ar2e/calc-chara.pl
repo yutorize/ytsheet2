@@ -287,7 +287,7 @@ sub dataCalc {
   $NL{guildName}    = normalizeListText($pc{guildName}, 108);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
-    $NL{name}, $NL{playerName}, $pc{group},
+    $NL{name}, $NL{playerName}, formatListGroup($pc{group}),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     $NL{race}, $NL{gender}, $NL{age}, $pc{expTotal}, $pc{level},
     "$NL{classMain}/$NL{classSupport}/$NL{classTitle}",

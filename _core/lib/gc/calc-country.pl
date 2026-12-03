@@ -66,7 +66,7 @@ sub dataCalc {
   $NL{lordName}    = normalizeListName($pc{lordName}, undef, 108);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
-    $NL{countryName}, $NL{playerName}, $pc{group},
+    $NL{countryName}, $NL{playerName}, formatListGroup($pc{group}, [@set::groups, @set::groups_country]),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     $NL{lordName}, $pc{level}, $pc{countsTotal}, $pc{peerage},
     getLastSession(\%pc),

@@ -175,14 +175,7 @@ sub dx3MigrationConvertRecord {
   local $::file = $file;
   local $::now = $now;
   local $::updatedLine;
-  local *::setUpdatatLineImage = sub {
-    my ($data) = @_;
-    return join(',', map {
-      my $s = imageSuffix($_);
-      $data->{"image$s"} && !$data->{"imageHide$s"}
-        ? ($_.($data->{"imageSpoiler$s"} ? escapeThanSign('+'.$data->{"imageSpoiler$s"}) : '')) : ()
-    } 1..($set::image_maxcount || 1));
-  };
+  local $set::image_maxcount = $set::image_maxcount || 1;
   %enemy = $dx3EnemyCalculator->(\%enemy);
   my $result = join('', map { defined($enemy{$_}) && $enemy{$_} ne '' ? "$_<>$enemy{$_}\n" : '' } sort keys %enemy);
   return ($result, $::updatedLine);

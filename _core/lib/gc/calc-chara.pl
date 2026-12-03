@@ -133,7 +133,7 @@ sub dataCalc {
   $NL{weight}        = normalizeListText($pc{weight}, 20);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
-    $NL{characterName}, $NL{playerName}, $pc{group},
+    $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     $NL{class}, $NL{style}, $NL{styleSub}, $NL{works},
     $pc{level}, $pc{expTotal},

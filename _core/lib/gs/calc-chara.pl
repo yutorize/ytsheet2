@@ -250,7 +250,7 @@ sub dataCalc {
   }
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
-    $NL{characterName}, $NL{playerName}, $pc{group},
+    $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), getLastSession(\%pc),
     $pc{expTotal}, $pc{level}, $classlv,
     $NL{race}, $NL{raceBase}, $NL{gender}, $NL{age}, $NL{rank}, $NL{faith},

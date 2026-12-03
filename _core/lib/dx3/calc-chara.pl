@@ -271,7 +271,7 @@ sub dataCalc {
   }
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
-    $NL{name}, $NL{playerName}, $pc{group},
+    $NL{name}, $NL{playerName}, formatListGroup($pc{group}),
     130 + $pc{expSpent}, $NL{gender}, $NL{age}, $NL{sign}, $NL{blood}, $NL{works},
     join('/', synCheck($pc{syndrome1}), synCheck($pc{syndrome2}), synCheck($pc{syndrome3})),
     join('/', @dloises), getLastSession(\%pc),

@@ -67,7 +67,7 @@ sub dataCalc {
   $NL{belong}        = normalizeListText($pc{belong}, 30);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
-    $NL{characterName}, $NL{playerName}, $pc{group},
+    $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     $NL{class}, $NL{negaiOutside}, $NL{negaiInside},
     $NL{gender}, $NL{age}, $NL{belong}, ($pc{partner2On} ? 1 : ''),

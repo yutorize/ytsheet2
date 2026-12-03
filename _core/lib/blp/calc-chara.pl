@@ -72,7 +72,7 @@ sub dataCalc {
   $NL{level}         = limitInteger($pc{level}, 0, 999);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
-    $NL{characterName}, $NL{playerName}, $pc{group},
+    $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),
     $NL{factor}, $NL{factorCore}, $NL{factorStyle},
     $NL{gender}, $NL{age}, $NL{ageApp}, $NL{belong}, $NL{missing},
     $NL{level}, getLastSession(\%pc),

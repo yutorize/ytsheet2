@@ -50,7 +50,7 @@ sub dataCalc {
 
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
-    $NL{enemyName}, $NL{author}, $pc{group},
+    $NL{enemyName}, $NL{author}, formatListGroup($pc{group}, \@set::groups_enemy),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     $NL{taxon}.($NL{race}?"($NL{race})":''), $NL{element}, $pc{level}, ($pc{isMob}?1:''),
   ).'<>';

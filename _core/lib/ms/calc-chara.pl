@@ -60,7 +60,7 @@ sub dataCalc {
   $NL{address}       = normalizeListText($pc{address}, 30);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
-    $NL{characterName}, $NL{playerName}, $pc{group},
+    $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), getLastSession(\%pc),
     $pc{level}, $pc{endurance}, $NL{taxa}, $NL{home}, $NL{origin}, $NL{background},
     $NL{clan}, $NL{clanEmotion}, $NL{address},

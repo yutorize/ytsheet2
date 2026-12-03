@@ -745,12 +745,7 @@ sub renderImageForm {
     $imageURLsJS  .= qq|$n: "$imageURLs{$n}",|;
   }
   my $emptyImageURL = 'data:image/webp;base64,UklGRhgBAABXRUJQVlA4TAwBAAAvY8AYEBK3AdCGzf//5MJWAqx0r7yycNzc9ooFE8BBxtnHwG0jRVk+zOIj9h90eIABiDAr7IeFiTK24obPYciHZ18Bdyuo04LtXSSCdIohUjoFmhlB/CQCxiQjwAJ3hQpeChq11stDUBEdKxnqUi057iYUU0KWBl80RQiUAksAKuIStE6qUEo5QLOLSA5Av/MKXJeQjtFUeyiDFr2UH2EUJc9cFvrgHaGMGqOPc5PHKPN7ggEBj8r7UiWN3YnLd/tLKlkBfh5NvAZ2pIS9q5NaDtFHexmu57gG3P+eoltDoPVL2XW7QYnGOxl+EZGi8RJ3ivqDcPJbGV0m7182Dl2EaaULsEyzqfb/08MC';
-  my @spoilerTypes = (
-    'R-18=>R-18（性的な）画像としてスポイラー',
-    'R-18G=>R-18G（グロテスクな）画像としてスポイラー',
-    'sensitive=>センシティブ（その他の理由／R-18ではない）としてスポイラー',
-    'spoiler=>ネタバレとしてスポイラー',
-  );
+  my @spoilerTypes = imageSpoilerOptions();
   return <<~"HTML";
     <div class="box" id="image" style="max-height:550px;">
       <h2>キャラクター画像</h2>
