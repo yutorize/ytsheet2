@@ -30,7 +30,7 @@ sub dataCalc {
   if($category eq 'magic'){
     $pc{magicNum} = $magicNum;
   }
-  elsif($magicNum == 1 && ($pc{magicOrder} // '1') eq '1' && ($pc{magicLastNumber} // '1') eq '1'){
+  elsif($magicNum == 1 && ($pc{magicOrder} // '1') eq '1' && ($pc{magicLastNumber} // 1) == 1){
     # 他のカテゴリでは、既存の魔法一覧がある場合だけその採番を保持する。
     delete @pc{qw/magicNum magicOrder magicLastNumber/};
   }

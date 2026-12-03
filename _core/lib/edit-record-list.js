@@ -55,13 +55,14 @@ class RecordListEditor {
   }
 
   updateLastNumber(ids) {
-    let last = BigInt(this.lastNumberField.value);
+    let last = Number(this.lastNumberField.value);
     for(const id of ids){
-      if(!/^[1-9][0-9]*$/.test(id)){ continue; }
-      const number = BigInt(id);
-      if(number > last){ last = number; }
+      const number = Number(id);
+      if(/^[1-9][0-9]*$/.test(id) && Number.isSafeInteger(number)){
+        last = Math.max(last, number);
+      }
     }
-    this.lastNumberField.value = last.toString();
+    this.lastNumberField.value = last;
     return last;
   }
 
@@ -101,10 +102,11 @@ class RecordListEditor {
     const template = document.createElement('template');
     template.innerHTML = this.formTemplate.innerHTML.replaceAll(this.placeholder, ++this.lastFormNumber);
     const record = template.content.firstElementChild;
-    const ids = Array.from(this.forms.querySelectorAll('[data-record-link-id]'), input => input.value);
-    const nextId = (this.updateLastNumber(ids) + 1n).toString();
-    record.querySelector('[data-record-link-id]').value = nextId;
-    this.lastNumberField.value = nextId;
+    const number = this.updateLastNumber(Array.from(this.forms.querySelectorAll('[data-record-link-id]'), input => input.value)) + 1;
+    if(Number.isSafeInteger(number)){
+      record.querySelector('[data-record-link-id]').value = number;
+      this.lastNumberField.value = number;
+    }
     this.forms.append(record);
     const nameInput = this.register(record, record.previousElementSibling);
     this.changeOrder();
