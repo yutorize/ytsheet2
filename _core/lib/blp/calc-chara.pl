@@ -69,7 +69,11 @@ sub dataCalc {
   $NL{ageApp}        = normalizeListText($pc{ageApp}, 20);
   $NL{belong}        = normalizeListText($pc{belong}, 30);
   $NL{missing}       = normalizeListText($pc{missing}, 30);
-  $NL{level}         = limitInteger($pc{level}, 0, 999);
+  # 計算結果が指数表記になる場合も、上限超過として記録する。
+  my $level = $pc{level};
+  $NL{level} = $level > listIntegerOverflow() && $level == int($level)
+    ? listIntegerOverflow()
+    : limitListInteger($level, 0);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),

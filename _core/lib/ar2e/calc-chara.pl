@@ -292,7 +292,7 @@ sub dataCalc {
   $NL{classTitle}   = normalizeListText($pc{classTitle}, 20);
   $NL{homeArea}     = normalizeListText($pc{homeArea}, 30);
   $NL{guildName}    = normalizeListText($pc{guildName}, 108);
-  $NL{level}        = limitInteger($pc{level}, 1, 999);
+  $NL{level}        = limitListInteger($pc{level}, 1);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{name}, $NL{playerName}, formatListGroup($pc{group}),

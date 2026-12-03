@@ -136,7 +136,7 @@ sub dataCalc {
   $NL{age}           = normalizeListText($pc{age}, 20);
   $NL{height}        = normalizeListText($pc{height}, 20);
   $NL{weight}        = normalizeListText($pc{weight}, 20);
-  $NL{level}         = limitInteger($pc{level}, 1, 999);
+  $NL{level}         = limitListInteger($pc{level}, 1);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),

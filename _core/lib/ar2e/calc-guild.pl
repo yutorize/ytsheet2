@@ -49,7 +49,7 @@ sub dataCalc {
   $NL{playerName} = normalizeListText($pc{playerName}, 25);
   $NL{masterName} = normalizeListName($pc{masterName}, undef, 108);
   # ギルドレベルはサポート行数から1を引いた値。
-  $NL{level}      = limitInteger($pc{guildSupportNum}, 2, 1000) - 1;
+  $NL{level}      = limitInteger($pc{guildSupportNum}, 2, listIntegerOverflow() + 1) - 1;
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{guildName}, $NL{playerName}, formatListGroup($pc{group}, \@set::groups_guild),

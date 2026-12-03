@@ -99,7 +99,7 @@ foreach (@$pageLines) {
       PLAYER => $pc{player},
       GROUP  => $pc{group},
       EXP    => $pc{exp},
-      LV     => $pc{lv},
+      LV     => renderListInteger($pc{lv}, 999),
       HIDE   => $pc{hide},
     });
     push(@{$groupedLists{$pc{group}}}, @characters);
@@ -120,7 +120,7 @@ foreach (@$pageLines) {
       GENDER => renderGender($pc{gender}),
       AGE    => renderAge($pc{age}),
       EXP    => commify($pc{exp}),
-      LV     => $pc{lv},
+      LV     => renderListInteger($pc{lv}, 999),
       MAIN   => $classM,
       SUPPORT=> $classS,
       TITLE  => $classT,

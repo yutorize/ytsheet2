@@ -85,7 +85,7 @@ foreach (@$pageLines) {
       NAME   => renderCharacterName($pc{name}),
       PLAYER => $pc{player},
       GROUP  => $pc{group},
-      LV     => $pc{level},
+      LV     => renderListInteger($pc{level}, 999),
       HIDE   => $pc{hide},
     });
     push(@{$groupedLists{$pc{group}}}, @characters);
@@ -100,7 +100,7 @@ foreach (@$pageLines) {
       PLAYER  => $pc{player},
       GROUP   => $pc{group},
       LORD    => $pc{lord},
-      LV      => $pc{level},
+      LV      => renderListInteger($pc{level}, 999),
       COUNTS  => $pc{counts},
       PEERAGE => $pc{peerage},
       TAGS    => renderTagLinks($pc{tags}, $pc{session}),

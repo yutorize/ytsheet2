@@ -64,8 +64,7 @@ sub dataCalc {
   $NL{countryName} = normalizeListName($pc{countryName}, undef, 108);
   $NL{playerName}  = normalizeListText($pc{playerName}, 25);
   $NL{lordName}    = normalizeListName($pc{lordName}, undef, 108);
-  # 指数表記になる大きな値も、整数表記にして範囲を制限する。
-  $NL{level}       = limitInteger(sprintf('%.0f', $pc{level}), 1, 999);
+  $NL{level}       = max(1, min(listIntegerOverflow(), $pc{level}));
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{countryName}, $NL{playerName}, formatListGroup($pc{group}, [@set::groups, @set::groups_country]),

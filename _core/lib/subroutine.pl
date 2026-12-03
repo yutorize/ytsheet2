@@ -887,6 +887,14 @@ sub limitInteger {
   return max($min, min($max, 0 + $value));
 }
 
+### 一覧用の整数 --------------------------------------------------
+sub listIntegerOverflow { return 1_000_000_000; }
+sub limitListInteger {
+  my ($value, $min) = @_;
+  # 9桁までは実値、10億以上は一つの値として記録する。
+  return limitInteger($value, $min, listIntegerOverflow());
+}
+
 ### エポック秒 => 年-月-日 時:分 --------------------------------------------------
 sub epocToDate {
   my ($min, $hour, $day, $mon, $year) = (localtime(shift))[1..5];
