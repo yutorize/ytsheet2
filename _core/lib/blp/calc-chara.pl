@@ -2,8 +2,6 @@
 use strict;
 #use warnings;
 use utf8;
-use POSIX qw/isnan/;
-use Scalar::Util qw/looks_like_number/;
 
 sub dataCalc {
   my %pc = %{$_[0]};
@@ -71,10 +69,7 @@ sub dataCalc {
   $NL{ageApp}        = normalizeListText($pc{ageApp}, 20);
   $NL{belong}        = normalizeListText($pc{belong}, 30);
   $NL{missing}       = normalizeListText($pc{missing}, 30);
-  my $level = $pc{level};
-  $NL{level} = looks_like_number($level) && !isnan($level)
-    ? max(0, min(999, 0 + $level))
-    : '';
+  $NL{level}         = limitInteger($pc{level}, 0, 999);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{characterName}, $NL{playerName}, $pc{group},
