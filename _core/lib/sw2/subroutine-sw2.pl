@@ -877,6 +877,10 @@ sub joinRecordListValues {
     $value;
   } @_;
 }
+sub limitRecordListCount {
+  splice @_, 100 if @_ > 100;
+  return @_;
+}
 sub limitRecordListValues {
   my ($remaining, @values) = @_;
   my @kept;
@@ -904,8 +908,7 @@ sub formatRecordListNames {
 
   # 検索用の名前と山括弧の表記をそろえてから重複を除く。
   unshift @names, escapeThanSign($displayName) unless $hasPageTitle;
-  @names = deduplicate(grep { length } @names);
-  splice @names, 100 if @names > 100;
+  @names = limitRecordListCount(deduplicate(grep { length } @names));
 
   # タイトルなしの行では先頭の項目が表示名になる。
   unshift @names, '' if !$hasPageTitle && $displayName eq '' && @names;
@@ -963,7 +966,7 @@ sub itemListDisplayCategory {
 
 my $itemListAgesPrefix = 'v1>';
 sub formatItemListAges {
-  my @ages = deduplicate(grep { length } map { normalizeListText($_, 25) } @_);
+  my @ages = limitRecordListCount(deduplicate(grep { length } map { normalizeListText($_, 25) } @_));
   return @ages ? $itemListAgesPrefix.joinRecordListValues(@ages) : '';
 }
 

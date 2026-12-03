@@ -61,7 +61,7 @@ sub dataCalc {
   }
   $NL{itemName} = formatRecordListNames(itemSheetName(\%pc), defined($records->sheetTitle(\%pc)), @names);
   # カテゴリの一致判定と集約を終えてから、一覧に格納する値を切り詰める。
-  $NL{category} = joinRecordListValues(map { truncateListText($_, 50) } @categories);
+  $NL{category} = joinRecordListValues(map { truncateListText($_, 50) } limitRecordListCount(@categories));
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{itemName}, $NL{author}, $NL{category}, $NL{price}, $NL{age}, $NL{summary}, $NL{type},
