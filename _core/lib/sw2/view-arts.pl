@@ -13,7 +13,7 @@ my $magicRecords = magicRecordList();
 my $magicLinkId;
 (my $pcRef, my $SHEET) = setupViewBase(
   unescapeLinesRe   => qr/(?:Effect|Description|Note|QnA)$/,
-  unescapeSkipKeys  => [qw/schoolItemList/],
+  unescapeSkipKeys  => ['schoolItemList', $magicRecords->orderKey()],
   maskSkipKeys      => ['category'],
   nameSub           => \&setArtsName,
   logListSub        => sub { setRecordLogLinks(@_, $magicRecords, $magicLinkId, 'magic'); },

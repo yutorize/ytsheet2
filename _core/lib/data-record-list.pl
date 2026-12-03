@@ -21,6 +21,7 @@ sub new {
 sub key           { return $_[0]{key}; }
 sub label         { return $_[0]{label}; }
 sub nameField     { return $_[0]{nameField}; }
+sub orderKey      { return $_[0]{orderKey}; }
 sub formOrderKey  { return $_[0]{formOrderKey}; }
 sub lastNumberKey { return $_[0]{lastNumberKey}; }
 sub linkIdField   { return $_[0]->prefix($_[1]).$_[0]{key}.'LinkId'; }

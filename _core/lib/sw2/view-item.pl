@@ -14,6 +14,7 @@ my $itemLinkId;
 (my $pcRef, my $SHEET) = setupViewBase(
   unescapeLinesKeys => ['description'],
   unescapeLinesRe => qr/^(?:item[0-9]+_)?effects$/,
+  unescapeSkipKeys => [$records->orderKey()],
   nameSub => sub {
     my ($pc) = @_;
     # 全体が非公開の場合は、リンクIDの有効・無効から件数が分からないようにする。
