@@ -1530,8 +1530,8 @@ sub importSheetData {
   my $self = CGI->new()->url;
   my ($base, $query) = split /\?/, ($setUrl =~ s/#.*\z//r), 2;
   my $params = CGI->new($query // '');
-  my $magicNumber = defined &selectMagicData ? scalar $params->param('magic') : undef;
-  my $sameMagicInstall = defined($magicNumber) &&
+  my $magicLinkId = defined &selectMagicData ? scalar $params->param('magic') : undef;
+  my $sameMagicInstall = defined($magicLinkId) &&
     ($base =~ s{/index\.cgi\z}{/}r) eq ($self =~ s{/index\.cgi\z}{/}r);
   my $id = $params->param('id');
   if(defined($id) && $id ne '' && ($base eq $self || $sameMagicInstall)){
@@ -1563,7 +1563,7 @@ sub importSheetData {
         return $returnError->('403:閲覧・編集に制限がかかっており、コンバートできないデータです。');
       }
     }
-    if($type eq 'a' && defined $magicNumber){
+    if($type eq 'a' && defined $magicLinkId){
       if(my $log = $params->param('log') || $params->param('backup')){
         my @logLines = readSheetRecordLines($dataDir, $file, 'logs', $log, softError => 1);
         return $returnError->('404:指定された過去ログが見つかりませんでした。') unless @logLines;
@@ -1574,7 +1574,7 @@ sub importSheetData {
         @pc{@latestKeys} = @latestValues;
       }
       if($pc{category} eq 'magic'){
-        my ($magic, $message) = selectMagicData(\%pc, $magicNumber);
+        my ($magic, $message) = selectMagicData(\%pc, $magicLinkId);
         return $returnError->($message) unless $magic;
         %pc = %$magic;
       }

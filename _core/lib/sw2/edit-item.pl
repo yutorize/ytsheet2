@@ -18,7 +18,7 @@ my ($data, undef, $message, $latest) = loadSheetData(
   $::mode eq 'edit' ? $records->lastNumberKey() : (),
 );
 our %pc = %{ $data };
-if(my $formError = $records->normalizeForm(\%pc)){ error($formError); }
+if(my $formError = $records->normalizeForm(\%pc, allowInvalidIds => 1)){ error($formError); }
 
 our $isNewSheet = isNewSheet();
 

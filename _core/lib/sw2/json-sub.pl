@@ -18,13 +18,13 @@ sub addJsonData {
     ($recordParam, $selectRecord) = ('magic', \&selectMagicData);
   }
   if(defined $recordParam && defined $::in{$recordParam}){
-    my $number = $::in{$recordParam};
-    my ($record, $message) = $selectRecord->(\%pc, $number);
+    my $linkId = $::in{$recordParam};
+    my ($record, $message) = $selectRecord->(\%pc, $linkId);
     error($message) if !$record;
     %pc = %$record;
     if($::in{id} && $pc{sheetURL}){
-      $pc{sheetURL} .= "&$recordParam=$number";
-      $pc{sheetURL} .= '&log='.CGI::escape($::in{log}) if $recordParam eq 'magic' && $::in{log};
+      $pc{sheetURL} .= "&$recordParam=$linkId";
+      $pc{sheetURL} .= '&log='.CGI::escape($::in{log}) if $::in{log};
     }
   }
   $pc{'gameVersion'} = $::SW2_0 ? '2.0' : '2.5';

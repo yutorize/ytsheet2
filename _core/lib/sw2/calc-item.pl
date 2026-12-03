@@ -10,7 +10,8 @@ sub dataCalc {
   my %pc = %{$_[0]};
 
   my $records = itemRecordList();
-  if(my $formError = $records->normalizeForm(\%pc)){ error($formError); }
+  my $saving = ($::in{mode} // '') =~ /\A(?:make|save)\z/;
+  if(my $formError = $records->normalizeForm(\%pc, requireLinkIds => $saving)){ error($formError); }
   my $itemNum = $records->count(\%pc);
   $pc{itemNum} = $itemNum;
   delete $pc{pageTitle} if $itemNum == 1;

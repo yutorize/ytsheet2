@@ -681,25 +681,33 @@ sub renderAddDelButtons {
     . input($numKey, 'hidden');
 }
 ### 複数レコードを持つシートの編集欄 --------------------------------------------------
-# prepareForm が返した固定番号の順と、接頭辞を受け取る入力欄の描画関数を指定する。
+# prepareForm が返した欄番号と、接頭辞を受け取る入力欄の描画関数を指定する。
 sub renderRecordList {
   my ($records, $order, $renderFields) = @_;
   my $key = $records->key;
   my $label = escapePcData($records->label);
   my $placeholder = 'RECORD_NUMBER';
+  local $::pc{$records->linkIdField($placeholder)} = '';
+  my $help = "$key-link-id-help";
+  my $hasLinkIds = $records->order(\%::pc);
   my $renderForm = sub {
     my ($number) = @_;
     my $prefix = $records->prefix($number);
     my $name = $prefix.$records->nameField();
     return <<~"HTML";
     <div class="box input-data $key-form" id="$key-row$number" data-record-number="$number" data-record-name="$name" tabindex="-1">
-      <h2>$label $number</h2>
+      <h2 data-record-heading>$label $number</h2>
+      <dl class="record-link-id"><dt><label for="$key-link-id-$number">リンクID</label><dd>
+        @{[ input $records->linkIdField($number), 'text', '', qq|id="$key-link-id-$number" data-record-link-id aria-describedby="$help" autocomplete="off" spellcheck="false"| ]}
+      </dl>
       @{[ $renderFields->($prefix) ]}
     </div>
     HTML
   };
   return <<~"HTML";
   <div id="$key-records" data-record-label="$label" data-record-placeholder="$placeholder">
+    <p id="$help" class="annotate">リンクIDには半角英数字・ハイフン・アンダーバーを使えます。変更や再利用は共有済みリンクに影響します。</p>
+    @{[ !$hasLinkIds ? '<p>未入力または無効なリンクIDがあります。共有済みのURLがあれば、対応する項目に同じリンクIDを入力してください。</p>' : '' ]}
     <div class="box" id="$key-order" data-record-order-panel hidden>
       <h2>${label}の並べ替え</h2>
       <ul class="record-order-list" id="$key-order-list" data-record-order></ul>
