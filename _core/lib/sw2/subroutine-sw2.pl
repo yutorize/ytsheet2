@@ -876,7 +876,7 @@ sub unescapeRecordListSeparators {
   return $_[0] =~ s/$recordListSeparatorEntity/chr($1)/ger;
 }
 sub joinRecordListValues {
-  return join $recordListSeparator, map { escapeThanSign(escapeThanSeparator($_)) } @_;
+  return join $recordListSeparator, map { escapeThanSign(escapeSeparator($_)) } @_;
 }
 sub limitRecordListCount {
   splice @_, 100 if @_ > 100;

@@ -1040,10 +1040,18 @@ sub escapeThanSign {
   $text =~ s/>/&gt;/g;
   return $text;
 }
-sub escapeThanSeparator {
+sub escapeSeparator {
   my $text = shift;
   $text =~ s/␞/&#9246;/g;
   $text =~ s/␟/&#9247;/g;
+  return $text;
+}
+
+### アンスケープ --------------------------------------------------
+sub unescapeSeparator {
+  my $text = shift;
+  $text =~ s/&#9246;/␞/g;
+  $text =~ s/&#9247;/␟/g;
   return $text;
 }
 

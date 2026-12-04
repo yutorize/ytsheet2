@@ -75,34 +75,10 @@ if($::in{sub} ne ''){
   } @lines;
 }
 
-sub artsListDisplayInfo {
-  my ($name, $category) = @_;
-  return recordListDisplayInfo($name) if $category eq 'magic';
-  return ($name // '', 0);
-}
-
-sub renderMagicListSubcategory {
-  my ($sub) = @_;
-  my ($class, @levels) = split '／', ($sub // ''), -1;
-  my $isRank = ($class // '') =~ /(?:属性|特殊)妖精魔法|秘奥魔法/;
-  foreach my $level (@levels){
-    my ($number) = parseMagicListLevel($level);
-    $level = $isRank ? "ランク$number" : "${number}レベル" if defined $number;
-  }
-  return join '／', $class // '', @levels;
-}
-
 ### ソート --------------------------------------------------
 if($::in{sort}){
   my $s = $::in{sort};
-  if($s eq 'name'){
-    my @names = map {
-      my $row = splitField($_);
-      my ($name) = artsListDisplayInfo($row->{name}, $row->{category});
-      $name;
-    } @lines;
-    @lines = @lines[sort { $names[$a] cmp $names[$b] } 0 .. $#names];
-  }
+  if   ($s eq 'name')  { my @t = map { capRecordListField($_,'name') } @lines; @lines = @lines[sort {$t[$a] cmp $t[$b]} 0 .. $#t]; }
   elsif($s eq 'author'){ my @t = map { capField($_,'author') } @lines; @lines = @lines[sort {$t[$a] cmp $t[$b]} 0 .. $#t]; }
   elsif($s eq 'date')  { my @t = map { capField($_,'date')   } @lines; @lines = @lines[sort {$t[$b] <=> $t[$a]} 0 .. $#t]; }
 }
@@ -129,8 +105,8 @@ foreach (@$pageLines) {
   $pc{sub} = '―' if $category eq 'skill';
   
   #名前
-  my ($name, $hasPageTitle) = artsListDisplayInfo($pc{name}, $category);
-  $pc{name} = $name;
+  my $hasPageTitle;
+  ($pc{name}, $hasPageTitle) = parseRecordListDisplay($pc{name}, $category) if $category eq 'magic';
   my $showMagicName = $category eq 'magic' && !$hasPageTitle;
   if($pc{category} eq 'school' || $showMagicName){
     (my $divineMark, $pc{name}) = extractDivineMark($pc{name}) if $showMagicName && $pc{sub} =~ /神聖魔法/;
@@ -148,7 +124,7 @@ foreach (@$pageLines) {
     "NAME" => $pc{name},
     "AUTHOR" => $pc{author},
     "CATEGORY" => thinIfLong($renderCategory, 4),
-    "SUB" => renderSub($pc{sub}),
+    "SUB" => renderSubcategory($pc{sub}),
     "SUMMARY" => $pc{summary},
     "TAGS"   => renderTagLinks($pc{tags}, $pc{session}),
     "DATE"   => renderUpdateTime($pc{date}),
@@ -157,13 +133,24 @@ foreach (@$pageLines) {
   
   push(@{$groupedLists{$pc{category}}}, @characters);
 }
-sub renderSub {
+sub renderSubcategory {
   my @texts = split('／', shift);
   foreach(@texts){
     s/(\p{Han}+)/<wbr>$1<wbr>/g;
     $_ = "<span>$_</span>";
   }
   return '<div>'.join('／', @texts).'</div>';
+}
+
+sub renderMagicListSubcategory {
+  my ($sub) = @_;
+  my ($class, @levels) = split '／', ($sub // ''), -1;
+  my $isRank = ($class // '') =~ /(?:属性|特殊)妖精魔法|秘奥魔法/;
+  foreach my $level (@levels){
+    my ($number) = parseMagicListLevel($level);
+    $level = $isRank ? "ランク$number" : "${number}レベル" if defined $number;
+  }
+  return join '／', $class // '', @levels;
 }
 
 ### テンプレートへ入力 ###############################################################################

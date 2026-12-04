@@ -67,14 +67,7 @@ else {
 ### ソート --------------------------------------------------
 if($::in{sort}){
   my $s = $::in{sort};
-  if($s eq 'name'){
-    my @titles = map {
-      my $row = splitField($_);
-      my ($title) = recordListDisplayInfo($row->{name});
-      $title;
-    } @lines;
-    @lines = @lines[sort { $titles[$a] cmp $titles[$b] } 0 .. $#titles];
-  }
+  if   ($s eq 'name')  { my @t = map { capRecordListField($_,'name') } @lines; @lines = @lines[sort {$t[$a] cmp $t[$b]} 0 .. $#t]; }
   elsif($s eq 'author'){ my @t = map { capField($_,'author') } @lines; @lines = @lines[sort {$t[$a] cmp $t[$b]} 0 .. $#t]; }
   elsif($s eq 'date')  { my @t = map { capField($_,'date')   } @lines; @lines = @lines[sort {$t[$b] <=> $t[$a]} 0 .. $#t]; }
 }
@@ -95,8 +88,8 @@ foreach (@$pageLines) {
   );
   
   #名称とカテゴリの表示
-  ($pc{name}) = recordListDisplayInfo($pc{name});
-  ($pc{category}) = recordListDisplayInfo($pc{category});
+  ($pc{name}) = parseRecordListDisplay($pc{name});
+  ($pc{category}) = parseRecordListDisplay($pc{category});
   $pc{category} =~ s/[ 　]/<br>/g;
 
   #価格
