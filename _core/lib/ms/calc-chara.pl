@@ -58,11 +58,12 @@ sub dataCalc {
   $NL{clan}          = normalizeListText($pc{clan}, 108);
   $NL{clanEmotion}   = normalizeListText($pc{clanEmotion}, 30);
   $NL{address}       = normalizeListText($pc{address}, 30);
+  $NL{$_} = limitListInteger($pc{$_}, -listIntegerOverflow(), calculated => 1) foreach qw/level endurance/;
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), getLastSession(\%pc),
-    $pc{level}, $pc{endurance}, $NL{taxa}, $NL{home}, $NL{origin}, $NL{background},
+    $NL{level}, $NL{endurance}, $NL{taxa}, $NL{home}, $NL{origin}, $NL{background},
     $NL{clan}, $NL{clanEmotion}, $NL{address},
   ).'<>';
 

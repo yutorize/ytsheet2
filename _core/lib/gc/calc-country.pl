@@ -65,11 +65,12 @@ sub dataCalc {
   $NL{playerName}  = normalizeListText($pc{playerName}, 25);
   $NL{lordName}    = normalizeListName($pc{lordName}, undef, 108);
   $NL{level}       = max(1, min(listIntegerOverflow(), $pc{level}));
+  $NL{countsTotal} = limitListInteger($pc{countsTotal}, -listIntegerOverflow(), calculated => 1);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{countryName}, $NL{playerName}, formatListGroup($pc{group}, [@set::groups, @set::groups_country]),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
-    $NL{lordName}, $NL{level}, $pc{countsTotal}, $pc{peerage},
+    $NL{lordName}, $NL{level}, $NL{countsTotal}, $pc{peerage},
     getLastSession(\%pc),
   ).'<>';
 

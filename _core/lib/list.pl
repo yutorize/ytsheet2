@@ -48,6 +48,7 @@ sub parseRecordListDisplay {
 
 sub renderListInteger {
   my ($value, $max) = @_;
+  $max //= listIntegerOverflow() - 1;
   return "${max}+" if defined($value) && isInteger($value) && $value > $max;
   return $value;
 }
@@ -452,6 +453,7 @@ sub filterRange {
   my $maxKey = $args{maxKey} || "${key}-max";
   my $minValueOf = $args{minValueOf};
   my $maxValueOf = $args{maxValueOf};
+  my $underflowValue = $args{underflowValue};
   my $overflowValue = $args{overflowValue};
 
   if   ($::in{$minKey} eq $::in{$maxKey}){ $::in{$key} = $::in{$minKey}; }
@@ -463,7 +465,7 @@ sub filterRange {
   if($::in{$minKey} ne '') {
     @lines = grep {
       my $value = $minValueOf ? $minValueOf->(($_ =~ $regex)[0]) : ($_ =~ $regex)[0];
-      $value >= $::in{$minKey}
+      (!defined($underflowValue) || $value != $underflowValue) && $value >= $::in{$minKey}
     } @lines;
   }
   if($::in{$maxKey} ne '') {

@@ -137,12 +137,13 @@ sub dataCalc {
   $NL{height}        = normalizeListText($pc{height}, 20);
   $NL{weight}        = normalizeListText($pc{weight}, 20);
   $NL{level}         = limitListInteger($pc{level}, 1);
+  $NL{expTotal}      = limitListInteger($pc{expTotal}, -listIntegerOverflow(), calculated => 1);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     $NL{class}, $NL{style}, $NL{styleSub}, $NL{works},
-    $NL{level}, $pc{expTotal},
+    $NL{level}, $NL{expTotal},
     $NL{country}, $NL{gender}, $NL{age}, $NL{height}, $NL{weight},
     getLastSession(\%pc),
   ).'<>';

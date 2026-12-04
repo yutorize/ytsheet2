@@ -65,6 +65,8 @@ my @lines = loadLines();
   maxKey => 'exp-max',
   minValueOf => sub { return $_[0] - 130 },
   maxValueOf => sub { return $_[0] - 130 },
+  underflowValue => -listIntegerOverflow(),
+  overflowValue => listIntegerOverflow(),
 ) if hasInteger($::in{'exp-min'}, $::in{'exp-max'});
 
 ## ブリード検索
@@ -161,7 +163,7 @@ foreach (@$pageLines) {
       NAME     => renderCharacterName($pc{name}),
       PLAYER   => $pc{player},
       GROUP    => $pc{group},
-      EXP      => commify($pc{exp}-130),
+      EXP      => $pc{exp} ne '' ? commify(renderListInteger($pc{exp} - 130)) : '',
       AGE      => renderAge($pc{age}),
       GENDER   => renderGender($pc{gender}),
       SIGN     => $pc{sign},

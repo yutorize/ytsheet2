@@ -927,6 +927,7 @@ sub dataCalc {
   $NL{gender}     = normalizeListText($pc{gender}, 20);
   $NL{age}        = normalizeListText($pc{age}, 20);
   $NL{faith}      = normalizeListText($faith, 50);
+  $NL{expTotal}   = limitListInteger($pc{expTotal}, -listIntegerOverflow(), calculated => 1);
   my $classlv;
   foreach my $class (@data::class_list){
     my $id = $classData{$class} && $classData{$class}{id};
@@ -949,7 +950,7 @@ sub dataCalc {
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{name}, $NL{playerName}, formatListGroup($pc{group}),
-    $pc{expTotal}, $NL{rank}, $NL{race}, $NL{gender}, $NL{age}, $NL{faith},
+    $NL{expTotal}, $NL{rank}, $NL{race}, $NL{gender}, $NL{age}, $NL{faith},
     $classlv, getLastSession(\%pc),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     ($pc{fellowPublic} ? 1 : ''),

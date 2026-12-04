@@ -245,6 +245,7 @@ sub dataCalc {
   $NL{age}           = normalizeListText($pc{age}, 20);
   $NL{rank}          = normalizeListText($pc{rank}, 20);
   $NL{faith}         = normalizeListText($pc{faith}, 20);
+  $NL{expTotal}      = limitListInteger($pc{expTotal}, -listIntegerOverflow(), calculated => 1);
   my $classlv;
   foreach my $class (@data::class_list){
     $classlv .= $pc{'lv'.$data::class{$class}{id}}.'/';
@@ -253,7 +254,7 @@ sub dataCalc {
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), getLastSession(\%pc),
-    $pc{expTotal}, $pc{level}, $classlv,
+    $NL{expTotal}, $pc{level}, $classlv,
     $NL{race}, $NL{raceBase}, $NL{gender}, $NL{age}, $NL{rank}, $NL{faith},
   ).'<>';
 

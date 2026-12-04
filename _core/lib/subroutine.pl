@@ -4,6 +4,7 @@ use utf8;
 use open ":utf8";
 use CGI::Cookie;
 use List::Util qw/max min any/;
+use Scalar::Util qw/looks_like_number/;
 use Fcntl qw(:DEFAULT :flock);
 use File::Copy qw/move/;
 use File::Basename qw/dirname/;
@@ -890,9 +891,14 @@ sub limitInteger {
 ### 一覧用の整数 --------------------------------------------------
 sub listIntegerOverflow { return 1_000_000_000; }
 sub limitListInteger {
-  my ($value, $min) = @_;
+  my ($value, $min, %opt) = @_;
   # 9桁までは実値、10億以上は一つの値として記録する。
-  return limitInteger($value, $min, listIntegerOverflow());
+  my $max = listIntegerOverflow();
+  # 計算結果が指数表記になっていても、整数なら数値として上限を適用する。
+  if($opt{calculated} && looks_like_number($value) && $value == int($value)){
+    return max($min, min($max, 0 + $value));
+  }
+  return limitInteger($value, $min, $max);
 }
 
 ### エポック秒 => 年-月-日 時:分 --------------------------------------------------

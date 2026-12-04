@@ -71,7 +71,7 @@ sub dataCalc {
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
     $NL{class}, $NL{negaiOutside}, $NL{negaiInside},
     $NL{gender}, $NL{age}, $NL{belong}, ($pc{partner2On} ? 1 : ''),
-    $kizuna_count, $hibiware_count, getLastSession(\%pc),
+    limitListInteger($kizuna_count, 0), limitListInteger($hibiware_count, 0), getLastSession(\%pc),
   ).'<>';
 
   return %pc;

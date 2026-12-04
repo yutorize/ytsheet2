@@ -38,12 +38,13 @@ sub dataCalc {
   $NL{base}       = normalizeListText($pc{base}, 30);
   $NL{belong}     = normalizeListText($pc{belong}, 30);
   $NL{rule}       = normalizeListText($pc{rule}, 50);
+  $NL{level}      = limitListInteger($pc{level}, -listIntegerOverflow(), calculated => 1);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{clanName}, $NL{playerName},
     (@set::groups_clan ? formatListGroup($pc{group}, [@set::groups, @set::groups_clan]) : ''),
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), getLastSession(\%pc),
-    $pc{level}, $NL{base}, $NL{belong}, $NL{rule}, $NL{leaderName},
+    $NL{level}, $NL{base}, $NL{belong}, $NL{rule}, $NL{leaderName},
   ).'<>';
 
   return %pc;
