@@ -45,34 +45,23 @@ my @lines = loadLines();
 ### 検索フィルタ #####################################################################################
 @lines = filterTag(@lines)   if $::in{tag};
 @lines = filterImage(@lines) if $::in{image};
+@lines = filterContainsRegex(lines => \@lines, key => 'name', flags => 'i') if $::in{name};
 @lines = filterContainsRegex(lines => \@lines, key => 'author', flags => 'i') if $::in{author};
-## 名称・カテゴリ・製作時期
+@lines = filterContainsRegex(lines => \@lines, key => 'age') if $::in{age};
+
+## カテゴリ検索
+my @categoryQuery = split(/\s/, $::in{category});
 if($::in{category} eq 'all'){
   $::in{category} = '';
+  $INDEX->param(category => "");
 }
-my @categoryQuery = split(/\s+/, $::in{category});
-$INDEX->param(category => "@categoryQuery");
-my @categoryTerms = map {
-  my $term = $_;
-  my $exclude = $term =~ s/^-//;
-  [$exclude, compileRecordListSearch($term)];
-} @categoryQuery;
-my $matchName = $::in{name} ne '' ? compileRecordListSearch($::in{name}, ignoreCase => 1) : undef;
-my $matchAge = $::in{age} ? compileRecordListSearch($::in{age}) : undef;
-if($matchName || @categoryTerms || $matchAge){
-  @lines = grep { matchItemListSearch(splitField($_), $matchName, \@categoryTerms, $matchAge) } @lines;
-}
-
-sub matchItemListSearch {
-  my ($row, $matchName, $categoryTerms, $matchAge) = @_;
-  return 0 if $matchName && !$matchName->($row->{name});
-  return 0 if $matchAge && !$matchAge->($row->{age});
-  foreach my $term (@$categoryTerms){
-    my ($exclude, $matchCategory) = @$term;
-    my $matches = $matchCategory->($row->{category});
-    return 0 if $exclude ? $matches : !$matches;
+else {
+  foreach (@categoryQuery) {
+    my $q = $_;
+    if($q =~ s/^-//){ @lines = grep { !/^(?:[^<]*<>){6}[^<]*?\Q$q\E/ } @lines; } #マイナス検索
+    else            { @lines = grep { /^(?:[^<]*<>){6}[^<]*?\Q$q\E/ } @lines; }
   }
-  return 1;
+  $INDEX->param(category => "@categoryQuery");
 }
 
 ### ソート --------------------------------------------------

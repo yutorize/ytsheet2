@@ -175,7 +175,7 @@ sub listQueryInfo {
     $::in{$key} = decode('utf8', $::in{$key});
     $template->param(kebabToCamel($key).'Input' => $::in{$key});
     $template->param(tagQuery => uri_escape_utf8($::in{$key})) if $key eq 'tag';
-    $::in{$key} = escapeThanSign($::in{$key});
+    $::in{$key} = escapeThanSign(escapeThanSeparator($::in{$key}));
     $template->param(kebabToCamel($key) => $::in{$key});
 
     if (exists $excludeFromQLinks{$key}){

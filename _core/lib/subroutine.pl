@@ -961,7 +961,7 @@ sub normalizeListName {
 sub listTextPrefix {
   my ($text, $max) = @_;
   # escapePcDataで生成する文字参照は1文字分として数える。
-  my ($prefix) = ($text // '') =~ /\A((?:&(?:amp|quot|lt|gt);|.){0,$max})/s;
+  my ($prefix) = ($text // '') =~ /\A((?:&(?:amp|quot|lt|gt|#9246|#9247);|.){0,$max})/s;
   return $prefix;
 }
 
@@ -1009,6 +1009,8 @@ sub escapePcData {
   $text =~ s/"/&quot;/g;
   $text =~ s/</&lt;/g;
   $text =~ s/>/&gt;/g;
+  $text =~ s/␞/&#9246;/g;
+  $text =~ s/␟/&#9247;/g;
   $text =~ tr/\r\n//d;
   return $text;
 }
@@ -1038,6 +1040,13 @@ sub escapeThanSign {
   $text =~ s/>/&gt;/g;
   return $text;
 }
+sub escapeThanSeparator {
+  my $text = shift;
+  $text =~ s/␞/&#9246;/g;
+  $text =~ s/␟/&#9247;/g;
+  return $text;
+}
+
 
 ### タグ変換 --------------------------------------------------
 sub unescapeTags {
