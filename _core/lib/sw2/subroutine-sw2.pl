@@ -870,11 +870,6 @@ sub selectItemData { return $itemRecords->select(@_); }
 sub itemSheetName { return $itemRecords->sheetName(@_); }
 my $recordListDisplaySeparator = '␞';
 my $recordListSeparator = '␟';
-my $recordListSeparatorCodes = join '|', map { ord($_) } $recordListDisplaySeparator, $recordListSeparator;
-my $recordListSeparatorEntity = qr/&#($recordListSeparatorCodes);/;
-sub unescapeRecordListSeparators {
-  return $_[0] =~ s/$recordListSeparatorEntity/chr($1)/ger;
-}
 sub joinRecordListValues {
   return join $recordListSeparator, map { escapeThanSign(escapeSeparator($_)) } @_;
 }
@@ -884,7 +879,7 @@ sub limitRecordListCount {
 }
 sub splitRecordListValues {
   my $field = shift // '';
-  return map { unescapeRecordListSeparators($_) }
+  return map { unescapeSeparator($_) }
     split /\Q$recordListSeparator\E/, $field, -1;
 }
 sub formatRecordListNames {
@@ -903,17 +898,6 @@ sub formatRecordListNames {
   return $field;
 }
 
-sub recordListDisplayInfo {
-  my $field = shift // '';
-  my ($display, $values) = split /\Q$recordListDisplaySeparator\E/, $field, 2;
-  if(defined $values){
-    # 先頭の名称が空欄のときは、検索用の値だけが区切りの後に入る。
-    my $hasTitle = $display ne '' || $values eq '';
-    return (unescapeRecordListSeparators($display), $hasTitle);
-  }
-  my ($first) = split /\Q$recordListSeparator\E/, $field, 2;
-  return (unescapeRecordListSeparators($first // ''), 0);
-}
 sub splitItemListCategoryLabels {
   return map { [deduplicate(split ' ', $_)] } @_;
 }

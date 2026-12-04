@@ -106,7 +106,7 @@ foreach (@$pageLines) {
   
   #名前
   my $hasPageTitle;
-  ($pc{name}, $hasPageTitle) = parseRecordListDisplay($pc{name}, $category) if $category eq 'magic';
+  ($pc{name}, $hasPageTitle) = parseRecordListDisplay($pc{name}) if $category eq 'magic';
   my $showMagicName = $category eq 'magic' && !$hasPageTitle;
   if($pc{category} eq 'school' || $showMagicName){
     (my $divineMark, $pc{name}) = extractDivineMark($pc{name}) if $showMagicName && $pc{sub} =~ /神聖魔法/;
