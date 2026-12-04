@@ -1548,8 +1548,9 @@ sub importSheetData {
   my ($base, $query) = split /\?/, ($setUrl =~ s/#.*\z//r), 2;
   my $params = CGI->new($query // '');
   my $magicLinkId = defined &selectMagicData ? scalar $params->param('magic') : undef;
-  my $requestedLog = $OPT{useLog} ? scalar $params->param('log') : undef;
-  my $sameRecordInstall = ($requestedLog || defined($magicLinkId)) &&
+  my $itemLinkId = defined &selectItemData ? scalar $params->param('item') : undef;
+  my $log = $params->param('log');
+  my $sameRecordInstall = (($OPT{useLog} && $log) || defined($magicLinkId) || defined($itemLinkId)) &&
     ($base =~ s{/index\.cgi\z}{/}r) eq ($self =~ s{/index\.cgi\z}{/}r);
   my $id = $params->param('id');
   if(defined($id) && $id ne '' && ($base eq $self || $sameRecordInstall)){
@@ -1582,9 +1583,9 @@ sub importSheetData {
       }
     }
     my $selectMagic = $type eq 'a' && defined $magicLinkId;
-    my $log = $requestedLog;
-    $log ||= $params->param('log') || $params->param('backup') if $selectMagic;
-    if($log){
+    my $selectItem = $type eq 'i' && defined $itemLinkId;
+    $log ||= $params->param('backup') if $selectMagic;
+    if($log && ($OPT{useLog} || $type eq 'i' || $selectMagic)){
       my @logLines = readSheetRecordLines($dataDir, $file, 'logs', $log, softError => 1);
       return $returnError->('404:指定された過去ログが見つかりませんでした。') unless @logLines;
 
@@ -1593,10 +1594,12 @@ sub importSheetData {
       %pc = $parseData->(@logLines);
       @pc{@latestKeys} = @latestValues;
     }
-    if($selectMagic){
-      my ($magic, $message) = selectMagicData(\%pc, $magicLinkId);
-      return $returnError->($message) unless $magic;
-      %pc = %$magic;
+    if($selectMagic || $selectItem){
+      my ($record, $message) = $selectMagic
+        ? selectMagicData(\%pc, $magicLinkId)
+        : selectItemData(\%pc, $itemLinkId);
+      return $returnError->($message) unless $record;
+      %pc = %$record;
     }
     my $mainSuffix = imageSuffix($pc{mainImage});
     foreach my $imageNo (1 .. ($set::image_maxcount || 1)){

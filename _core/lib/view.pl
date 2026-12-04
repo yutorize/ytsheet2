@@ -11,6 +11,7 @@ our $LOGIN_ID = check;
 our $file;
 my $type;
 my $author;
+my ($recordKey, $recordLinkId);
 our %convData = ();
 
 $::in{log} ||= $::in{backup};
@@ -237,6 +238,7 @@ sub setRecordViewParams {
   my ($sheet, $key, $linkId, $name) = @_;
   return unless defined $linkId;
 
+  ($recordKey, $recordLinkId) = ($key, $linkId);
   my $query = "&$key=$linkId";
   $query .= '&log='.uri_escape_utf8($::in{log}) if $::in{log};
   $sheet->param(recordViewQuery => $query, ogUrl => $sheet->param('ogUrl').$query);
@@ -578,10 +580,9 @@ sub setSheetMenu {
   push(@menu, @_);
   if($::in{url}){ # コンバートビュー
     my $sourceURL = $::in{url};
-    my $magicLinkId = $template->param('magicLinkId');
-    if(defined($magicLinkId) && length($magicLinkId)){
+    if(defined($recordKey) && defined($recordLinkId)){
       $sourceURL =~ s/#.*\z//;
-      $sourceURL .= "&magic=$magicLinkId" unless $sourceURL =~ /[?&;]magic=/;
+      $sourceURL .= "&$recordKey=$recordLinkId" unless $sourceURL =~ /[?&;]\Q$recordKey\E=/;
     }
     push(@menu, { TEXT => 'コンバート', ICON => 'input', TYPE => "href", VALUE => './?mode=convert&url='.CGI::escape($sourceURL) });
   }
