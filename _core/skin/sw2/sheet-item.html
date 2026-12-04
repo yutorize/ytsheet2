@@ -91,9 +91,9 @@
         </TMPL_LOOP>
       </ul></TMPL_IF>
       
-      <TMPL_UNLESS multipleItems>
+      <TMPL_IF itemSheetURL>
         <p class="small"><a href="<TMPL_VAR itemSheetURL ESCAPE=HTML>">シート全体を表示</a></p>
-      </TMPL_UNLESS>
+      </TMPL_IF>
 
       <TMPL_LOOP Items>
         <section class="item-data" id="item-<TMPL_VAR ANCHOR>">
