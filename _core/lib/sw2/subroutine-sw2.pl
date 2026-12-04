@@ -870,17 +870,13 @@ sub selectItemData { return $itemRecords->select(@_); }
 sub itemSheetName { return $itemRecords->sheetName(@_); }
 my $recordListDisplaySeparator = '␞';
 my $recordListSeparator = '␟';
-my $recordListSeparators = qr/[\Q$recordListDisplaySeparator$recordListSeparator\E]/;
 my $recordListSeparatorCodes = join '|', map { ord($_) } $recordListDisplaySeparator, $recordListSeparator;
 my $recordListSeparatorEntity = qr/&#($recordListSeparatorCodes);/;
-sub escapeRecordListSeparators {
-  return $_[0] =~ s/($recordListSeparators)/'&#'.ord($1).';'/ger;
-}
 sub unescapeRecordListSeparators {
   return $_[0] =~ s/$recordListSeparatorEntity/chr($1)/ger;
 }
 sub joinRecordListValues {
-  return join $recordListSeparator, map { escapeRecordListSeparators(escapeThanSign($_)) } @_;
+  return join $recordListSeparator, map { escapeThanSign(escapeThanSeparator($_)) } @_;
 }
 sub limitRecordListCount {
   splice @_, 100 if @_ > 100;
@@ -890,19 +886,6 @@ sub splitRecordListValues {
   my $field = shift // '';
   return map { unescapeRecordListSeparators($_) }
     split /\Q$recordListSeparator\E/, $field, -1;
-}
-sub compileRecordListSearch {
-  my ($query, %options) = @_;
-  my $encoded = escapeRecordListSeparators($query);
-  my $pattern = $options{ignoreCase} ? qr/\Q$query\E/i : qr/\Q$query\E/;
-  my $encodedPattern = $options{ignoreCase} ? qr/\Q$encoded\E/i : qr/\Q$encoded\E/;
-  return sub {
-    my $field = shift // '';
-    return 0 unless $field =~ $encodedPattern;
-    return 1 unless $field =~ $recordListSeparatorEntity;
-    # 文字参照がある欄は、途中の文字列への誤一致を避けるため復元して再照合する。
-    return any { unescapeRecordListSeparators($_) =~ $pattern } split /$recordListSeparators/, $field, -1;
-  };
 }
 sub formatRecordListNames {
   my ($displayName, $hasPageTitle, @names) = @_;

@@ -58,14 +58,7 @@ $INDEX->param(Categories => [makeSelectOptions(
 
 @lines = filterTag(@lines)   if $::in{tag};
 @lines = filterImage(@lines) if $::in{image};
-if($::in{name}){
-  my $pattern = qr/\Q$::in{name}\E/i;
-  my $matchMagicName = compileRecordListSearch($::in{name}, ignoreCase => 1);
-  @lines = grep {
-    my $row = splitField($_);
-    $row->{category} eq 'magic' ? $matchMagicName->($row->{name}) : ($row->{name} // '') =~ $pattern;
-  } @lines;
-}
+@lines = filterContainsRegex(lines => \@lines, key => 'name', flags => 'i') if $::in{name};
 @lines = filterContainsRegex(lines => \@lines, key => 'author', flags => 'i') if $::in{author};
 if($::in{sub} ne ''){
   my $query = $::in{sub};
