@@ -225,7 +225,7 @@ if($pc{category} eq 'magic'){
       $magic->{TocName} = removeTags removeRuby $magic->{Name};
     }
     $magic->{SingleViewURL} = "$sheetURL&magic=$linkId"
-      if defined($sheetURL) && defined($linkId) && !defined($magicLinkId);
+      if $multiple && defined($sheetURL) && defined($linkId) && !defined($magicLinkId);
     $magic->{HeadEffect} = $pc{"head_${prefix}Effect"};
     push @magics, $magic;
   }

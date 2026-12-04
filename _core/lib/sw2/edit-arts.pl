@@ -215,7 +215,7 @@ print <<"HTML";
         <dl class="arms  "><dt>アイテム一覧
           <dd>
             <input type="text" id="schoolItemUrl" placeholder="アイテムシートのURL"><span class="button" onclick="addSchoolItem()">追加</span>
-            <p class="annotate">個別アイテムを参照するには、「このアイテムを単体で表示」のURL（<code>&amp;item=long-sword</code> など）を指定できます。シート全体のURLでは表示順の先頭を参照します。</p>
+            <p class="annotate">複数のアイテムがあるシートで参照先を指定するには、「このアイテムを単体で表示」のURL（<code>&amp;item=long-sword</code> など）を使います。シート全体のURLでは表示順の先頭を参照します。</p>
             @{[ input 'schoolItemList','hidden' ]}
             <table id="school-item-list" class="data-table">
               <thead>

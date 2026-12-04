@@ -86,7 +86,8 @@ my @items = map {
   my $position = $_ + 1;
   my $linkId = $linkIds[$_];
   my $anchor = $multipleItems ? ($linkId // "row-$position") : '';
-  my $singleViewURL = defined($sheetURL) && defined($linkId) && !defined($itemLinkId) ? "$sheetURL&item=$linkId" : undef;
+  my $singleViewURL = $multipleItems && defined($sheetURL) && defined($linkId) && !defined($itemLinkId)
+    ? "$sheetURL&item=$linkId" : undef;
   renderItemData($records->prefix($position), $anchor, $singleViewURL);
 } 0 .. $itemCount - 1;
 $SHEET->param(Items => \@items);
