@@ -49,7 +49,7 @@ sub parseRecordListDisplay {
 sub renderListInteger {
   my ($value, $max) = @_;
   $max //= listIntegerOverflow() - 1;
-  return "${max}+" if defined($value) && isInteger($value) && $value > $max;
+  return qq|<em class="over">${max}+</em>| if defined($value) && isInteger($value) && $value > $max;
   return $value;
 }
 

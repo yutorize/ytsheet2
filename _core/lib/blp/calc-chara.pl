@@ -18,8 +18,8 @@ sub dataCalc {
   foreach my $i (0 .. $pc{historyNum}){
     if   ($pc{"history${i}Grow"} eq 'endurance' ) { $pc{enduranceGrow}  += 5; }
     elsif($pc{"history${i}Grow"} eq 'initiative') { $pc{initiativeGrow} += 2; }
-    $pc{level} = 1 + ($pc{enduranceGrow} / 5) + ($pc{initiativeGrow} / 2);
   }
+  $pc{level} = 1 + ($pc{enduranceGrow} / 5) + ($pc{initiativeGrow} / 2);
 
   ### 能力値 --------------------------------------------------
   if($pc{convertSource} ne 'キャラクターシート倉庫'){
@@ -73,7 +73,7 @@ sub dataCalc {
   my $level = $pc{level};
   $NL{level} = $level > listIntegerOverflow() && $level == int($level)
     ? listIntegerOverflow()
-    : limitListInteger($level, 0);
+    : limitListInteger($level);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),

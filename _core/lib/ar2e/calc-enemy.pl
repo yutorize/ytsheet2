@@ -44,7 +44,7 @@ sub dataCalc {
     ? (join(',', deduplicate split(//, $pc{element} =~ s/,//gr)) || '―')
     : '他';
   $NL{race}   = normalizeListText($pc{race}, 30);
-  $NL{level}  = limitListInteger($pc{level}, 0);
+  $NL{level}  = limitListInteger($pc{level});
 
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,

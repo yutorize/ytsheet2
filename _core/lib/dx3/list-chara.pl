@@ -163,7 +163,7 @@ foreach (@$pageLines) {
       NAME     => renderCharacterName($pc{name}),
       PLAYER   => $pc{player},
       GROUP    => $pc{group},
-      EXP      => $pc{exp} ne '' ? commify(renderListInteger($pc{exp} - 130)) : '',
+      EXP      => $pc{exp} ne '' ? commify(renderListInteger($pc{exp} - 130, 9999)) : '',
       AGE      => renderAge($pc{age}),
       GENDER   => renderGender($pc{gender}),
       SIGN     => $pc{sign},

@@ -61,6 +61,9 @@ main nav {
 .list table td.syndrome span {
   display: block;
 }
+.list table td.exp {
+  white-space: nowrap;
+}
 @media screen and (width <= 735px){
   .list table tr {
     grid-template-columns: 18rem 6em 3em 0.6fr 1fr 4em 4em;

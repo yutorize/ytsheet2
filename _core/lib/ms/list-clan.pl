@@ -94,7 +94,7 @@ foreach (@$pageLines) {
       NAME   => renderCharacterName($pc{name}),
       PLAYER => $pc{player},
       GROUP  => $pc{group},
-      LEVEL  => renderListInteger($pc{lv}),
+      LEVEL  => renderListInteger($pc{lv}, 999),
       HIDE   => $pc{hide},
     });
     push(@{$groupedLists{$pc{group}}}, @clans);
@@ -108,7 +108,7 @@ foreach (@$pageLines) {
       NAME   => renderCharacterName($pc{name}),
       PLAYER => $pc{player},
       GROUP  => $pc{group},
-      LEVEL  => renderListInteger($pc{lv}),
+      LEVEL  => renderListInteger($pc{lv}, 999),
       BASE   => $pc{base},
       BELONG => $pc{belong},
       RULE   => $pc{rule},

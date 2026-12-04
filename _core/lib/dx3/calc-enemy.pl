@@ -139,10 +139,10 @@ sub dataCalc {
   #### 一覧用の副能力値 --------------------------------------------------
   $NL{maxHpTotal} = $pc{maxHp} eq ''
     ? max(0, min(listIntegerOverflow(), $pc{maxHpTotal}))
-    : limitListInteger($pc{maxHpTotal}, 0);
+    : limitListInteger($pc{maxHpTotal});
   $NL{initiativeTotal} = $pc{initiative} eq ''
     ? max(0, min(listIntegerOverflow(), $pc{initiativeTotal}))
-    : limitListInteger($pc{initiativeTotal}, 0);
+    : limitListInteger($pc{initiativeTotal});
   $NL{$_} = limitListInteger($pc{$_}, 0) foreach qw/armorTotal encroachTotal/;
 
   $NL{name}      = normalizeListName($pc{enemyName}, $pc{aka}, 108);

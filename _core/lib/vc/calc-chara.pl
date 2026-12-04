@@ -64,8 +64,8 @@ sub dataCalc {
   $NL{gender}        = normalizeListText($pc{gender}, 20);
   $NL{age}           = normalizeListText($pc{age}, 20);
   $NL{height}        = normalizeListText($pc{height}, 20);
-  $NL{level}         = limitListInteger($pc{level}, 0);
-  $NL{resultPointsTotal} = limitListInteger($pc{resultPointsTotal}, 0);
+  $NL{level}         = limitListInteger($pc{level});
+  $NL{resultPointsTotal} = limitListInteger($pc{resultPointsTotal});
 
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
