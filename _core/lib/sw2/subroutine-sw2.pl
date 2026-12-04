@@ -925,15 +925,11 @@ sub splitRecordListNames {
   return (undef, '', @names) if defined($display) && $display eq '' && @names;
   return ($display, @names);
 }
-sub splitRecordListDisplayField {
+sub splitRecordListDisplayValues {
   my $field = shift // '';
   my ($display, $values) = split /\Q$recordListDisplaySeparator\E/, $field, 2;
-  return defined($values) ? ($display, $values) : (undef, $field);
-}
-sub splitRecordListDisplayValues {
-  my ($display, $values) = splitRecordListDisplayField(@_);
-  $display = unescapeRecordListSeparators($display) if defined $display;
-  return ($display, splitRecordListValues($values));
+  return (undef, splitRecordListValues($field)) unless defined $values;
+  return (unescapeRecordListSeparators($display), splitRecordListValues($values));
 }
 sub splitItemListCategoryLabels {
   return map { [deduplicate(split ' ', $_)] } @_;

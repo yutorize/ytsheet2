@@ -67,12 +67,9 @@ sub matchItemListSearch {
   my ($row, $matchName, $categoryTerms, $matchAge) = @_;
   return 0 if $matchName && !$matchName->($row->{name});
   return 0 if $matchAge && !$matchAge->($row->{age});
-  return 1 unless @$categoryTerms;
-
-  my (undef, $categories) = splitRecordListDisplayField($row->{category});
   foreach my $term (@$categoryTerms){
     my ($exclude, $matchCategory) = @$term;
-    my $matches = $matchCategory->($categories);
+    my $matches = $matchCategory->($row->{category});
     return 0 if $exclude ? $matches : !$matches;
   }
   return 1;
