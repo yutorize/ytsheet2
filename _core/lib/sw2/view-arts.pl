@@ -206,7 +206,8 @@ if($pc{category} eq 'magic'){
   my @linkIds = $magicRecords->order(\%pc);
   my $count = $magicRecords->count(\%pc);
   my $multiple = $count > 1;
-  my $sheetURL = $pc{modeDownload} ? undef : recordSheetURL();
+  my $sheetURL = $pc{modeDownload} || ($pc{forbiddenMode} && $pc{forbidden} eq 'all')
+    ? undef : recordSheetURL();
   if($multiple){
     $SHEET->param(multipleMagics => 1, magicPageName => renderCharacterName($magicRecords->sheetName(\%pc)));
   }
