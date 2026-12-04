@@ -72,11 +72,11 @@ my @lines = loadLines();
 
 sub lvMinCheck {
   my ($min, $max) = split('-', shift);
-  return $min || $max;
+  return length($min // '') ? $min : $max;
 }
 sub lvMaxCheck {
   my ($min, $max) = split('-', shift);
-  return $max || $min;
+  return length($max // '') ? $max : $min;
 }
 
 ## 分類検索 --------------------------------------------------

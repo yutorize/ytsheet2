@@ -14,9 +14,11 @@ sub dataCalc {
   }
 
   ### 経験点 --------------------------------------------------
+  my $level = int($pc{level});
   foreach my $num (0 .. $pc{historyNum}){ $pc{expTotal} += s_eval($pc{"history${num}Exp"}); }
   $pc{historyExpTotal} = $pc{expTotal};
-  foreach my $level (2 .. $pc{level}){ $pc{expUsed} += $level * 10; }
+  # 2から現在レベルまで、各レベルの10倍を合計する。
+  $pc{expUsed} += ($level - 1) * ($level + 2) * 5 if $level >= 2;
   $pc{expRest} = $pc{expTotal} - $pc{expUsed};
 
   ### 装備 --------------------------------------------------
@@ -55,11 +57,16 @@ sub dataCalc {
   }
 
   ### 能力値 --------------------------------------------------
+  # レベル数にかかわらず、保存データにある成長欄だけを集計する。
+  my @growthKeys = sort { length($a) <=> length($b) || $a cmp $b }
+    grep { /\Astt(?:Str|Ref|Per|Int|Mnd|Emp)Grow([1-9][0-9]*)\z/ && $1 >= 2 && $1 <= $level } keys %pc;
+  foreach my $key (@growthKeys){
+    my $totalKey = $key =~ s/[0-9]+\z//r;
+    $pc{$totalKey} += $pc{$key};
+  }
   foreach my $stt ('Str','Ref','Per','Int','Mnd','Emp'){
     $pc{"stt${stt}Total"} = 0;
-    foreach my $i (2 .. $pc{level}){
-      $pc{"stt${stt}Grow"} += $pc{"stt${stt}Grow${i}"};
-    }
+    $pc{"stt${stt}Grow"} += 0 if $level >= 2;
     foreach my $type ('Works','Make','Grow','Mod'){
       $pc{"stt${stt}Total"} += $pc{"stt${stt}${type}"};
     }
@@ -116,37 +123,30 @@ sub dataCalc {
   $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
   $pc{tags} = normalizeHashtags($pc{tags});
 
-  ### 最終参加卓 --------------------------------------------------
-  foreach my $i (reverse 1 .. $pc{historyNum}){
-    if($pc{"history${i}Gm"} && $pc{"history${i}Title"}){ $pc{lastSession} = removeTags unescapeTags $pc{"history${i}Title"}; last; }
-  }
-
   ### updatedLine --------------------------------------------------
   my %NL;
-  foreach ('characterName','playerName','class','style','styleSub','works','country','clanEgendermotion','age','height','weight'){
-    $NL{$_} = $pc{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/gr;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
-  }
-  $NL{characterName} = substr($NL{characterName}, 0, 108).'..' if length($NL{characterName}) > 108;
-  $NL{playerName}    = substr($NL{playerName}   , 0,  25).'..' if length($NL{playerName}   ) >  25;
-  $NL{class}    = substr($NL{class}   , 0, 20).'..' if length($NL{class}   ) >  20;
-  $NL{style}    = substr($NL{style}   , 0, 20).'..' if length($NL{style}   ) >  20;
-  $NL{styleSub} = substr($NL{styleSub}, 0, 20).'..' if length($NL{styleSub}) >  20;
-  $NL{works}    = substr($NL{works}   , 0, 20).'..' if length($NL{works}   ) >  20;
-  $NL{country}  = substr($NL{country} , 0,108).'..' if length($NL{country} ) > 108;
-  $NL{gender} = substr($NL{gender}, 0, 20).'..' if length($NL{gender}) > 20;
-  $NL{age}    = substr($NL{age}   , 0, 20).'..' if length($NL{age}   ) > 20;
-  $NL{height} = substr($NL{height}, 0, 20).'..' if length($NL{height}) > 20;
-  $NL{weight} = substr($NL{weight}, 0, 20).'..' if length($NL{weight}) > 20;
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{characterName}<>$NL{playerName}<>$pc{group}<>"
-    . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<>"
-
-    . "$NL{class}<>$NL{style}<>$NL{styleSub}<>$NL{works}<>"
-    . "$pc{level}<>$pc{expTotal}<>"
-    . "$NL{country}<>$NL{gender}<>$NL{age}<>$NL{height}<>$NL{weight}<>"
-    . "$pc{lastSession}<>";
+  $NL{characterName} = normalizeListName($pc{characterName}, undef, 108);
+  $NL{playerName}    = normalizeListText($pc{playerName}, 25);
+  $NL{class}         = normalizeListText($pc{class}, 20);
+  $NL{style}         = normalizeListText($pc{style}, 20);
+  $NL{styleSub}      = normalizeListText($pc{styleSub}, 20);
+  $NL{works}         = normalizeListText($pc{works}, 20);
+  $NL{country}       = normalizeListText($pc{country}, 108);
+  $NL{gender}        = normalizeListText($pc{gender}, 20);
+  $NL{age}           = normalizeListText($pc{age}, 20);
+  $NL{height}        = normalizeListText($pc{height}, 20);
+  $NL{weight}        = normalizeListText($pc{weight}, 20);
+  $NL{level}         = limitListInteger($pc{level}, 1);
+  $NL{expTotal}      = limitListInteger($pc{expTotal});
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
+    $NL{class}, $NL{style}, $NL{styleSub}, $NL{works},
+    $NL{level}, $NL{expTotal},
+    $NL{country}, $NL{gender}, $NL{age}, $NL{height}, $NL{weight},
+    getLastSession(\%pc),
+  ).'<>';
 
   return %pc;
 }

@@ -261,13 +261,13 @@ print <<"HTML";
 
     <details class="box" id="free-note" @{[$pc{freeNote}?'open':'']}>
       <summary>その他メモ</summary>
-      <textarea name="freeNote">$pc{freeNote}</textarea>
+      @{[ textarea 'freeNote' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeNote\')">最新のメモを適用する</button>' : '' ]}
     </details>
 
     <details class="box" id="free-history" @{[$pc{freeHistory}?'open':'']}>
       <summary>履歴（自由記入）</summary>
-      <textarea name="freeHistory">$pc{freeHistory}</textarea>
+      @{[ textarea 'freeHistory' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeHistory\')">最新の履歴（自由記入）を適用する</button>' : '' ]}
     </details>
 

@@ -55,34 +55,24 @@ sub dataCalc {
   $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
   $pc{tags} = normalizeHashtags($pc{tags});
 
-  ### 最終参加卓 --------------------------------------------------
-  foreach my $i (reverse 1 .. $pc{historyNum}){
-    if($pc{"history${i}Gm"} && $pc{"history${i}Title"}){ $pc{lastSession} = removeTags unescapeTags $pc{"history${i}Title"}; last; }
-  }
-
   ### updatedLine --------------------------------------------------
   my %NL;
-  foreach ('characterName','playerName','class','negaiOutside','negaiInside','gender','age','belong'){
-    $NL{$_} = $pc{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/gr;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
-  }
-  $NL{characterName} = substr($NL{characterName}, 0, 108).'..' if length($NL{characterName}) > 108;
-  $NL{playerName}    = substr($NL{playerName}   , 0,  25).'..' if length($NL{playerName}   ) >  25;
-  $NL{class}        = substr($NL{class}       , 0,  10).'..' if length($NL{class}       ) >  10;
-  $NL{negaiOutside} = substr($NL{negaiOutside}, 0,  10).'..' if length($NL{negaiOutside}) >  10;
-  $NL{negaiInside}  = substr($NL{negaiInside} , 0,  10).'..' if length($NL{negaiInside} ) >  10;
-  $NL{gender} = substr($NL{gender}, 0, 20).'..' if length($NL{gender}) > 20;
-  $NL{age}    = substr($NL{age}   , 0, 20).'..' if length($NL{age}   ) > 20;
-  $NL{belong} = substr($pc{belong}, 0, 30).'..' if length($pc{belong}) > 30;
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{characterName}<>$NL{playerName}<>$pc{group}<>"
-    . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<>"
-
-    . "$NL{class}<>$NL{negaiOutside}<>$NL{negaiInside}<>"
-    . "$NL{gender}<>$NL{age}<>"
-    . "$NL{belong}<>$pc{partner2On}<>"
-    . "$kizuna_count<>$hibiware_count<>$pc{lastSession}<>";
+  $NL{characterName} = normalizeListName($pc{characterName}, undef, 108);
+  $NL{playerName}    = normalizeListText($pc{playerName}, 25);
+  $NL{class}         = normalizeListText($pc{class}, 10);
+  $NL{negaiOutside}  = normalizeListText($pc{negaiOutside}, 10);
+  $NL{negaiInside}   = normalizeListText($pc{negaiInside}, 10);
+  $NL{gender}        = normalizeListText($pc{gender}, 20);
+  $NL{age}           = normalizeListText($pc{age}, 20);
+  $NL{belong}        = normalizeListText($pc{belong}, 30);
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
+    $NL{class}, $NL{negaiOutside}, $NL{negaiInside},
+    $NL{gender}, $NL{age}, $NL{belong}, ($pc{partner2On} ? 1 : ''),
+    limitListInteger($kizuna_count, 0), limitListInteger($hibiware_count, 0), getLastSession(\%pc),
+  ).'<>';
 
   return %pc;
 }

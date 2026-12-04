@@ -30,6 +30,13 @@ sub splitField {
   return \%hash;
 }
 
+sub renderListInteger {
+  my ($value, $max) = @_;
+  $max //= listIntegerOverflow() - 1;
+  return qq|<em class="over">${max}+</em>| if defined($value) && isInteger($value) && $value > $max;
+  return $value;
+}
+
 sub renderUpdateTime {
   my $unixtime = shift;
   if($unixtime){
@@ -430,6 +437,8 @@ sub filterRange {
   my $maxKey = $args{maxKey} || "${key}-max";
   my $minValueOf = $args{minValueOf};
   my $maxValueOf = $args{maxValueOf};
+  my $underflowValue = $args{underflowValue};
+  my $overflowValue = $args{overflowValue};
 
   if   ($::in{$minKey} eq $::in{$maxKey}){ $::in{$key} = $::in{$minKey}; }
   elsif($::in{$minKey} || $::in{$maxKey}){ $::in{$key} = $::in{$minKey}.'～'.$::in{$maxKey}; }
@@ -440,13 +449,14 @@ sub filterRange {
   if($::in{$minKey} ne '') {
     @lines = grep {
       my $value = $minValueOf ? $minValueOf->(($_ =~ $regex)[0]) : ($_ =~ $regex)[0];
-      $value >= $::in{$minKey}
+      (!defined($underflowValue) || $value != $underflowValue) && $value >= $::in{$minKey}
     } @lines;
   }
   if($::in{$maxKey} ne '') {
     @lines = grep {
       my $value = $maxValueOf ? $maxValueOf->(($_ =~ $regex)[0]) : ($_ =~ $regex)[0];
-      $value <= $::in{$maxKey}
+      # 格納上限を超えた値は、検索の上限以下と確認できない。
+      (!defined($overflowValue) || $value != $overflowValue) && $value <= $::in{$maxKey}
     } @lines;
   }
   return @lines;

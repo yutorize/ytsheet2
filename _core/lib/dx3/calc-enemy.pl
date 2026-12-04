@@ -101,14 +101,6 @@ sub dataCalc {
     }
   }
 
-  ### Eロイス --------------------------------------------------
-  my @loises;
-  foreach my $num (1 .. $pc{effectNum}){
-    if($pc{"effect${num}Type"} =~ /^[de]lois$/){
-      push(@loises, $pc{"effect${num}Name"});
-    }
-  }
-
   ### 0を消去 --------------------------------------------------
   foreach (
     'skillMelee','skillRanged','skillRC','skillNegotiate',
@@ -142,54 +134,49 @@ sub dataCalc {
   $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
   $pc{tags} = normalizeHashtags($pc{tags});
 
-  ### 最終参加卓 --------------------------------------------------
-  foreach my $i (reverse 1 .. $pc{historyNum}){
-    if($pc{"history${i}Gm"} && $pc{"history${i}Title"}){ $pc{lastSession} = removeTags unescapeTags $pc{"history${i}Title"}; last; }
-  }
-
   ### updatedLine --------------------------------------------------
   my %NL;
-  $NL{name}  = ($pc{aka} ? "“$pc{aka}”" : "").$pc{enemyName};
-  $NL{$_} = $pc{$_} foreach (qw/author enemyType stage/);
-  foreach (keys %NL){
-    $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
-  }
-  if(length($NL{name}) > 108){
-    if($NL{name} =~ s/“.+”//r){ $NL{name} =~ s/“.+”// }
-    if(length($NL{name}) > 108){
-      $NL{name} = substr($NL{name}, 0, 108).'..' if length($NL{name}) > 108;
-    }
-  }
-  $NL{author}    = substr($NL{author}   , 0, 25).'..' if length($NL{author}   ) > 25;
-  $NL{enemyType} = substr($NL{enemyType}, 0, 25).'..' if length($NL{enemyType}) > 25;
-  $NL{stage}     = substr($NL{stage}    , 0, 25).'..' if length($NL{stage}    ) > 25;
-  foreach (@loises){
-    $_ =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-    $_ =~ s/[:：].+?$//g;
-    $_ =~ s#/#／#g;
-    $_ = removeTags unescapeTags $_ =~ s/^\s|\s$//gr;
-    $_ = substr($_ , 0, 30).'..' if length($_) > 30;
+  #### 一覧用の副能力値 --------------------------------------------------
+  $NL{maxHpTotal} = $pc{maxHp} eq ''
+    ? max(0, min(listIntegerOverflow(), $pc{maxHpTotal}))
+    : limitListInteger($pc{maxHpTotal});
+  $NL{initiativeTotal} = $pc{initiative} eq ''
+    ? max(0, min(listIntegerOverflow(), $pc{initiativeTotal}))
+    : limitListInteger($pc{initiativeTotal});
+  $NL{$_} = limitListInteger($pc{$_}, 0) foreach qw/armorTotal encroachTotal/;
+
+  $NL{name}      = normalizeListName($pc{enemyName}, $pc{aka}, 108);
+  $NL{author}    = normalizeListText($pc{author}, 25);
+  $NL{enemyType} = normalizeListText($pc{enemyType}, 25);
+  $NL{stage}     = normalizeListText($pc{stage}, 50);
+  my @loises;
+  foreach my $num (1 .. $pc{effectNum}){
+    next unless $pc{"effect${num}Type"} =~ /\A[de]lois\z/;
+    my $lois = normalizeListText($pc{"effect${num}Name"}, 30, sub {
+      my ($name) = @_;
+      $name =~ s/[:：].+?$//g;
+      return $name =~ s#/#／#gr;
+    });
+    next unless length($lois);
+    push @loises, $lois;
+    last if @loises >= 7;
   }
   sub synCheck {
     my $syn = shift;
     if($syn eq ''){ return '' }
     if(grep { $_ eq $syn } @data::syndromes){ return $syn; }
-    $syn =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-    $syn = removeTags unescapeTags $syn =~ s/^\s|\s$//gr;
-    $syn = substr($syn, 0, 20).'..' if length($syn) > 20;
+    $syn = normalizeListText($syn, 20);
     return "その他:$syn";
   }
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{name}<>$NL{author}<><>"
-    . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<>"
-    . "$NL{enemyType}<>$NL{stage}<>"
-    . synCheck($pc{syndrome1}).'/'
-    . synCheck($pc{syndrome2}).'/'
-    . synCheck($pc{syndrome3}).'<>'
-    . "$pc{maxHpTotal}<>$pc{initiativeTotal}<>$pc{armorTotal}<>$pc{encroachTotal}<>"
-    . join('/',@loises).'<>';
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{name}, $NL{author}, '',
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
+    $NL{enemyType}, $NL{stage},
+    join('/', synCheck($pc{syndrome1}), synCheck($pc{syndrome2}), synCheck($pc{syndrome3})),
+    $NL{maxHpTotal}, $NL{initiativeTotal}, $NL{armorTotal}, $NL{encroachTotal},
+    join('/', @loises),
+  ).'<>';
 
   return %pc;
 }

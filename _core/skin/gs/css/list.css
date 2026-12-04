@@ -34,6 +34,10 @@
 .list table td.lv {
   font-size: 1.15em;
   line-height: 1;
+  white-space: nowrap;
+}
+.list table td.exp {
+  white-space: nowrap;
 }
 .list table td:is(.race, .rank) span.small {
   display: inline-block;

@@ -715,7 +715,7 @@ print <<"HTML";
       <div id="area-items-L">
         <div class="box" id="items">
           <h2 class="in-toc">所持品</h2>
-          <textarea name="items">$pc{items}</textarea>
+          @{[ textarea 'items' ]}
         </div>
       </div>
       <div id="area-items-R">
@@ -735,7 +735,7 @@ print <<"HTML";
     </div>
     <details class="box" id="cashbook" @{[ $pc{cashbook} || $pc{money} =~ /^(?:自動|auto)$/i ? 'open' : '' ]}>
       <summary class="in-toc">収支履歴</summary>
-      <textarea name="cashbook" oninput="calcCash();" placeholder="例）治癒の水薬  ::-10&#13;&#10;　　粗悪な剣売却::+2">$pc{cashbook}</textarea>
+      @{[ textarea 'cashbook', 'calcCash()', 'placeholder="例）治癒の水薬  ::-10&#13;&#10;　　粗悪な剣売却::+2"' ]}
       <p>
         所持金：銀貨 <span id="cashbook-total-value">$pc{moneyTotal}</span> 枚
         　預金：銀貨 <span id="cashbook-deposit-value">－</span> 枚
@@ -760,13 +760,13 @@ print <<"HTML";
 
     <details class="box" id="free-note" @{[$pc{freeNote}?'open':'']}>
       <summary class="in-toc">容姿詳細・経歴詳細・その他メモ</summary>
-      <textarea name="freeNote">$pc{freeNote}</textarea>
+      @{[ textarea 'freeNote' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeNote\')">最新のメモを適用する</button>' : '' ]}
     </details>
 
     <details class="box" id="free-history" @{[$pc{freeHistory}?'open':'']}>
       <summary class="in-toc">履歴（自由記入）</summary>
-      <textarea name="freeHistory">$pc{freeHistory}</textarea>
+      @{[ textarea 'freeHistory' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeHistory\')">最新の履歴（自由記入）を適用する</button>' : '' ]}
     </details>
 

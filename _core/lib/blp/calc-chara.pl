@@ -18,8 +18,8 @@ sub dataCalc {
   foreach my $i (0 .. $pc{historyNum}){
     if   ($pc{"history${i}Grow"} eq 'endurance' ) { $pc{enduranceGrow}  += 5; }
     elsif($pc{"history${i}Grow"} eq 'initiative') { $pc{initiativeGrow} += 2; }
-    $pc{level} = 1 + ($pc{enduranceGrow} / 5) + ($pc{initiativeGrow} / 2);
   }
+  $pc{level} = 1 + ($pc{enduranceGrow} / 5) + ($pc{initiativeGrow} / 2);
 
   ### 能力値 --------------------------------------------------
   if($pc{convertSource} ne 'キャラクターシート倉庫'){
@@ -57,36 +57,32 @@ sub dataCalc {
   $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
   $pc{tags} = normalizeHashtags($pc{tags});
 
-  ### 最終参加卓 --------------------------------------------------
-  foreach my $i (reverse 1 .. $pc{historyNum}){
-    if($pc{"history${i}Gm"} && $pc{"history${i}Title"}){ $pc{lastSession} = removeTags unescapeTags $pc{"history${i}Title"}; last; }
-  }
-
   ### updatedLine --------------------------------------------------
   my %NL;
-  foreach ('characterName','playerName','factor','factorCore','factorStyle','gender','age','ageApp','belong','missing'){
-    $NL{$_} = $pc{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/gr;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
-  }
-  $NL{characterName} = substr($NL{characterName}, 0, 108).'..' if length($NL{characterName}) > 108;
-  $NL{playerName}    = substr($NL{playerName}   , 0,  25).'..' if length($NL{playerName}   ) >  25;
-  $NL{factor}      = substr($NL{factor}     , 0,  10).'..' if length($NL{factor}     ) >  10;
-  $NL{factorCore}  = substr($NL{factorCore} , 0,  10).'..' if length($NL{factorCore} ) >  10;
-  $NL{factorStyle} = substr($NL{factorStyle}, 0,  10).'..' if length($NL{factorStyle}) >  10;
-  $NL{gender}  = substr($NL{gender} , 0, 20).'..' if length($NL{gender} ) > 20;
-  $NL{age}     = substr($NL{age}    , 0, 20).'..' if length($NL{age}    ) > 20;
-  $NL{ageApp}  = substr($NL{ageApp} , 0, 20).'..' if length($NL{ageApp} ) > 20;
-  $NL{belong}  = substr($pc{belong} , 0, 30).'..' if length($pc{belong} ) > 30;
-  $NL{missing} = substr($pc{missing}, 0, 30).'..' if length($pc{missing}) > 30;
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{characterName}<>$NL{playerName}<>$pc{group}<>"
-    . "$NL{factor}<>$NL{factorCore}<>$NL{factorStyle}<>"
-    . "$NL{gender}<>$NL{age}<>$NL{ageApp}<>"
-    . "$NL{belong}<>$NL{missing}<>"
-    . "$pc{level}<>"
-    . "$pc{lastSession}<>"
-    . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<><>";
+  $NL{characterName} = normalizeListName($pc{characterName}, undef, 108);
+  $NL{playerName}    = normalizeListText($pc{playerName}, 25);
+  $NL{factor}        = normalizeListText($pc{factor}, 10);
+  $NL{factorCore}    = normalizeListText($pc{factorCore}, 10);
+  $NL{factorStyle}   = normalizeListText($pc{factorStyle}, 10);
+  $NL{gender}        = normalizeListText($pc{gender}, 20);
+  $NL{age}           = normalizeListText($pc{age}, 20);
+  $NL{ageApp}        = normalizeListText($pc{ageApp}, 20);
+  $NL{belong}        = normalizeListText($pc{belong}, 30);
+  $NL{missing}       = normalizeListText($pc{missing}, 30);
+  # 計算結果が指数表記になる場合も、上限超過として記録する。
+  my $level = $pc{level};
+  $NL{level} = $level > listIntegerOverflow() && $level == int($level)
+    ? listIntegerOverflow()
+    : limitListInteger($level);
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),
+    $NL{factor}, $NL{factorCore}, $NL{factorStyle},
+    $NL{gender}, $NL{age}, $NL{ageApp}, $NL{belong}, $NL{missing},
+    $NL{level}, getLastSession(\%pc),
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
+    '',
+  ).'<>';
 
   return %pc;
 }

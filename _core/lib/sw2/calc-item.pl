@@ -34,37 +34,36 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
+  my $forbidden = $pc{forbidden} // '';
   $NL{type} = $pc{magic} ? '[ma]' : '';
-  foreach (qw/author price age summary/){
-    $NL{$_} = recordListText($pc{$_});
-  }
+  $NL{author}  = normalizeListText($pc{author}, 25);
+  $NL{summary} = normalizeListText($pc{summary}, 35);
+  $NL{price}   = normalizeListText($pc{price}, 25);
+  $NL{age}     = normalizeListText($pc{age}, 25);
   my @names;
-  my @categories = map { recordListText($pc{"${_}category"}) } @prefixes;
+  my @categories = map { normalizeListText($pc{"${_}category"}) } @prefixes;
   if($itemNum > 1){
     my @labelsByItem = splitItemListCategoryLabels(@categories);
     my $commonLabels = commonItemListCategoryLabels(@labelsByItem);
-    if(defined $commonLabels){
-      $NL{price} = join '／', map { recordListText($pc{"${_}price"}) } @prefixes;
+    if($itemNum <= 5 && defined($commonLabels)){
+      $NL{price} = join '／', map { normalizeListText($pc{"${_}price"}, 25) } @prefixes;
     }
     else {
       $NL{price} = 'さまざま';
     }
 
-    my $forbidden = $pc{forbidden} // '';
     if($forbidden eq '' || $forbidden eq 'battle'){
-      push @names, map { recordListText($pc{"${_}itemName"}) } @prefixes;
+      @names = map { $pc{"${_}itemName"} } @prefixes;
     }
     @categories = (itemListDisplayCategory($commonLabels, @labelsByItem)) if $forbidden ne '';
   }
-  $NL{itemName} = joinRecordListNames(recordListText(itemSheetName(\%pc)), defined($records->sheetTitle(\%pc)), @names);
-  $NL{category} = joinRecordListValues(@categories);
-  $NL{author}  = substr($NL{author} , 0,  25).'..' if length($NL{author} ) >  25;
-  $NL{summary} = substr($NL{summary}, 0,  35).'..' if length($NL{summary}) >  35;
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{itemName}<>$NL{author}<>"
-    . "$NL{category}<>$NL{price}<>$NL{age}<>$NL{summary}<>$NL{type}<>"
-    . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<>";
+  $NL{itemName} = formatRecordListNames(itemSheetName(\%pc), defined($records->sheetTitle(\%pc)), @names);
+  $NL{category} = joinRecordListValues(map { truncateListText($_, 50) } @categories);
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{itemName}, $NL{author}, $NL{category}, $NL{price}, $NL{age}, $NL{summary}, $NL{type},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
+  ).'<>';
   
   return %pc;
 }

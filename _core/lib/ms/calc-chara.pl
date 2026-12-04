@@ -47,35 +47,25 @@ sub dataCalc {
   $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
   $pc{tags} = normalizeHashtags($pc{tags});
 
-  ### 最終参加卓 --------------------------------------------------
-  foreach my $i (reverse 1 .. $pc{historyNum}){
-    if($pc{"history${i}Gm"} && $pc{"history${i}Title"}){ $pc{lastSession} = removeTags unescapeTags $pc{"history${i}Title"}; last; }
-  }
-
   ### updatedLine --------------------------------------------------
   my %NL;
-  foreach ('characterName','playerName','taxa','home','origin','background','clan','clanEmotion','address'){
-    $NL{$_} = $pc{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/gr;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
-  }
-  $NL{characterName} = substr($NL{characterName}, 0, 108).'..' if length($NL{characterName}) > 108;
-  $NL{playerName}    = substr($NL{playerName}   , 0,  25).'..' if length($NL{playerName}   ) >  25;
-  $NL{taxa}        = substr($NL{taxa}       , 0, 20).'..' if length($NL{taxa}       ) >  20;
-  $NL{home}        = substr($NL{home}       , 0, 30).'..' if length($NL{home}       ) >  30;
-  $NL{origin}      = substr($NL{origin}     , 0, 20).'..' if length($NL{origin}     ) >  20;
-  $NL{background}  = substr($NL{background} , 0, 30).'..' if length($NL{background} ) >  30;
-  $NL{clan}        = substr($NL{clan}       , 0,108).'..' if length($NL{clan}       ) > 108;
-  $NL{clanEmotion} = substr($NL{clanEmotion}, 0, 30).'..' if length($NL{clanEmotion}) >  30;
-  $NL{address}     = substr($NL{address}    , 0, 30).'..' if length($NL{address}    ) >  30;
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{characterName}<>$NL{playerName}<>$pc{group}<>"
-    . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<>$pc{lastSession}<>"
-
-    . "$pc{level}<>$pc{endurance}<>"
-    . "$NL{taxa}<>$NL{home}<>"
-    . "$NL{origin}<>$NL{background}<>"
-    . "$NL{clan}<>$NL{clanEmotion}<>$NL{address}<>";
+  $NL{characterName} = normalizeListName($pc{characterName}, undef, 108);
+  $NL{playerName}    = normalizeListText($pc{playerName}, 25);
+  $NL{taxa}          = normalizeListText($pc{taxa}, 20);
+  $NL{home}          = normalizeListText($pc{home}, 30);
+  $NL{origin}        = normalizeListText($pc{origin}, 20);
+  $NL{background}    = normalizeListText($pc{background}, 30);
+  $NL{clan}          = normalizeListText($pc{clan}, 108);
+  $NL{clanEmotion}   = normalizeListText($pc{clanEmotion}, 30);
+  $NL{address}       = normalizeListText($pc{address}, 30);
+  $NL{$_} = limitListInteger($pc{$_}) foreach qw/level endurance/;
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), getLastSession(\%pc),
+    $NL{level}, $NL{endurance}, $NL{taxa}, $NL{home}, $NL{origin}, $NL{background},
+    $NL{clan}, $NL{clanEmotion}, $NL{address},
+  ).'<>';
 
   return %pc;
 }

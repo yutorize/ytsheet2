@@ -79,6 +79,9 @@ main nav {
     line-height: 1;
     text-wrap: nowrap;
     font-weight: bold;
+    }
+  & td.exp {
+    white-space: nowrap;
   }
   & td:is(.race, .rank) span.thin {
     display: inline-block;

@@ -470,6 +470,12 @@ main nav ul li {
   align-content: center;
   word-break: auto-phrase;
   overflow-wrap: break-word;
+
+  > em.over {
+    color: #d00;
+    font-style: normal;
+    .night & { color: #f88; }
+  }
 }
 .list table td.name {
   height: 100%;
