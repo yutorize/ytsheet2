@@ -903,16 +903,16 @@ sub formatRecordListNames {
   return $field;
 }
 
-sub splitRecordListNames {
-  my ($display, @names) = splitRecordListDisplayValues(@_);
-  return (undef, '', @names) if defined($display) && $display eq '' && @names;
-  return ($display, @names);
-}
-sub splitRecordListDisplayValues {
+sub recordListDisplayInfo {
   my $field = shift // '';
   my ($display, $values) = split /\Q$recordListDisplaySeparator\E/, $field, 2;
-  return (undef, splitRecordListValues($field)) unless defined $values;
-  return (unescapeRecordListSeparators($display), splitRecordListValues($values));
+  if(defined $values){
+    # 先頭の名称が空欄のときは、検索用の値だけが区切りの後に入る。
+    my $hasTitle = $display ne '' || $values eq '';
+    return (unescapeRecordListSeparators($display), $hasTitle);
+  }
+  my ($first) = split /\Q$recordListSeparator\E/, $field, 2;
+  return (unescapeRecordListSeparators($first // ''), 0);
 }
 sub splitItemListCategoryLabels {
   return map { [deduplicate(split ' ', $_)] } @_;

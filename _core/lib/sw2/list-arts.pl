@@ -75,10 +75,10 @@ if($::in{sub} ne ''){
   } @lines;
 }
 
-sub splitArtsListNames {
+sub artsListDisplayInfo {
   my ($name, $category) = @_;
-  return (undef, $name) if $category ne 'magic';
-  return splitRecordListNames($name);
+  return recordListDisplayInfo($name) if $category eq 'magic';
+  return ($name // '', 0);
 }
 
 sub renderMagicListSubcategory {
@@ -98,8 +98,8 @@ if($::in{sort}){
   if($s eq 'name'){
     my @names = map {
       my $row = splitField($_);
-      my ($pageTitle, $firstName) = splitArtsListNames($row->{name}, $row->{category});
-      $pageTitle // $firstName // '';
+      my ($name) = artsListDisplayInfo($row->{name}, $row->{category});
+      $name;
     } @lines;
     @lines = @lines[sort { $names[$a] cmp $names[$b] } 0 .. $#names];
   }
@@ -129,9 +129,9 @@ foreach (@$pageLines) {
   $pc{sub} = '―' if $category eq 'skill';
   
   #名前
-  my ($pageTitle, $firstName) = splitArtsListNames($pc{name}, $category);
-  $pc{name} = $pageTitle // $firstName // '';
-  my $showMagicName = $category eq 'magic' && !defined($pageTitle);
+  my ($name, $hasPageTitle) = artsListDisplayInfo($pc{name}, $category);
+  $pc{name} = $name;
+  my $showMagicName = $category eq 'magic' && !$hasPageTitle;
   if($pc{category} eq 'school' || $showMagicName){
     (my $divineMark, $pc{name}) = extractDivineMark($pc{name}) if $showMagicName && $pc{sub} =~ /神聖魔法/;
     $pc{name} = '【'.$pc{name}.'】';

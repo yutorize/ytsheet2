@@ -70,8 +70,8 @@ if($::in{sort}){
   if($s eq 'name'){
     my @titles = map {
       my $row = splitField($_);
-      my ($pageTitle, $firstName) = splitRecordListNames($row->{name});
-      $pageTitle // $firstName // '';
+      my ($title) = recordListDisplayInfo($row->{name});
+      $title;
     } @lines;
     @lines = @lines[sort { $titles[$a] cmp $titles[$b] } 0 .. $#titles];
   }
@@ -95,10 +95,8 @@ foreach (@$pageLines) {
   );
   
   #名称とカテゴリの表示
-  my ($pageTitle, $firstName) = splitRecordListNames($pc{name});
-  $pc{name} = $pageTitle // $firstName // '';
-  my ($displayCategory, $firstCategory) = splitRecordListDisplayValues($pc{category});
-  $pc{category} = $displayCategory // $firstCategory // '';
+  ($pc{name}) = recordListDisplayInfo($pc{name});
+  ($pc{category}) = recordListDisplayInfo($pc{category});
   $pc{category} =~ s/[ 　]/<br>/g;
 
   #価格
