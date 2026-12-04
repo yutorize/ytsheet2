@@ -102,6 +102,7 @@ sub dataCalc {
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{name}, $NL{author}, $category, $NL{sub}, $NL{summary},
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
+    ($category eq 'magic' ? (1) : ()), # 魔法の名称を連結形式で格納している。
   ).'<>';
 
   return %pc;

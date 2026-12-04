@@ -869,14 +869,10 @@ sub itemRecordList { return $itemRecords; }
 sub selectItemData { return $itemRecords->select(@_); }
 sub itemSheetName { return $itemRecords->sheetName(@_); }
 my $recordListSeparator = '␟';
+my $recordListSeparatorEntity = '&#'.ord($recordListSeparator).';';
 sub joinRecordListValues {
-  return '' unless @_;
-  # 連結形式のフィールドは区切り文字から始める。
-  return $recordListSeparator . join $recordListSeparator, map {
-    my $value = escapeThanSign($_);
-    $value =~ s/\\/\\\\/g;
-    $value =~ s/\Q$recordListSeparator\E/\\u241F/g;
-    $value;
+  return join $recordListSeparator, map {
+    escapeThanSign($_) =~ s/\Q$recordListSeparator\E/$recordListSeparatorEntity/gr;
   } @_;
 }
 sub limitRecordListCount {
@@ -884,13 +880,11 @@ sub limitRecordListCount {
   return @_;
 }
 sub splitRecordListValues {
-  my $field = shift // '';
-  return $field unless $field =~ s/\A\Q$recordListSeparator\E//;
-  my @values = split /\Q$recordListSeparator\E/, $field, -1;
-  foreach (@values){
-    s/\\(\\|u241F)/$1 eq 'u241F' ? $recordListSeparator : '\\'/ge;
-  }
-  return @values;
+  my ($field, $recordList) = @_;
+  $field //= '';
+  return $field unless ($recordList // '') eq '1';
+  return map { s/\Q$recordListSeparatorEntity\E/$recordListSeparator/gr }
+    split /\Q$recordListSeparator\E/, $field, -1;
 }
 sub formatRecordListNames {
   my ($displayName, $hasPageTitle, @names) = @_;
@@ -901,24 +895,28 @@ sub formatRecordListNames {
   unshift @names, escapeThanSign($displayName) unless $hasPageTitle;
   @names = limitRecordListCount(deduplicate(grep { length } @names));
 
-  # タイトルなしの行では先頭の項目が表示名になる。
-  unshift @names, '' if !$hasPageTitle && $displayName eq '' && @names;
   my $field = joinRecordListValues(@names);
-  return $hasPageTitle ? joinRecordListValues($displayName).'>'.$field : $field;
+  # 先頭の名称が空欄のときも、空の表示名を検索用の名称と分ける。
+  return joinRecordListValues($displayName).'>'.$field if $hasPageTitle || ($displayName eq '' && @names);
+  return $field;
 }
 
 sub splitRecordListNames {
-  return splitRecordListDisplayValues(@_);
+  my ($display, @names) = splitRecordListDisplayValues(@_);
+  return (undef, '', @names) if defined($display) && $display eq '' && @names;
+  return ($display, @names);
 }
 sub splitRecordListDisplayValues {
-  my $field = shift // '';
-  return (undef, $field) unless index($field, $recordListSeparator) == 0;
+  my ($field, $recordList) = @_;
+  $field //= '';
+  # 本番の単体一覧行では、魔法名に入力された「>」がそのまま残る。
+  return (undef, $field) unless ($recordList // '') eq '1';
   my ($first, $values) = split />/, $field, 2;
   if(defined $values){
-    my ($display) = splitRecordListValues($first);
-    return ($display // '', splitRecordListValues($values));
+    my ($display) = splitRecordListValues($first, $recordList);
+    return ($display // '', splitRecordListValues($values, $recordList));
   }
-  return (undef, splitRecordListValues($first));
+  return (undef, splitRecordListValues($first, $recordList));
 }
 sub splitItemListCategoryLabels {
   return map { [deduplicate(split ' ', $_)] } @_;
