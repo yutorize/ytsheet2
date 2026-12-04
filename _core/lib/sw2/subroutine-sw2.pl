@@ -868,11 +868,12 @@ sub itemRecordList { return $itemRecords; }
 
 sub selectItemData { return $itemRecords->select(@_); }
 sub itemSheetName { return $itemRecords->sheetName(@_); }
+my $recordListDisplaySeparator = '␞';
 my $recordListSeparator = '␟';
-my $recordListSeparatorEntity = '&#'.ord($recordListSeparator).';';
+my $recordListSeparatorCodes = join '|', map { ord($_) } $recordListDisplaySeparator, $recordListSeparator;
 sub joinRecordListValues {
   return join $recordListSeparator, map {
-    escapeThanSign($_) =~ s/\Q$recordListSeparator\E/$recordListSeparatorEntity/gr;
+    escapeThanSign($_) =~ s/([\Q$recordListDisplaySeparator$recordListSeparator\E])/'&#'.ord($1).';'/ger;
   } @_;
 }
 sub limitRecordListCount {
@@ -880,10 +881,8 @@ sub limitRecordListCount {
   return @_;
 }
 sub splitRecordListValues {
-  my ($field, $recordList) = @_;
-  $field //= '';
-  return $field unless ($recordList // '') eq '1';
-  return map { s/\Q$recordListSeparatorEntity\E/$recordListSeparator/gr }
+  my $field = shift // '';
+  return map { s/&#($recordListSeparatorCodes);/chr($1)/ger }
     split /\Q$recordListSeparator\E/, $field, -1;
 }
 sub formatRecordListNames {
@@ -897,7 +896,8 @@ sub formatRecordListNames {
 
   my $field = joinRecordListValues(@names);
   # 先頭の名称が空欄のときも、空の表示名を検索用の名称と分ける。
-  return joinRecordListValues($displayName).'>'.$field if $hasPageTitle || ($displayName eq '' && @names);
+  return joinRecordListValues($displayName).$recordListDisplaySeparator.$field
+    if $hasPageTitle || ($displayName eq '' && @names);
   return $field;
 }
 
@@ -907,16 +907,13 @@ sub splitRecordListNames {
   return ($display, @names);
 }
 sub splitRecordListDisplayValues {
-  my ($field, $recordList) = @_;
-  $field //= '';
-  # 本番の単体一覧行では、魔法名に入力された「>」がそのまま残る。
-  return (undef, $field) unless ($recordList // '') eq '1';
-  my ($first, $values) = split />/, $field, 2;
+  my $field = shift // '';
+  my ($first, $values) = split /\Q$recordListDisplaySeparator\E/, $field, 2;
   if(defined $values){
-    my ($display) = splitRecordListValues($first, $recordList);
-    return ($display // '', splitRecordListValues($values, $recordList));
+    my ($display) = splitRecordListValues($first);
+    return ($display // '', splitRecordListValues($values));
   }
-  return (undef, splitRecordListValues($first, $recordList));
+  return (undef, splitRecordListValues($first));
 }
 sub splitItemListCategoryLabels {
   return map { [deduplicate(split ' ', $_)] } @_;
@@ -961,7 +958,7 @@ sub formatItemListCategories {
   my ($display, @categories) = @_;
   $display = truncateListText($display, 50);
   @categories = limitRecordListCount(deduplicate(grep { length } map { truncateListText($_, 50) } @categories));
-  return joinRecordListValues($display).'>'.joinRecordListValues(@categories);
+  return joinRecordListValues($display).$recordListDisplaySeparator.joinRecordListValues(@categories);
 }
 
 sub formatItemListAges {

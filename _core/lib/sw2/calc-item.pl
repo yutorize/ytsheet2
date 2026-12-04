@@ -68,7 +68,6 @@ sub dataCalc {
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{itemName}, $NL{author}, $NL{category}, $NL{price}, $NL{age}, $NL{summary}, $NL{type},
     setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
-    1, # 名称・カテゴリ・製作時期を連結形式で格納している。
   ).'<>';
   
   return %pc;
