@@ -60,9 +60,10 @@ $INDEX->param(Categories => [makeSelectOptions(
 @lines = filterImage(@lines) if $::in{image};
 if($::in{name}){
   my $pattern = qr/\Q$::in{name}\E/i;
+  my $matchMagicName = compileRecordListSearch($::in{name}, ignoreCase => 1);
   @lines = grep {
     my $row = splitField($_);
-    any { defined($_) && /$pattern/ } splitArtsListNames($row->{name}, $row->{category});
+    $row->{category} eq 'magic' ? $matchMagicName->($row->{name}) : ($row->{name} // '') =~ $pattern;
   } @lines;
 }
 @lines = filterContainsRegex(lines => \@lines, key => 'author', flags => 'i') if $::in{author};

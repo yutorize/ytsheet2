@@ -870,11 +870,17 @@ sub selectItemData { return $itemRecords->select(@_); }
 sub itemSheetName { return $itemRecords->sheetName(@_); }
 my $recordListDisplaySeparator = '␞';
 my $recordListSeparator = '␟';
+my $recordListSeparators = qr/[\Q$recordListDisplaySeparator$recordListSeparator\E]/;
 my $recordListSeparatorCodes = join '|', map { ord($_) } $recordListDisplaySeparator, $recordListSeparator;
+my $recordListSeparatorEntity = qr/&#($recordListSeparatorCodes);/;
+sub escapeRecordListSeparators {
+  return $_[0] =~ s/($recordListSeparators)/'&#'.ord($1).';'/ger;
+}
+sub unescapeRecordListSeparators {
+  return $_[0] =~ s/$recordListSeparatorEntity/chr($1)/ger;
+}
 sub joinRecordListValues {
-  return join $recordListSeparator, map {
-    escapeThanSign($_) =~ s/([\Q$recordListDisplaySeparator$recordListSeparator\E])/'&#'.ord($1).';'/ger;
-  } @_;
+  return join $recordListSeparator, map { escapeRecordListSeparators(escapeThanSign($_)) } @_;
 }
 sub limitRecordListCount {
   splice @_, 100 if @_ > 100;
@@ -882,8 +888,21 @@ sub limitRecordListCount {
 }
 sub splitRecordListValues {
   my $field = shift // '';
-  return map { s/&#($recordListSeparatorCodes);/chr($1)/ger }
+  return map { unescapeRecordListSeparators($_) }
     split /\Q$recordListSeparator\E/, $field, -1;
+}
+sub compileRecordListSearch {
+  my ($query, %options) = @_;
+  my $encoded = escapeRecordListSeparators($query);
+  my $pattern = $options{ignoreCase} ? qr/\Q$query\E/i : qr/\Q$query\E/;
+  my $encodedPattern = $options{ignoreCase} ? qr/\Q$encoded\E/i : qr/\Q$encoded\E/;
+  return sub {
+    my $field = shift // '';
+    return 0 unless $field =~ $encodedPattern;
+    return 1 unless $field =~ $recordListSeparatorEntity;
+    # 文字参照がある欄は、途中の文字列への誤一致を避けるため復元して再照合する。
+    return any { unescapeRecordListSeparators($_) =~ $pattern } split /$recordListSeparators/, $field, -1;
+  };
 }
 sub formatRecordListNames {
   my ($displayName, $hasPageTitle, @names) = @_;
@@ -906,14 +925,15 @@ sub splitRecordListNames {
   return (undef, '', @names) if defined($display) && $display eq '' && @names;
   return ($display, @names);
 }
-sub splitRecordListDisplayValues {
+sub splitRecordListDisplayField {
   my $field = shift // '';
-  my ($first, $values) = split /\Q$recordListDisplaySeparator\E/, $field, 2;
-  if(defined $values){
-    my ($display) = splitRecordListValues($first);
-    return ($display // '', splitRecordListValues($values));
-  }
-  return (undef, splitRecordListValues($first));
+  my ($display, $values) = split /\Q$recordListDisplaySeparator\E/, $field, 2;
+  return defined($values) ? ($display, $values) : (undef, $field);
+}
+sub splitRecordListDisplayValues {
+  my ($display, $values) = splitRecordListDisplayField(@_);
+  $display = unescapeRecordListSeparators($display) if defined $display;
+  return ($display, splitRecordListValues($values));
 }
 sub splitItemListCategoryLabels {
   return map { [deduplicate(split ' ', $_)] } @_;

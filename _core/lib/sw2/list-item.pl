@@ -55,29 +55,24 @@ $INDEX->param(category => "@categoryQuery");
 my @categoryTerms = map {
   my $term = $_;
   my $exclude = $term =~ s/^-//;
-  [$exclude, qr/\Q$term\E/];
+  [$exclude, compileRecordListSearch($term)];
 } @categoryQuery;
-my $namePattern = $::in{name} ne '' ? qr/\Q$::in{name}\E/i : undef;
-my $agePattern = $::in{age} ? qr/\Q$::in{age}\E/ : undef;
-if($namePattern || @categoryTerms || $agePattern){
-  @lines = grep { matchItemListSearch(splitField($_), $namePattern, \@categoryTerms, $agePattern) } @lines;
+my $matchName = $::in{name} ne '' ? compileRecordListSearch($::in{name}, ignoreCase => 1) : undef;
+my $matchAge = $::in{age} ? compileRecordListSearch($::in{age}) : undef;
+if($matchName || @categoryTerms || $matchAge){
+  @lines = grep { matchItemListSearch(splitField($_), $matchName, \@categoryTerms, $matchAge) } @lines;
 }
 
 sub matchItemListSearch {
-  my ($row, $namePattern, $categoryTerms, $agePattern) = @_;
-  if($namePattern){
-    return 0 unless any { defined($_) && /$namePattern/ } splitRecordListNames($row->{name});
-  }
-  if($agePattern){
-    return 0 unless any { /$agePattern/ } splitRecordListValues($row->{age});
-  }
+  my ($row, $matchName, $categoryTerms, $matchAge) = @_;
+  return 0 if $matchName && !$matchName->($row->{name});
+  return 0 if $matchAge && !$matchAge->($row->{age});
   return 1 unless @$categoryTerms;
 
-  my (undef, @categories) = splitRecordListDisplayValues($row->{category});
-  @categories = ('') unless @categories;
+  my (undef, $categories) = splitRecordListDisplayField($row->{category});
   foreach my $term (@$categoryTerms){
-    my ($exclude, $pattern) = @$term;
-    my $matches = any { /$pattern/ } @categories;
+    my ($exclude, $matchCategory) = @$term;
+    my $matches = $matchCategory->($categories);
     return 0 if $exclude ? $matches : !$matches;
   }
   return 1;
