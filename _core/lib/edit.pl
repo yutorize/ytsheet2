@@ -694,11 +694,12 @@ sub renderRecordList {
     my ($number) = @_;
     my $prefix = $records->prefix($number);
     my $name = $prefix.$records->nameField();
+    my $inputId = "$key-link-id-$number";
     return <<~"HTML";
     <div class="box input-data $key-form" id="$key-row$number" data-record-number="$number" data-record-name="$name" tabindex="-1">
       <h2 data-record-heading>$label $number</h2>
-      <dl class="record-link-id"><dt><label for="$key-link-id-$number">リンクID</label><dd>
-        @{[ input $records->linkIdField($number), 'text', '', qq|id="$key-link-id-$number" data-record-link-id aria-describedby="$help" autocomplete="off" spellcheck="false"| ]}
+      <dl class="record-link-id"><dt><span id="$inputId-label">リンクID</span><dd>
+        @{[ input $records->linkIdField($number), 'text', '', qq|id="$inputId" data-record-link-id aria-labelledby="$inputId-label" aria-describedby="$help" autocomplete="off" spellcheck="false"| ]}
       </dl>
       @{[ $renderFields->($prefix) ]}
     </div>
