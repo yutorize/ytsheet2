@@ -1548,10 +1548,11 @@ sub importSheetData {
   my ($base, $query) = split /\?/, ($setUrl =~ s/#.*\z//r), 2;
   my $params = CGI->new($query // '');
   my $magicLinkId = defined &selectMagicData ? scalar $params->param('magic') : undef;
-  my $sameMagicInstall = defined($magicLinkId) &&
+  my $requestedLog = $OPT{useLog} ? scalar $params->param('log') : undef;
+  my $sameRecordInstall = ($requestedLog || defined($magicLinkId)) &&
     ($base =~ s{/index\.cgi\z}{/}r) eq ($self =~ s{/index\.cgi\z}{/}r);
   my $id = $params->param('id');
-  if(defined($id) && $id ne '' && ($base eq $self || $sameMagicInstall)){
+  if(defined($id) && $id ne '' && ($base eq $self || $sameRecordInstall)){
     my ($file, $type, $author) = findSheet($id);
     unless($file){
       return $returnError->('404:コンバート元のゆとシートⅡのデータが見つかりませんでした。URLに誤りがあるか、データが削除されている可能性があります。');
@@ -1580,16 +1581,19 @@ sub importSheetData {
         return $returnError->('403:閲覧・編集に制限がかかっており、コンバートできないデータです。');
       }
     }
-    if($type eq 'a' && defined $magicLinkId){
-      if(my $log = $params->param('log') || $params->param('backup')){
-        my @logLines = readSheetRecordLines($dataDir, $file, 'logs', $log, softError => 1);
-        return $returnError->('404:指定された過去ログが見つかりませんでした。') unless @logLines;
+    my $selectMagic = $type eq 'a' && defined $magicLinkId;
+    my $log = $requestedLog;
+    $log ||= $params->param('log') || $params->param('backup') if $selectMagic;
+    if($log){
+      my @logLines = readSheetRecordLines($dataDir, $file, 'logs', $log, softError => 1);
+      return $returnError->('404:指定された過去ログが見つかりませんでした。') unless @logLines;
 
-        my @latestKeys = latestDataKeysForLog();
-        my @latestValues = @pc{@latestKeys};
-        %pc = $parseData->(@logLines);
-        @pc{@latestKeys} = @latestValues;
-      }
+      my @latestKeys = latestDataKeysForLog();
+      my @latestValues = @pc{@latestKeys};
+      %pc = $parseData->(@logLines);
+      @pc{@latestKeys} = @latestValues;
+    }
+    if($selectMagic){
       my ($magic, $message) = selectMagicData(\%pc, $magicLinkId);
       return $returnError->($message) unless $magic;
       %pc = %$magic;

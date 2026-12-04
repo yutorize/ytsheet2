@@ -49,6 +49,7 @@ sub loadItemData {
       $sheet->{url},
       softError => 1,
       dataDir => $set::lib_type{i}{dataDir},
+      useLog => 1,
     ) };
     return %$data if $data->{_error};
     return (_error => 'アイテムデータではありません。') if ($data->{type} // '') ne 'i';
