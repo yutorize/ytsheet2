@@ -316,7 +316,7 @@ print <<"HTML";
         </dl>
         <dl class="partner-promise">
           <dt>最初の<br>思い出
-          <dd><textarea name="partner1Memory">$pc{partner1Memory}</textarea>
+          <dd>@{[ textarea 'partner1Memory' ]}
         </dl>
       </div>
       @{[ input 'p1_colorHeadBgH', 'hidden' ]}
@@ -379,7 +379,7 @@ print <<"HTML";
         </dl>
         <dl class="partner-promise">
           <dt><span class="h-only">協定</span><span class="o-only">最初の<br>思い出</span>
-          <dd><textarea name="partner2Memory">$pc{partner2Memory}</textarea>
+          <dd>@{[ textarea 'partner2Memory' ]}
         </dl>
       </div>
       @{[ input 'p2_colorHeadBgH', 'hidden' ]}
@@ -484,13 +484,13 @@ print <<"HTML";
 
     <details class="box" id="free-note" @{[$pc{freeNote}?'open':'']}>
       <summary class="in-toc">容姿・経歴・その他メモ</summary>
-      <textarea name="freeNote">$pc{freeNote}</textarea>
+      @{[ textarea 'freeNote' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeNote\')">最新のメモを適用する</button>' : '' ]}
     </details>
 
     <details class="box" id="free-history" @{[$pc{freeHistory}?'open':'']}>
       <summary class="in-toc">履歴（自由記入）</summary>
-      <textarea name="freeHistory">$pc{freeHistory}</textarea>
+      @{[ textarea 'freeHistory' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeHistory\')">最新の履歴（自由記入）を適用する</button>' : '' ]}
     </details>
 

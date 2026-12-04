@@ -10,12 +10,26 @@ require $set::data_items;
 sub dataCalc {
   my %pc = %{$_[0]};
   my %st;
+
+  ### 技能レベルの範囲制限 --------------------------------------------------
+  my @levelKeys = (
+    (map { 'lv'.$data::class{$_}{id} } @data::class_names),
+    'lvSeeker',
+    (grep { /\A(?:freeClass[0-9]+Lv|lvCommon[0-9]+)\z/ } keys %pc),
+  );
+  foreach my $key (@levelKeys){
+    $pc{$key} = limitInteger($pc{$key}, 0, 99) if exists $pc{$key};
+  }
+
   ### アップデート --------------------------------------------------
   if($pc{ver}){
     %pc = upgradeCharaData(\%pc);
   }
 
   ### 技能 --------------------------------------------------
+  # 保存済みの計算値を、正規化後の技能レベルから作り直す。
+  delete @pc{qw/level lvCaster lvWiz lvMonster/};
+  delete @pc{grep { /\AlvFC[0-9]+\z/ } keys %pc};
   my %classData; my @classNames; my @classCasterNames;
   addFreeClassData(\%pc, \%classData, \@classNames, \@classCasterNames);
 
@@ -873,6 +887,7 @@ sub dataCalc {
   }
 
   ### 0を消去 --------------------------------------------------
+  delete @pc{grep { ($pc{$_} // '') eq '0' } @levelKeys};
   foreach (
   'cardRedB','cardRedA','cardRedS','cardRedSS',
   'cardGreB','cardGreA','cardGreS','cardGreSS',
@@ -882,9 +897,6 @@ sub dataCalc {
   'sttAddA','sttAddB','sttAddC','sttAddD','sttAddE','sttAddF',
   ){
     delete $pc{$_} if !$pc{$_};
-  }
-  foreach my $data (values %data::class){
-    delete $pc{'lv'.$data->{id}} if !$pc{'lv'.$data->{id}};
   }
 
   #### 改行を<br>に変換 --------------------------------------------------
@@ -903,55 +915,46 @@ sub dataCalc {
   $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
   $pc{tags} = normalizeHashtags($pc{tags});
 
-  ### 最終参加卓 --------------------------------------------------
-  foreach my $i (reverse 1 .. $pc{historyNum}){
-    if($pc{"history${i}Gm"} && $pc{"history${i}Title"}){ $pc{lastSession} = removeTags unescapeTags $pc{"history${i}Title"}; last; }
-  }
-
   ### updatedLine --------------------------------------------------
+  my $rank  = $pc{honorRank} >= $pc{honorRankBarbaros} ? $pc{rank} : $pc{rankBarbaros};
+  my $race  = (exists $data::races{$pc{race}}) ? $pc{race} : $pc{race} ? "その他:$pc{race}" : '';
+  my $faith = $pc{faith} eq 'その他の信仰' ? ("その他:$pc{faithOther}" || $pc{faith}) : $pc{faith};
   my %NL;
-  $NL{name}  = ($pc{aka} ? "“$pc{aka}”" : "").$pc{characterName};
-  $NL{rank}  = $pc{honorRank} >= $pc{honorRankBarbaros} ? $pc{rank} : $pc{rankBarbaros};
-  $NL{race}  = (exists $data::races{$pc{race}}) ? $pc{race} : $pc{race} ? "その他:$pc{race}" : '';
-  $NL{faith} = $pc{faith} eq 'その他の信仰' ? ("その他:$pc{faithOther}" || $pc{faith}) : $pc{faith};
-  $NL{$_} = $pc{$_} foreach ('playerName','gender','age');
-  foreach (keys %NL){
-    $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s+|\s+$//gr;
-  }
-  if(length($NL{name}) > 108){
-    if($NL{name} =~ s/“.+”//r){ $NL{name} =~ s/“.+”// }
-    if(length($NL{name}) > 108){
-      $NL{name} = substr($NL{name}, 0, 108).'..' if length($NL{name}) > 108;
-    }
-  }
-  $NL{playerName} = substr($NL{playerName}, 0, 25).'..' if length($NL{playerName}) > 25;
-  $NL{rank}   = substr($NL{rank}  , 0, 20).'..' if length($NL{rank}  ) > 20;
-  $NL{race}   = substr($NL{race}  , 0, 30).'..' if length($NL{race}  ) > 30;
-  $NL{gender} = substr($NL{gender}, 0, 20).'..' if length($NL{gender}) > 20;
-  $NL{age}    = substr($NL{age}   , 0, 20).'..' if length($NL{age}   ) > 20;
-  $NL{faith}  = substr($NL{faith} , 0, 50).'..' if length($NL{faith} ) > 50;
+  $NL{name}       = normalizeListName($pc{characterName}, $pc{aka}, 108);
+  $NL{playerName} = normalizeListText($pc{playerName}, 25);
+  $NL{rank}       = normalizeListText($rank, 20);
+  $NL{race}       = normalizeListText($race, 30);
+  $NL{gender}     = normalizeListText($pc{gender}, 20);
+  $NL{age}        = normalizeListText($pc{age}, 20);
+  $NL{faith}      = normalizeListText($faith, 50);
+  $NL{expTotal}   = limitListInteger($pc{expTotal});
   my $classlv;
   foreach my $class (@data::class_list){
-    $classlv .= $pc{'lv'.$classData{$class}{id}}.'/';
+    my $id = $classData{$class} && $classData{$class}{id};
+    $classlv .= ($id ? $pc{'lv'.$id} : '').'/';
   }
-  my $freeclass;
+  my @freeClasses;
   foreach my $num (1 .. $pc{freeClassNum}) {
     next unless $pc{"freeClass${num}Name"} && $pc{"freeClass${num}Lv"};
-    my $className = $pc{"freeClass${num}Name"};
-    $className =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-    $className = removeTags unescapeTags $className =~ s/^\s+|\s+$//gr =~ y/|/｜/dr;
-    $freeclass .= $className.$pc{"freeClass${num}Lv"}.'/';
+    my $className = normalizeListText($pc{"freeClass${num}Name"}, 25, sub { $_[0] =~ tr{|/}{｜／}r });
+    next unless length($className);
+    push @freeClasses, [$className, $pc{"freeClass${num}Lv"}];
   }
-  $classlv .= '|'.$freeclass if $freeclass;
+  if(@freeClasses > 20){
+    # 一覧の冒険者レベルは収録した技能レベルの最大値から求める。
+    @freeClasses = sort { $b->[1] <=> $a->[1] } @freeClasses;
+    splice @freeClasses, 20;
+  }
+  $classlv .= '|'.join('', map { $_->[0].$_->[1].'/' } @freeClasses) if @freeClasses;
 
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{name}<>$NL{playerName}<>$pc{group}<>"
-    . "$pc{expTotal}<>$NL{rank}<>$NL{race}<>$NL{gender}<>$NL{age}<>$NL{faith}<>"
-    . "$classlv<>$pc{lastSession}<>"
-    . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<>"
-    . "$pc{fellowPublic}<>";
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{name}, $NL{playerName}, formatListGroup($pc{group}),
+    $NL{expTotal}, $NL{rank}, $NL{race}, $NL{gender}, $NL{age}, $NL{faith},
+    $classlv, getLastSession(\%pc),
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
+    ($pc{fellowPublic} ? 1 : ''),
+  ).'<>';
 
   return %pc;
 }

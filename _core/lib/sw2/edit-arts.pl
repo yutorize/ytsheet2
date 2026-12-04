@@ -137,7 +137,7 @@ print <<"HTML";
       @{[ renderRecordList($records, \@magicOrder, \&renderMagicFields) ]}
       <div class="box">
         <h2 class="in-toc">由来・逸話など</h2>
-        <textarea name="magicDescription">$pc{magicDescription}</textarea>
+        @{[ textarea 'magicDescription' ]}
       </div>
     </div>
     <!-- 神格 -->
@@ -177,10 +177,10 @@ print <<"HTML";
         <dl class="aka   "><dt>異名      <dd>“@{[ input 'godAka','',"setName" ]}”</dl>
         <dl class="class "><dt>系統      <dd><select name="godClass">@{[ option 'godClass','第一の剣','第二の剣','第三の剣','不明' ]}</select>／<select name="godRank">@{[ option 'godRank','古代神','大神','小神' ]}</select></dl>
         <dl class="area  "><dt>地域      <dd>@{[ input 'godArea','','','placeholder="大陸・地方など"' ]}<small>※主に小神向けの項目です</small></dl>
-        <dl class="symbol"><dt>聖印と神像<dd><textarea name="godSymbol">$pc{godSymbol}</textarea></dl>
-        <dl class="deity "><dt>神格と教義<dd><textarea name="godDeity">$pc{godDeity}</textarea></dl>
+        <dl class="symbol"><dt>聖印と神像<dd>@{[ textarea 'godSymbol' ]}</dl>
+        <dl class="deity "><dt>神格と教義<dd>@{[ textarea 'godDeity' ]}</dl>
         <dl class="maxim "><dt>格言      <dd>「@{[ input "godMaxim1" ]}」<br>「@{[ input "godMaxim2" ]}」<br>「@{[ input "godMaxim3" ]}」</dl>
-        <dl class="deity "><dt>備考      <dd><textarea name="godNote" placeholder="他神との関係やその他逸話、データの諸注意などなんでも">$pc{godNote}</textarea></dl>
+        <dl class="deity "><dt>備考      <dd>@{[ textarea 'godNote', '', 'placeholder="他神との関係やその他逸話、データの諸注意などなんでも"' ]}</dl>
       </div>
       <div class="box input-data">
         @{[ map {
@@ -195,13 +195,13 @@ print <<"HTML";
             <dl class="resist  "><dt>抵抗      <dd>@{[ input "godMagic${lv}Resist",'','','list="list-resist"' ]}</dl>
             <dl class="element "><dt>属性      <dd>@{[ input "godMagic${lv}Element",'','','list="list-element"' ]}</dl>
             <dl class="summary "><dt>概要      <dd>@{[ input "godMagic${lv}Summary" ]}</dl>
-            <dl class="effect  "><dt>効果      <dd><textarea name="godMagic${lv}Effect">$pc{"godMagic${lv}Effect"}</textarea></dl>
+            <dl class="effect  "><dt>効果      <dd>@{[ textarea "godMagic${lv}Effect" ]}</dl>
           HTML
         } (2,4,7,10,13) ]}
       </div>
       <details class="box" $open{godQnA}>
         <summary class="in-toc">Ｑ＆Ａ</summary>
-        <textarea name="godQnA">$pc{godQnA}</textarea>
+        @{[ textarea 'godQnA' ]}
       </details>
     </div>
     <!-- 流派 -->
@@ -210,8 +210,8 @@ print <<"HTML";
         <dl class="name  "><dt>名称      <dd>【@{[ input 'schoolName','',"setName" ]}】</dl>
         <dl class="area  "><dt>地域      <dd>@{[ input 'schoolArea','','','placeholder="大陸・地方など"' ]}</dl>
         <dl class="req   "><dt>入門条件  <dd>@{[ input 'schoolReq','','','list="list-school-req"' ]}</dl>
-        <dl class="note  "><dt>詳細      <dd><textarea name="schoolNote">$pc{schoolNote}</textarea></dl>
-        <dl class="arms  "><dt>流派アイテム<dd><textarea name="schoolItemNote" placeholder="流派アイテムの概要">$pc{schoolItemNote}</textarea></dl>
+        <dl class="note  "><dt>詳細      <dd>@{[ textarea 'schoolNote' ]}</dl>
+        <dl class="arms  "><dt>流派アイテム<dd>@{[ textarea 'schoolItemNote', '', 'placeholder="流派アイテムの概要"' ]}</dl>
         <dl class="arms  "><dt>アイテム一覧
           <dd>
             <input type="text" id="schoolItemUrl" placeholder="アイテムシートのURL"><span class="button" onclick="addSchoolItem()">追加</span>
@@ -248,7 +248,7 @@ print <<"HTML";
       </div>
       <details class="box" $open{schoolArts}>
         <summary class="in-toc">流派秘伝</summary>
-        <textarea name="schoolArtsNote" placeholder="流派秘伝全体の注釈（あれば）">$pc{schoolArtsNote}</textarea>
+        @{[ textarea 'schoolArtsNote', '', 'placeholder="流派秘伝全体の注釈（あれば）"' ]}
         <hr style="margin:0">
         <ul class="annotate"><li>下位秘伝と上位秘伝をまとめて記述する場合、<code> / </code>のように、「空白・スラッシュ・空白」で区切って入力してください。</ul>
         <div id="arts-list">
@@ -267,7 +267,7 @@ print <<"HTML";
                 <dl class="apply   "><dt>適用      <dd>@{[ input "schoolArts${num}Apply",'','','list="list-arts-apply"' ]}</dl>
                 <dl class="risk    "><dt>リスク    <dd>@{[ input "schoolArts${num}Risk",'','','list="list-arts-risk"' ]}</dl>
                 <dl class="summary "><dt>概要      <dd>@{[ input "schoolArts${num}Summary" ]}</dl>
-                <dl class="effect  "><dt>効果      <dd><textarea name="schoolArts${num}Effect">$pc{"schoolArts${num}Effect"}</textarea></dl>
+                <dl class="effect  "><dt>効果      <dd>@{[ textarea "schoolArts${num}Effect" ]}</dl>
               </div>
               ROW
             }
@@ -277,7 +277,7 @@ print <<"HTML";
       </details>
       <details class="box" $open{schoolMagic}>
         <summary class="in-toc">流派秘伝魔法</summary>
-        <textarea name="schoolMagicNote" placeholder="流派秘伝魔法全体の注釈（あれば）">$pc{schoolMagicNote}</textarea>
+        @{[ textarea 'schoolMagicNote', '', 'placeholder="流派秘伝魔法全体の注釈（あれば）"' ]}
         <div id="school-magic-list">
           @{[ renderTemplateLoop(
             'school-magic',
@@ -288,11 +288,11 @@ print <<"HTML";
                 @{[ renderMagicNameFields("schoolMagic$num") ]}
                 <dl class="class    " onchange="checkMagicClass(this.closest('.input-data'))"><dt>系統        <dd>@{[ renderMagicClassFields("schoolMagic$num") ]}</dl>
                 <dl class="a-cost   "><dt>必要名誉点  <dd>@{[ input "schoolMagic${num}AcquireCost" ]}</dl>
-                <dl class="level    "><dt>習得レベル  <dd>@{[ input "schoolMagic${num}Lv" ]}</dl>
+                <dl class="level    "><dt>習得レベル  <dd>@{[ input "schoolMagic${num}Lv",'','', 'maxlength="6"' ]}</dl>
                 @{[ renderMagicDataCustomCheckbox("schoolMagic$num", "checkMagicClass(this.closest('.input-data'))") ]}
                 @{[ renderMagicDataInputs("schoolMagic$num") ]}
                 <dl class="summary  "><dt>概要        <dd>@{[ input "schoolMagic${num}Summary" ]}</dl>
-                <dl class="effect   "><dt>効果        <dd><textarea name="schoolMagic${num}Effect">$pc{"schoolMagic${num}Effect"}</textarea></dl>
+                <dl class="effect   "><dt>効果        <dd>@{[ textarea "schoolMagic${num}Effect" ]}</dl>
               </div>
               ROW
             }
@@ -302,7 +302,7 @@ print <<"HTML";
       </details>
       <details class="box" $open{schoolQnA}>
         <summary class="in-toc">Ｑ＆Ａ</summary>
-        <textarea name="schoolQnA">$pc{schoolQnA}</textarea>
+        @{[ textarea 'schoolQnA' ]}
       </details>
     </div>
     <!-- 特殊能力 -->
@@ -394,7 +394,7 @@ sub renderMagicFields ($recordPrefix) {
   my $prefix = $recordPrefix.'magic';
   return <<~"HTML";
     @{[ renderMagicNameFields($prefix, onNameInput => 'setName', actionSeparator => ' ') ]}
-    <dl class="level"><dt>習得レベル<dd>@{[ input "${prefix}Level" ]}</dl>
+    <dl class="level"><dt>習得レベル<dd>@{[ input "${prefix}Level",'','', 'maxlength="6"' ]}</dl>
     @{[ renderMagicDataInputs($prefix, 'magic') ]}
     <dl class="summary"><dt>概要<dd>@{[ input "${prefix}Summary" ]}</dl>
     <dl class="effect"><dt>効果<dd>@{[ textarea "${prefix}Effect" ]}</dl>

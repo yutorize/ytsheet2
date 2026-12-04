@@ -11,11 +11,20 @@ sub dataCalc {
   if($pc{ver}){
     %pc = upgradeArtsData(\%pc);
   }
+
+  #### カテゴリの全角半角変換 --------------------------------------------------
+  $pc{category} =~ tr/ａ-ｚＡ-Ｚ/a-zA-Z/;
+  my $category = ($pc{category} // '') =~ /\A(?:magic|god|school|skill)\z/ ? $pc{category} : '';
+  # 一覧復元では、過去に保存された規定外のカテゴリを空欄として扱う。
+  if($category eq '' && ($::in{mode} // '') =~ /\A(?:make|save)\z/){
+    error('400:魔法シートのカテゴリを選択してください。');
+  }
+
   my $records = magicRecordList();
   if(my $formError = $records->normalizeForm(\%pc)){ error($formError); }
   my @magicPrefixes = $records->prefixes(\%pc);
   my $magicNum = @magicPrefixes;
-  if($pc{category} eq 'magic'){
+  if($category eq 'magic'){
     $pc{magicNum} = $magicNum;
   }
   elsif($magicNum == 1 && ($pc{magicLastNumber} // 1) == 1){
@@ -25,29 +34,27 @@ sub dataCalc {
   delete $pc{magicPageTitle} if $magicNum == 1;
   my %NL;
 
-  if($pc{category} eq 'magic'){
+  if($category eq 'magic'){
     $NL{name} = $records->sheetName(\%pc);
     if($pc{magicClass} =~ /^(?:呪印|貴格|城識)$/) { $NL{summary} = substr($pc{magicEffect}, 0, 35).'..'; }
     else { $NL{summary} = $pc{magicSummary}; }
   }
-  elsif($pc{category} eq 'god'){
-    $NL{name} = ($pc{godAka} ? "“$pc{godAka}”" : "").$pc{godName};
+  elsif($category eq 'god'){
+    $NL{name} = $pc{godName} // '';
+    $NL{aka}  = $pc{godAka} // '';
     $NL{sub} = ($pc{godClass}||'―') . '／' . ($pc{godRank}||'―') . '／' . ($pc{godArea}||'―');
     $NL{summary} = $pc{godDeity};
   }
-  elsif($pc{category} eq 'school'){
+  elsif($category eq 'school'){
     $NL{name} = $pc{schoolName};
     $NL{sub} = ($pc{schoolArea}||'―');
     $NL{summary} = $pc{schoolNote};
   }
-  elsif($pc{category} eq 'skill'){
+  elsif($category eq 'skill'){
     $NL{name} = $pc{skillName};
     $NL{summary} = $pc{skillRankB_summary};
   }
-  $pc{artsName} = $NL{name};
-
-  #### カテゴリの全角半角変換 --------------------------------------------------
-  $pc{category} =~ tr/ａ-ｚＡ-Ｚ/a-zA-Z/;
+  $pc{artsName} = $NL{aka} ? "“$NL{aka}”$NL{name}" : $NL{name};
 
   #### 改行を<br>に変換 --------------------------------------------------
   convertNewlinesToBrTag(\%pc,
@@ -72,36 +79,27 @@ sub dataCalc {
   $pc{tags} = normalizeHashtags($pc{tags});
 
   ### updatedLine --------------------------------------------------
-  $NL{author} = $pc{author};
-  my $isMagic = $pc{category} eq 'magic';
-  foreach (keys %NL){
-    if($isMagic && $_ eq 'name'){
-      $NL{name} = recordListText($NL{name});
-      next;
-    }
-    $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
-  }
-  my $multipleMagics = $isMagic && $magicNum > 1;
-  $NL{name}    = substr($NL{name}   , 0, 108).'..' if length($NL{name}   ) > 108;
-  $NL{author}  = substr($NL{author} , 0,  25).'..' if length($NL{author} ) >  25;
-  $NL{sub}     = substr($NL{sub}    , 0,  40).'..' if !$multipleMagics && length($NL{sub}) > 40;
-  $NL{summary} = substr($NL{summary}, 0,  35).'..' if length($NL{summary}) >  35;
+  $NL{author}  = normalizeListText($pc{author}, 25);
+  $NL{summary} = normalizeListText($NL{summary}, 35);
 
-  if($isMagic){
+  if($category eq 'magic'){
     $NL{sub} = magicListSubcategory(\%pc);
     my @names;
-    if($multipleMagics && ($pc{forbidden} eq '' || $pc{forbidden} eq 'battle')){
-      @names = map { recordListText($pc{"${_}magicName"}) } @magicPrefixes;
+    if($magicNum > 1 && ($pc{forbidden} eq '' || $pc{forbidden} eq 'battle')){
+      @names = map { $pc{"${_}magicName"} } @magicPrefixes;
     }
-    $NL{name} = joinRecordListNames($NL{name}, defined($records->sheetTitle(\%pc)), @names);
+    $NL{name} = formatRecordListNames($NL{name}, defined($records->sheetTitle(\%pc)), @names);
+  }
+  else {
+    $NL{name} = normalizeListName($NL{name}, $NL{aka}, 108);
+    $NL{sub}  = normalizeListText($NL{sub}, 40);
   }
 
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{name}<>$NL{author}<>"
-    . "$pc{category}<>$NL{sub}<>$NL{summary}<>"
-    . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<>";
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{name}, $NL{author}, $category, $NL{sub}, $NL{summary},
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
+  ).'<>';
 
   return %pc;
 }

@@ -113,7 +113,7 @@ foreach (@$pageLines) {
       FACTORS => $pc{core}.'／'.$pc{style},
       BELONG  => $pc{belong},
       MISSING => $pc{missing},
-      LEVEL   => $pc{level},
+      LEVEL   => renderListInteger($pc{level}, 999),
       TAGS    => renderTagLinks($pc{tags}, $pc{session}),
       DATE    => renderUpdateTime($pc{date}),
       HIDE    => $pc{hide},

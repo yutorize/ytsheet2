@@ -94,14 +94,10 @@ function checkWorks(){
 // レベル ----------------------------------------
 let level = Number(form.level.value || 1);
 function changeLevel(){
-  const newLevel = Number(form.level.value || 1);
-  if(newLevel <= 0){
-    alert('レベルを0以下にはできません');
-    form.level.value = level;
-    return;
-  }
+  if(form.level.value === '' || !form.level.validity.valid){ return; }
+  const newLevel = Number(form.level.value);
   if(newLevel - level > 0){
-    for(let i = level+1; i <= newLevel; i++){ addGrow(i); }
+    for(let i = Math.max(2, level+1); i <= newLevel; i++){ addGrow(i); }
   }
   else if(newLevel - level < 0) {
     for(let i = level; i > newLevel; i--){

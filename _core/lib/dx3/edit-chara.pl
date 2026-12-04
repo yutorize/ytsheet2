@@ -645,7 +645,7 @@ print <<"HTML";
                   DD
                 } 1 .. 5 ]}
               </dl>
-              <div class="combo-note"><textarea name="combo${num}Note" rows="3" placeholder="解説">$pc{"combo${num}Note"}</textarea></div>
+              <div class="combo-note">@{[ textarea "combo${num}Note", '', 'rows="3" placeholder="解説"' ]}</div>
               <div class="combo-other">@{[ checkbox "combo${num}Manual",'技能レベル・能力値を自動挿入しない',"calcCombo(${num})" ]} <span class="button" onclick="addCombo($num)">コンボ複製</span></div>
             </div>
             ROW
@@ -676,7 +676,7 @@ print <<"HTML";
                 <td>@{[input "weapon${num}Atk"]}
                 <td>@{[input "weapon${num}Guard"]}
                 <td>@{[input "weapon${num}Range"]}
-                <td><textarea name="weapon${num}Note" rows="2">$pc{"weapon${num}Note"}</textarea>
+                <td>@{[ textarea "weapon${num}Note", '', 'rows="2"' ]}
               ROW
             }
           ) ]}
@@ -701,7 +701,7 @@ print <<"HTML";
                 <td>@{[input "armor${num}Initiative"]}
                 <td>@{[input "armor${num}Dodge"]}
                 <td>@{[input "armor${num}Armor"]}
-                <td><textarea name="armor${num}Note" rows="2">$pc{"armor${num}Note"}</textarea>
+                <td>@{[ textarea "armor${num}Note", '', 'rows="2"' ]}
               ROW
             }
           ) ]}
@@ -728,7 +728,7 @@ print <<"HTML";
                 <td>@{[input "vehicle${num}Atk"]}
                 <td>@{[input "vehicle${num}Armor"]}
                 <td>@{[input "vehicle${num}Dash"]}
-                <td><textarea name="vehicle${num}Note" rows="2">$pc{"vehicle${num}Note"}</textarea>
+                <td>@{[ textarea "vehicle${num}Note", '', 'rows="2"' ]}
               ROW
             }
           ) ]}
@@ -750,7 +750,7 @@ print <<"HTML";
                 <td>@{[input "item${num}Exp",'number','calcItem', 'min="0"']}
                 <td>@{[input "item${num}Type",'','','list="list-item-type"']}
                 <td>@{[input "item${num}Skill",'','','list="list-item-skill"']}
-                <td><textarea name="item${num}Note" rows="2">$pc{"item${num}Note"}</textarea>
+                <td>@{[ textarea "item${num}Note", '', 'rows="2"' ]}
               ROW
             }
           ) ]}
@@ -774,13 +774,13 @@ print <<"HTML";
 
     <details class="box" id="free-note" @{[$pc{freeNote}?'open':'']}>
       <summary class="in-toc">容姿・経歴・その他メモ</summary>
-      <textarea name="freeNote">$pc{freeNote}</textarea>
+      @{[ textarea 'freeNote' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeNote\')">最新のメモを適用する</button>' : '' ]}
     </details>
 
     <details class="box" id="free-history" @{[$pc{freeHistory}?'open':'']}>
       <summary class="in-toc">履歴（自由記入）</summary>
-      <textarea name="freeHistory">$pc{freeHistory}</textarea>
+      @{[ textarea 'freeHistory' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeHistory\')">最新の履歴（自由記入）を適用する</button>' : '' ]}
     </details>
 

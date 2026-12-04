@@ -59,6 +59,8 @@ my @lines = loadLines();
   lines => \@lines,
   key => 'lv',
   template => $INDEX,
+  underflowValue => -listIntegerOverflow(),
+  overflowValue => listIntegerOverflow(),
 ) if hasInteger($::in{'lv-min'}, $::in{'lv-max'});
 
 ### ソート ###########################################################################################
@@ -97,7 +99,7 @@ foreach (@$pageLines) {
       NAME   => renderCharacterName($pc{name}),
       PLAYER => $pc{player},
       GROUP  => $pc{group},
-      LEVEL  => $pc{lv},
+      LEVEL  => renderListInteger($pc{lv}, 999),
       HIDE   => $pc{hide},
     });
     push(@{$groupedLists{$pc{group}}}, @characters);
@@ -111,7 +113,7 @@ foreach (@$pageLines) {
       NAME   => renderCharacterName($pc{name}),
       PLAYER => $pc{player},
       GROUP  => $pc{group},
-      LEVEL  => $pc{lv},
+      LEVEL  => renderListInteger($pc{lv}, 999),
       TAXA   => $pc{taxa},
       HOME   => $pc{home},
       ORIGIN => $pc{origin},

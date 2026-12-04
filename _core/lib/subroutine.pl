@@ -10,6 +10,7 @@ use File::Basename qw/dirname/;
 use Encode qw/encode decode/;
 use IO::Compress::Zip;
 use IO::Uncompress::Unzip;
+use Time::Local qw/timelocal/;
 
 ### サブルーチン #####################################################################################
 our %statusCode = (
@@ -501,6 +502,7 @@ sub getLatestData {
   my %pc;
   foreach my $line (readSheetRecordLines($dir, $file, 'data')){
     chomp $line;
+    $line =~ s/\r\z//;
     my ($key, $value) = split(/<>/, $line, 2);
     $pc{$key} = $value;
   }
@@ -510,6 +512,27 @@ sub getLatestData {
   }
 
   return %output;
+}
+
+### 作成時刻の取得 --------------------------------------------------
+sub isSheetBirthTime {
+  my ($value) = @_;
+  my $now = time;
+  return defined($value) && length($value) <= length($now)
+    && $value =~ /\A[0-9]+\z/ && $value > 0 && $value <= $now;
+}
+
+sub resolveSheetBirthTime {
+  my ($stored, $file) = @_;
+  return $stored if isSheetBirthTime($stored);
+  # 新規保存時のファイル名は、先頭に0を付けない作成時のUnix秒。
+  return $file if isSheetBirthTime($file) && $file =~ /\A[1-9][0-9]{9,}\z/;
+  return undef;
+}
+
+sub hasBirthTimeFallbackMetadata {
+  my ($pc) = @_;
+  return ($pc->{ver} // '') =~ /\S/ && defined(parseSheetUpdateTime($pc->{updateTime}));
 }
 
 ### 暗号化 --------------------------------------------------
@@ -857,6 +880,22 @@ sub hasInteger {
   return 0;
 }
 
+### 整数の範囲制限 --------------------------------------------------
+sub limitInteger {
+  my ($value, $min, $max) = @_;
+  return '' unless defined($value) && $value =~ /\A[+-]?[0-9]+\z/;
+  return max($min, min($max, 0 + $value));
+}
+
+### 一覧用の整数 --------------------------------------------------
+sub listIntegerOverflow { return 1_000_000_000; }
+sub limitListInteger {
+  my ($value, $min) = @_;
+  # 9桁までは実値、10億以上は一つの値として記録する。
+  my $max = listIntegerOverflow();
+  return limitInteger($value, $min // -$max, $max);
+}
+
 ### エポック秒 => 年-月-日 時:分 --------------------------------------------------
 sub epocToDate {
   my ($min, $hour, $day, $mon, $year) = (localtime(shift))[1..5];
@@ -865,6 +904,12 @@ sub epocToDate {
 sub epocToDateQuery {
   my ($sec, $min, $hour, $day, $mon, $year) = (localtime(shift))[0..5];
   return sprintf("%04d-%02d-%02d-%02d-%02d-%02d",$year+1900,$mon+1,$day,$hour,$min, $sec);
+}
+
+sub parseSheetUpdateTime {
+  my ($date) = @_;
+  return undef unless defined($date) && $date =~ /\A([0-9]{4})-([0-9]{2})-([0-9]{2}) ([0-9]{2}):([0-9]{2})(?::([0-9]{2}))?\z/;
+  return scalar eval { timelocal($6 // 0, $5, $4, $3, $2 - 1, $1) };
 }
 
 ### 数式を安全にevalする --------------------------------------------------
@@ -879,6 +924,67 @@ sub s_eval {
 ### 前後の空白削除 --------------------------------------------------
 sub trim {
   return shift =~ s/^\s+|\s+$//gr;
+}
+
+### 一覧用の文字列を整形 --------------------------------------------------
+sub formatListGroup {
+  my ($group, $groups) = @_;
+  return '' unless defined($group) && length($group);
+  $groups //= \@set::groups;
+  return (any { escapePcData($_->[0]) eq $group } @$groups) ? $group : '';
+}
+
+sub normalizeListText {
+  my ($text, $max, $callback) = @_;
+  $text //= '';
+  $text =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
+  $text = removeTags(removeRuby(unescapeTags($text)));
+  $text = $callback->($text) if $callback;
+  $text = trim($text);
+  return defined($max) ? truncateListText($text, $max) : $text;
+}
+
+sub normalizeListName {
+  my ($name, $aka, $max) = @_;
+  $name //= '';
+  my $text = normalizeListText(($aka ? "“$aka”" : '').$name);
+  return $text if listTextPrefix($text, $max) eq $text;
+
+  my $baseName = $aka ? normalizeListText($name) : $text;
+  if(length($baseName)){
+    # 二つ名の中にある、対になった引用符も含めて読み取る。
+    my $withoutAka = $baseName =~ s/\A\s*(?:(?<aka>“(?:[^“”]++|(?&aka))*”)\s*)+//r;
+    $text = length($withoutAka) ? $withoutAka : $baseName;
+  }
+  return truncateListText($text, $max);
+}
+
+sub listTextPrefix {
+  my ($text, $max) = @_;
+  # escapePcDataで生成する文字参照は1文字分として数える。
+  my ($prefix) = ($text // '') =~ /\A((?:&(?:amp|quot|lt|gt);|.){0,$max})/s;
+  return $prefix;
+}
+
+sub truncateListText {
+  my ($text, $max) = @_;
+  my $prefix = listTextPrefix($text, $max);
+  return $text if $prefix eq ($text // '');
+  return $prefix.'..';
+}
+
+### 最終参加卓 --------------------------------------------------
+sub getLastSession {
+  my ($pc) = @_;
+  # 対象の履歴がない場合は、保存済みの最終参加卓を使う。
+  my $title = $pc->{lastSession};
+  foreach my $i (reverse 1 .. ($pc->{historyNum} // 0)){
+    if($pc->{"history${i}Gm"} && $pc->{"history${i}Title"}){
+      $title = $pc->{"history${i}Title"};
+      last;
+    }
+  }
+  return normalizeListText($title, 108);
 }
 
 ### 改行変換 --------------------------------------------------
@@ -914,6 +1020,18 @@ sub normalizeHashtags {
   $text =~ tr/０-９Ａ-Ｚａ-ｚ/0-9A-Za-z/;
   $text =~ tr/＋－＊／．，＿/\+\-\*\/\.,_/;
   return $text;
+}
+sub formatListTags {
+  my ($tags) = @_;
+  my $remaining = 300 - 2; # タグ検索に使う前後の空白を含める。
+  my @kept;
+  foreach my $tag (split ' ', ($tags // '')){
+    my $length = length($tag) + (@kept ? 1 : 0);
+    next if $length > $remaining;
+    push @kept, $tag;
+    $remaining -= $length;
+  }
+  return ' '.join(' ', @kept).' ';
 }
 sub escapeThanSign {
   my $text = shift;
@@ -1687,10 +1805,32 @@ sub logFileUpdate {
   if($mode eq 'view'){ print "Location:./?id=$::in{id}\n\n"; }
 }
 
-### 画像接尾辞 --------------------------------------------------
+### 画像設定 --------------------------------------------------
 sub imageSuffix {
   my $imageNo = shift;
   return $imageNo == 1 ? '' : $imageNo;
+}
+
+my @imageSpoilerTypes = (
+  ['R-18',      'R-18（性的な）画像としてスポイラー'],
+  ['R-18G',     'R-18G（グロテスクな）画像としてスポイラー'],
+  ['sensitive', 'センシティブ（その他の理由／R-18ではない）としてスポイラー'],
+  ['spoiler',   'ネタバレとしてスポイラー'],
+);
+sub imageSpoilerOptions {
+  return map { join('=>', @$_) } @imageSpoilerTypes;
+}
+
+sub setUpdatatLineImage {
+  my ($pc) = @_;
+  my @data;
+  foreach my $n (1 .. $set::image_maxcount){
+    my $suffix = imageSuffix($n);
+    next unless $pc->{"image$suffix"} && !$pc->{"imageHide$suffix"};
+    my $spoiler = $pc->{"imageSpoiler$suffix"} // '';
+    push @data, $n . ((any { $_->[0] eq $spoiler } @imageSpoilerTypes) ? "+$spoiler" : '');
+  }
+  return join(',', @data);
 }
 
 1;

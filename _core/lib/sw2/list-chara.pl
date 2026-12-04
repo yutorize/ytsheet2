@@ -61,6 +61,8 @@ my @lines = loadLines();
 @lines = filterRange(
   lines => \@lines,
   key => 'exp',
+  underflowValue => -listIntegerOverflow(),
+  overflowValue => listIntegerOverflow(),
 ) if hasInteger($::in{'exp-min'}, $::in{'exp-max'});
 
 ## 種族検索 --------------------------------------------------
@@ -221,8 +223,8 @@ foreach (@$pageLines) {
       NAME   => renderCharacterName($pc{name}),
       PLAYER => $pc{player},
       GROUP  => $pc{group},
-      EXP    => $pc{exp},
-      LV     => $level,
+      EXP    => renderListInteger($pc{exp}, 999999),
+      LV     => renderListInteger($level, 99),
       RANK   => $pc{rank},
       HIDE   => $pc{hide},
     });
@@ -237,8 +239,8 @@ foreach (@$pageLines) {
       NAME   => renderCharacterName($pc{name}),
       PLAYER => $pc{player},
       GROUP  => $pc{group},
-      EXP    => commify($pc{exp}),
-      LV     => $level,
+      EXP    => commify(renderListInteger($pc{exp}, 999999)),
+      LV     => renderListInteger($level, 99),
       CLASS  => decorateClasses($renderClass),
       RACE   => renderRace($pc{race}),
       GENDER => renderGender($pc{gender}),

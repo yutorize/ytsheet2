@@ -677,7 +677,7 @@ print <<"HTML";
                     }
                   } }
                 <tr>
-                  <td colspan="3"><textarea name="armament${id}Note" placeholder="備考">$pc{"armament${id}Note"}</textarea>
+                  <td colspan="3">@{[ textarea "armament${id}Note", '', 'placeholder="備考"' ]}
                 </tr>
               </tbody>
               ROW
@@ -700,7 +700,7 @@ print <<"HTML";
               <td rowspan="2" id="armament-total-mdef">
               <td rowspan="2" id="armament-total-ini">
               <td rowspan="2" id="armament-total-move">
-              <td rowspan="2" colspan="3"><textarea name="armamentTotalNote" rows="3" placeholder="備考">$pc{armamentTotalNote}</textarea>
+              <td rowspan="2" colspan="3">@{[ textarea 'armamentTotalNote', '', 'rows="3" placeholder="備考"' ]}
             <tr>
               <td class="right small">防具
               <td>
@@ -736,7 +736,7 @@ print <<"HTML";
               <th>スキル
               <td colspan="2">@{[ input "battleSkillName" ]}
               @{[ map { '<td>'. (input "battleSkill$_", 'number','calcBattle') } @battleParams ]}
-              <td rowspan="2" class="left"><textarea name="battleSkillNote" rows="3" placeholder="備考">$pc{battleSkillNote}</textarea>
+              <td rowspan="2" class="left">@{[ textarea 'battleSkillNote', '', 'rows="3" placeholder="備考"' ]}
             <tr>
               <th></th>
               <td colspan="2" class="right small">ダイス数修正:
@@ -749,7 +749,7 @@ print <<"HTML";
               <th>他
               <td colspan="2">@{[ input "battleOtherName" ]}
               @{[ map { '<td>'. (input "battleOther$_", 'number','calcBattle') } @battleParams ]}
-              <td rowspan="2" class="left"><textarea name="battleOtherNote" rows="3" placeholder="備考">$pc{battleOtherNote}</textarea>
+              <td rowspan="2" class="left">@{[ textarea 'battleOtherNote', '', 'rows="3" placeholder="備考"' ]}
             <tr>
               <th>
               <td colspan="2" class="right small">ダイス数修正:
@@ -905,7 +905,7 @@ print <<"HTML";
         </dl>
         <div class="box" id="items">
           <h2 class="in-toc">携帯品・所持品</h2>
-          <textarea name="items" oninput="calcWeight();" placeholder="例）冒険者セット @[5]&#13;&#10;　　HPポーション @[1]&#13;&#10;　　MPポーションx2 @[2]">$pc{items}</textarea>
+          @{[ textarea 'items', 'calcWeight()', 'placeholder="例）冒険者セット @[5]&#13;&#10;　　HPポーション @[1]&#13;&#10;　　MPポーションx2 @[2]"' ]}
           <ul class="annotate">
             <li><code>@[n]</code>の書式を入力すると携帯重量として計算されます。<br>
             （<code>n</code>には数値を入れてください）<br>
@@ -913,7 +913,7 @@ print <<"HTML";
         </div>
         <details class="box" id="cashbook" @{[ $pc{cashbook} || $pc{money} =~ /^(?:自動|auto)$/i ? 'open' : '' ]}>
           <summary class="in-toc">収支履歴</summary>
-          <textarea name="cashbook" oninput="calcCash();" placeholder="例）冒険者セット::-10&#13;&#10;　　HPポーション売却::+15">$pc{cashbook}</textarea>
+          @{[ textarea 'cashbook', 'calcCash()', 'placeholder="例）冒険者セット::-10&#13;&#10;　　HPポーション売却::+15"' ]}
           <p>
             所持金：<span id="cashbook-total-value">$pc{moneyTotal}</span> G
           </p>
@@ -946,7 +946,7 @@ print <<"HTML";
                     <td class="handle">
                     <td>@{[ input "geis${num}Name" ]}
                     <td>@{[ input "geis${num}Cost", 'number', 'calcGeises' ]}
-                    <td><textarea name="geis${num}Note">$pc{"geis${num}Note"}</textarea>
+                    <td>@{[ textarea "geis${num}Note" ]}
                   </tr>
                   ROW
                 }
@@ -996,13 +996,13 @@ print <<"HTML";
 
     <details class="box" id="free-note" @{[$pc{freeNote}?'open':'']}>
       <summary class="in-toc">容姿・経歴・その他メモ</summary>
-      <textarea name="freeNote">$pc{freeNote}</textarea>
+      @{[ textarea 'freeNote' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeNote\')">最新のメモを適用する</button>' : '' ]}
     </details>
 
     <details class="box" id="free-history" @{[$pc{freeHistory}?'open':'']}>
       <summary class="in-toc">履歴（自由記入）</summary>
-      <textarea name="freeHistory">$pc{freeHistory}</textarea>
+      @{[ textarea 'freeHistory' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeHistory\')">最新の履歴（自由記入）を適用する</button>' : '' ]}
     </details>
 

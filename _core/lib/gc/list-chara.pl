@@ -94,7 +94,7 @@ foreach (@$pageLines) {
       NAME   => renderCharacterName($pc{name}),
       PLAYER => $pc{player},
       GROUP  => $pc{group},
-      LV     => $pc{level},
+      LV     => renderListInteger($pc{level}, 999),
       HIDE   => $pc{hide},
     });
     push(@{$groupedLists{$pc{group}}}, @characters);
@@ -111,7 +111,7 @@ foreach (@$pageLines) {
       CLASS    => $pc{class},
       STYLE    => thinIfLong($pc{style}, 8),
       WORKS    => thinIfLong($pc{works}, 8),
-      LV       => $pc{level},
+      LV       => renderListInteger($pc{level}, 999),
       EXP      => $pc{exp},
       COUNTRY  => $pc{country},
       GENDER   => renderGender($pc{gender}),

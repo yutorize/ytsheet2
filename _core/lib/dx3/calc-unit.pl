@@ -30,24 +30,20 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   my %NL;
-  foreach my $key ('unitName','playerName'){
-    $NL{$key} = removeTags removeRuby unescapeTags $pc{$key};
-    $NL{$key} = substr($NL{$key}, 0, 108);
-  }
+  $NL{unitName}   = normalizeListName($pc{unitName}, undef, 108);
+  $NL{playerName} = normalizeListText($pc{playerName}, 25);
   my @leaders;
   foreach my $num (1 .. $pc{memberNum}){
     next unless $pc{"member${num}Name"};
-    my $name = removeTags removeRuby unescapeTags $pc{"member${num}Name"};
-    $name = substr($name, 0, 108).'..' if length($name) > 108;
-    push @leaders, $name if $pc{"member${num}Leader"};
+    push @leaders, normalizeListName($pc{"member${num}Name"}, undef, 108) if $pc{"member${num}Leader"};
   }
   $NL{sheetSubType} = $pc{sheetSubType} if ($pc{sheetSubType} =~ /^(?:unit|company)$/);
   $NL{companySize}  = exists $set::companySize{$pc{companySize}} ? $pc{companySize} : 'その他';
   ### updatedLine --------------------------------------------------
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
-    $NL{unitName}, $NL{playerName}, $pc{group},
-    " $pc{tags} ", ($pc{hide}?1:''), $NL{sheetSubType}, $leaders[0], $NL{companySize},
+    $NL{unitName}, $NL{playerName}, formatListGroup($pc{group}, \@set::groups_unit),
+    formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), $NL{sheetSubType}, $leaders[0], $NL{companySize},
   ).'<>';
   return %pc;
 }

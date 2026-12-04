@@ -43,25 +43,19 @@ sub dataCalc {
   $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
   $pc{tags} = normalizeHashtags($pc{tags});
 
-  ### 最終参加卓 --------------------------------------------------
-  foreach my $i (reverse 1 .. $pc{historyNum}){
-    if($pc{"history${i}Gm"} && $pc{"history${i}Title"}){ $pc{lastSession} = removeTags unescapeTags $pc{"history${i}Title"}; last; }
-  }
-
   ### updatedLine --------------------------------------------------
   my %NL;
-  foreach ('guildName','playerName','masterName'){
-    $NL{$_} = $pc{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/gr;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
-  }
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{guildName}<>$NL{playerName}<>$pc{group}<>"
-    . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<>$pc{lastSession}<>"
-
-    . "$NL{masterName}<>"
-    . "$pc{level}<>"
-  ;
+  $NL{guildName}  = normalizeListName($pc{guildName}, undef, 108);
+  $NL{playerName} = normalizeListText($pc{playerName}, 25);
+  $NL{masterName} = normalizeListName($pc{masterName}, undef, 108);
+  # ギルドレベルはサポート行数から1を引いた値。
+  $NL{level}      = limitInteger($pc{guildSupportNum}, 2, listIntegerOverflow() + 1) - 1;
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{guildName}, $NL{playerName}, formatListGroup($pc{group}, \@set::groups_guild),
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), getLastSession(\%pc),
+    $NL{masterName}, $NL{level},
+  ).'<>';
 
   return %pc;
 }

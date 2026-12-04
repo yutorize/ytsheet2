@@ -14,6 +14,12 @@ sub dataCalc {
     %pc = upgradeCharaData(\%pc);
   }
 
+  ### 職業レベルの範囲制限 --------------------------------------------------
+  my @levelKeys = map { 'lv'.$data::class{$_}{id} } @data::class_names;
+  foreach my $key (@levelKeys){
+    $pc{$key} = limitInteger($pc{$key}, 0, 99) if exists $pc{$key};
+  }
+
   ### 経験点／名誉点／所持金計算 --------------------------------------------------
   ## 履歴から
   $pc{moneyTotal}   = 0;
@@ -68,6 +74,7 @@ sub dataCalc {
    66000 => { lv=> 9, pt=> 30 },
    91000 => { lv=>10, pt=> 35 },
   );
+  delete $pc{level};
   foreach my $key (sort {$a <=> $b} keys %adventurerExpTable){
     if($pc{expTotal} >= $key) {
       $pc{level}     = $adventurerExpTable{$key}{lv};
@@ -203,10 +210,7 @@ sub dataCalc {
   }
 
   ### 0を消去 --------------------------------------------------
-  foreach (@data::class_names){
-    my $id = $data::class{$_}{id};
-    delete $pc{'lv'.$id} if !$pc{'lv'.$id};
-  }
+  delete @pc{grep { ($pc{$_} // '') eq '0' } @levelKeys};
   foreach (
     'statusLifeMod',
     'statusMoveMod',
@@ -229,39 +233,30 @@ sub dataCalc {
   $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
   $pc{tags} = normalizeHashtags($pc{tags});
 
-  ### 最終参加卓 --------------------------------------------------
-  foreach my $i (reverse 1 .. $pc{historyNum}){
-    if($pc{"history${i}Gm"} && $pc{"history${i}Title"}){ $pc{lastSession} = removeTags unescapeTags $pc{"history${i}Title"}; last; }
-  }
-
   ### updatedLine --------------------------------------------------
   my %NL;
-  $NL{$_} = $pc{$_} foreach ('characterName','playerName','gender','age','rank','faith');
-  $NL{race}     = ($pc{race}     && $pc{raceFree}    ) ? "$pc{race}($pc{raceFree})"         : $pc{race}     || $pc{raceFree};
-  $NL{raceBase} = ($pc{raceBase} && $pc{raceBaseFree}) ? "$pc{raceBase}($pc{raceBaseFree})" : $pc{raceBase} || $pc{raceBaseFree};
-  foreach (keys %NL){
-    $NL{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
-  }
-  $NL{characterName} = substr($NL{characterName}, 0, 108).'..' if length($NL{characterName}) > 108;
-  $NL{playerName}    = substr($NL{playerName}   , 0,  25).'..' if length($NL{playerName}   ) >  25;
-  $NL{race}     = substr($NL{race}    , 0, 20).'..' if length($NL{race}    ) > 20;
-  $NL{raceBase} = substr($NL{raceBase}, 0, 20).'..' if length($NL{raceBase}) > 20;
-  $NL{gender}   = substr($NL{gender}  , 0, 20).'..' if length($NL{gender}  ) > 20;
-  $NL{age}      = substr($NL{age}     , 0, 20).'..' if length($NL{age}     ) > 20;
-  $NL{rank}     = substr($NL{rank}    , 0, 20).'..' if length($NL{rank}    ) > 20;
-  $NL{faith}    = substr($NL{faith}   , 0, 20).'..' if length($NL{faith}   ) > 20;
+  my $race     = ($pc{race}     && $pc{raceFree}    ) ? "$pc{race}($pc{raceFree})"         : $pc{race}     || $pc{raceFree};
+  my $raceBase = ($pc{raceBase} && $pc{raceBaseFree}) ? "$pc{raceBase}($pc{raceBaseFree})" : $pc{raceBase} || $pc{raceBaseFree};
+  $NL{characterName} = normalizeListName($pc{characterName}, undef, 108);
+  $NL{playerName}    = normalizeListText($pc{playerName}, 25);
+  $NL{race}          = normalizeListText($race, 20);
+  $NL{raceBase}      = normalizeListText($raceBase, 20);
+  $NL{gender}        = normalizeListText($pc{gender}, 20);
+  $NL{age}           = normalizeListText($pc{age}, 20);
+  $NL{rank}          = normalizeListText($pc{rank}, 20);
+  $NL{faith}         = normalizeListText($pc{faith}, 20);
+  $NL{expTotal}      = limitListInteger($pc{expTotal});
   my $classlv;
   foreach my $class (@data::class_list){
     $classlv .= $pc{'lv'.$data::class{$class}{id}}.'/';
   }
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{characterName}<>$NL{playerName}<>$pc{group}<>"
-    . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<>$pc{lastSession}<>"
-
-    . "$pc{expTotal}<>$pc{level}<>$classlv<>"
-    . "$NL{race}<>$NL{raceBase}<>$NL{gender}<>$NL{age}<>$NL{rank}<>$NL{faith}<>";
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), getLastSession(\%pc),
+    $NL{expTotal}, $pc{level}, $classlv,
+    $NL{race}, $NL{raceBase}, $NL{gender}, $NL{age}, $NL{rank}, $NL{faith},
+  ).'<>';
 
   return %pc;
 }

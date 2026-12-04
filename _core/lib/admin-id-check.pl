@@ -11,7 +11,6 @@ use Fcntl qw(:DEFAULT :flock);
 use File::Spec;
 use File::Basename qw(dirname basename);
 use File::Temp qw(tempfile);
-use Time::Local qw(timelocal);
 use HTML::Template;
 
 my $admin_id_check_windows_api;
@@ -81,6 +80,7 @@ if (($::in{mode} // '') eq 'admin-id-check') {
       <section>
         <h2>不整合の解消結果</h2>
         <p>一覧への追加：<TMPL_VAR added> 行／一覧からの削除：<TMPL_VAR removed> 行</p>
+        <TMPL_IF correctedBirthTimes><p>一覧の作成時刻の修正：<TMPL_VAR correctedBirthTimes> 行</p></TMPL_IF>
         <TMPL_IF skipped><ul><TMPL_LOOP skipped><li>ID: <code><TMPL_VAR id ESCAPE=HTML></code>：<TMPL_VAR reason ESCAPE=HTML></li></TMPL_LOOP></ul></TMPL_IF>
         <TMPL_IF backups><p>修正前の一覧のバックアップ：</p><ul><TMPL_LOOP backups><li><code><TMPL_VAR path ESCAPE=HTML></code></li></TMPL_LOOP></ul></TMPL_IF>
         <TMPL_IF recovery>
@@ -100,13 +100,14 @@ if (($::in{mode} // '') eq 'admin-id-check') {
       <section>
         <h2>一覧の不整合を解消する</h2>
         <p>一覧のみに存在するIDの行を削除し、認証台帳のみに存在するIDは保存済みシートから一覧に追加します。認証台帳とシート本体は変更しません。</p>
-        <p>保存済みシートが読めない場合や認証台帳でIDが重複している場合、そのIDの追加は見送り、理由を表示します。修正する一覧はバックアップを作成します。</p>
+        <p>一覧の作成時刻が不正で、認証台帳と照合できる場合は、保存済みシートから作成時刻を修正します。</p>
+        <p>保存済みシートが読めない場合や認証台帳でIDが重複している場合、そのIDの復元は見送り、理由を表示します。修正する一覧はバックアップを作成します。</p>
         <form method="post" action="./?mode=admin-id-check">
           <input type="hidden" name="mode" value="admin-id-check">
           <input type="hidden" name="action" value="repair">
           <input type="hidden" name="repair_token" value="<TMPL_VAR repairToken ESCAPE=HTML>">
           <TMPL_IF needRepairPassword><label>管理パスワード（実行時に再入力） <input name="pass" type="password" required autocomplete="current-password"></label></TMPL_IF>
-          <label><input name="confirm_repair" type="checkbox" value="1" required> 上記の一覧への追加・一覧からの削除を実行する</label>
+          <label><input name="confirm_repair" type="checkbox" value="1" required> 上記の一覧の修正を実行する</label>
           <button type="submit">不整合を解消する</button>
         </form>
       </section>
@@ -177,12 +178,13 @@ ADMIN_ID_CHECK_HTML
         $message = '実行確認が無効または期限切れです。再検査してから実行してください。';
       } elsif (($::in{confirm_repair} // '') ne '1') {
         $status = '400 Bad Request';
-        $message = '一覧への追加・削除の確認欄にチェックしてください。';
+        $message = '一覧の修正の確認欄にチェックしてください。';
       } else {
         my $repair = adminIdCheckRepair(\@sources, $snapshot);
         $status = $repair->{status};
         $message = $repair->{message};
         $PAGE->param(repairReport => 1, added => $repair->{added}, removed => $repair->{removed},
+          correctedBirthTimes => $repair->{corrected_birth_times},
           skipped => $repair->{skipped}, backups => $repair->{backups}, recovery => $repair->{recovery});
         $result = adminIdCheckScan(\@sources);
       }
@@ -192,7 +194,7 @@ ADMIN_ID_CHECK_HTML
       findings => $result->{findings}, files => $result->{files}, issues => $result->{issues},
       complete => $result->{complete}, duplicateCount => scalar @{ $result->{duplicates} },
       inconsistencyCount => scalar @{ $result->{inconsistencies} },
-      canRepair => $result->{repairable} && @{ $result->{inconsistencies} } ? 1 : 0,
+      canRepair => $result->{repairable} && (@{ $result->{inconsistencies} } || keys %{ $result->{birth_time_repairs} }) ? 1 : 0,
       needRepairPassword => $is_master ? 0 : 1,
       repairToken => adminIdCheckToken(time, $result->{snapshot}, $secret, $binding),
     );
@@ -509,8 +511,8 @@ sub adminIdCheckScan {
         my $minimum = $source->{kind} eq 'pass' ? 4 : 5;
         # 共通列も検証し、認証台帳の形式でコピーされたファイルを一覧として誤読しない。
         if (@fields < $minimum || $fields[0] eq '' || $fields[1 + ($source->{kind} eq 'pass' ? 1 : 0)] eq ''
-          || ($source->{kind} eq 'list' && ($fields[2] !~ /\A[0-9]+\z/ || $fields[3] !~ /\A[0-9]+\z/))) {
-          push @issues, { path => $path, line => $line_no, message => 'ID・ファイル名が空、または行の形式が不正です（一覧の作成・更新時刻は整数である必要があります）。' };
+          || ($source->{kind} eq 'list' && $fields[3] !~ /\A[0-9]+\z/)) {
+          push @issues, { path => $path, line => $line_no, message => 'ID・ファイル名が空、または行の形式が不正です（一覧の更新時刻は整数である必要があります）。' };
           $complete = 0;
           $repairable = 0;
           next;
@@ -530,6 +532,10 @@ sub adminIdCheckScan {
           $record->{file} = $fields[1];
           $record->{storage} = $fields[1];
           $record->{name} = $fields[4];
+          if (!isSheetBirthTime($fields[2])) {
+            $record->{invalid_birth_time} = 1;
+            push @issues, { path => $path, line => $line_no, message => '一覧の作成時刻が欠落しているか不正です。' };
+          }
         }
         push @{ $records{$fields[0]}{$source->{kind}} }, $record;
         $file->{count}++;
@@ -550,11 +556,19 @@ sub adminIdCheckScan {
   }
 
   my (@duplicates, @inconsistencies, @findings);
+  my %birth_time_repairs;
   foreach my $id (sort keys %records) {
     my $pass = $records{$id}{pass} || [];
     my $list = $records{$id}{list} || [];
     my $is_duplicate = @$pass > 1 || @$list > 1;
     my $is_inconsistent = !@$pass || !@$list;
+    if (grep { $_->{invalid_birth_time} } @$list) {
+      if (@$pass == 1 && @$list == 1 && $pass->[0]{type} eq $list->[0]{type} && $pass->[0]{file} eq $list->[0]{file}) {
+        $birth_time_repairs{$id} = $pass->[0];
+      } else {
+        $repairable = 0;
+      }
+    }
     next unless $is_duplicate || $is_inconsistent;
     # 一覧のファイル名と種別を認証台帳に照合して保存先を特定する。
     my %locations;
@@ -583,7 +597,7 @@ sub adminIdCheckScan {
     duplicates => \@duplicates, inconsistencies => \@inconsistencies, findings => \@findings,
     files => \@files, issues => \@issues, complete => $complete,
     repairable => $repairable, snapshot => $digest->hexdigest, raw_files => \%raw_files,
-    registered_types => \%registered_types,
+    registered_types => \%registered_types, birth_time_repairs => \%birth_time_repairs,
   };
 }
 
@@ -624,7 +638,7 @@ sub adminIdCheckRepairPath {
 # 全台帳を排他ロックし、確認画面から変化していないことを検証してから一覧だけを更新する。
 sub adminIdCheckRepair {
   my ($sources, $snapshot) = @_;
-  my $report = { added => 0, removed => 0, skipped => [], backups => [], recovery => [] };
+  my $report = { added => 0, removed => 0, corrected_birth_times => 0, skipped => [], backups => [], recovery => [] };
   my (@locks, @staged, @committed);
   my $ok = eval {
     my (%paths, %locked_files);
@@ -675,18 +689,33 @@ sub adminIdCheckRepair {
     foreach my $finding (@{ $current->{inconsistencies} }) {
       $delete_ids{$finding->{id}} = 1 if $finding->{pass_missing};
     }
-    my ($added, $removed) = (0, 0);
+    my ($added, $removed, $corrected_birth_times) = (0, 0, 0);
     foreach my $entry (values %paths) {
       my $source = $entry->{source};
       next unless $source->{kind} eq 'list';
       my $path = $source->{path};
+      my $data_dir = $source->{type} ? $set::lib_type{$source->{type}}{dataDir} : $set::char_dir;
       my $raw = $current->{raw_files}{$path} // '';
       my $new = '';
       foreach my $line ($raw =~ /[^\n]*\n|[^\n]+\z/g) {
         my $decoded = decode('UTF-8', $line, FB_CROAK);
         my ($id) = split /<>/, $decoded, 2;
-        if ($delete_ids{$id}) { $removed++; }
-        else { $new .= encode('UTF-8', $decoded); }
+        if ($delete_ids{$id}) { $removed++; next; }
+        if (my $record = $current->{birth_time_repairs}{$id}) {
+          my $birth_time = eval {
+            my ($pc) = adminIdCheckReadRecord($id, $record, $data_dir);
+            $pc->{birthTime};
+          };
+          if (defined $birth_time) {
+            my @fields = split /<>/, $decoded, 4;
+            $fields[2] = $birth_time;
+            $decoded = join('<>', @fields);
+            $corrected_birth_times++;
+          } else {
+            push @{ $report->{skipped} }, { id => $id, reason => $@ || '作成時刻を復元できませんでした。' };
+          }
+        }
+        $new .= encode('UTF-8', $decoded);
       }
       $new_lists{$path} = $new;
     }
@@ -739,7 +768,8 @@ sub adminIdCheckRepair {
     }
     $report->{added} = $added;
     $report->{removed} = $removed;
-    $report->{message} = @staged ? '一覧の不整合を解消しました。追加を見送ったIDがある場合は、下記の理由を確認してください。' : '一覧の変更はありません。追加を見送ったIDの理由を確認してください。';
+    $report->{corrected_birth_times} = $corrected_birth_times;
+    $report->{message} = @staged ? '一覧の不整合を解消しました。修正を見送ったIDがある場合は、下記の理由を確認してください。' : '一覧の変更はありません。修正を見送ったIDの理由を確認してください。';
     1;
   };
   unless ($ok) {
@@ -807,12 +837,12 @@ sub adminIdCheckTemp {
   return $temp;
 }
 
-sub adminIdCheckRestoreLine {
-  my ($id, $record, $config, $calculators) = @_;
+sub adminIdCheckReadRecord {
+  my ($id, $record, $data_dir) = @_;
   my $storage = $record->{storage};
   die "認証台帳の保存先が不正です。\n" unless $storage =~ m{\A(?:anonymous|_[A-Za-z0-9_.-]+)/([A-Za-z0-9_-]+)\z};
   my $file = $1;
-  my $base = File::Spec->catfile($config->{dataDir}, $storage);
+  my $base = File::Spec->catfile($data_dir, $storage);
   my ($raw, $mtime);
   if (-e "$base.zip") {
     die "保存済みZIPが通常のファイルではありません。\n" unless -f "$base.zip";
@@ -860,34 +890,29 @@ sub adminIdCheckRestoreLine {
     $pc{$key} = CGI::unescapeHTML($value);
   }
   die "保存済みシートのIDが認証台帳と一致しません。\n" unless defined($pc{id}) && $pc{id} eq $id;
-  # 通常の保存で必ず記録される作成時刻を確認し、途中で切れたデータを空行として復元しない。
+  die "保存済みシートのバージョンまたは更新時刻を確認できないため、作成時刻を補完できません。\n"
+    unless isSheetBirthTime($pc{birthTime}) || hasBirthTimeFallbackMetadata(\%pc);
+  $pc{birthTime} = resolveSheetBirthTime($pc{birthTime}, $file);
   die "保存済みシートの作成時刻が欠落しているか不正です。\n"
-    unless defined($pc{birthTime}) && $pc{birthTime} =~ /\A[0-9]+\z/;
+    unless defined $pc{birthTime};
+  return (\%pc, $file, $mtime);
+}
+
+sub adminIdCheckRestoreLine {
+  my ($id, $record, $config, $calculators) = @_;
+  my ($stored, $file, $mtime) = adminIdCheckReadRecord($id, $record, $config->{dataDir});
+  my %pc = %$stored;
   # グランクレストの計算処理は入力の合計に加算する。保存済みの計算結果を再入力しない。
   if (($set::game // '') eq 'gc' && $record->{type} eq 'chara') {
     delete @pc{qw(expTotal expUsed)};
   }
-  my $now = $mtime;
-  if (($pc{updateTime} // '') =~ /\A(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})(?::(\d{2}))?\z/) {
-    my $epoch = eval { timelocal($6 // 0, $5, $4, $3, $2 - 1, $1) };
-    $now = $epoch if defined($epoch) && !$@;
-  }
+  my $now = parseSheetUpdateTime($pc{updateTime}) // $mtime;
   local $::mode_save = 1;
   local $::file = $file;
   local $::now = $now;
   local $::updatedLine;
   local $::in{type} = $record->{type} eq 'chara' ? '' : $record->{type};
   local *::error = sub { die "calc\n"; };
-  local *::setUpdatatLineImage = sub {
-    my ($pc) = @_;
-    my @images;
-    foreach my $n (1 .. $set::image_maxcount) {
-      my $s = imageSuffix($n);
-      push @images, $n . ($pc->{"imageSpoiler$s"} ? escapeThanSign('+' . $pc->{"imageSpoiler$s"}) : '')
-        if $pc->{"image$s"} && !$pc->{"imageHide$s"};
-    }
-    return join(',', @images);
-  };
   my $calculated = eval {
     unless ($calculators->{$config->{calc}}) {
       require $config->{calc};
@@ -900,7 +925,7 @@ sub adminIdCheckRestoreLine {
   my @fields = split /<>/, $::updatedLine // '', -1;
   die "生成された一覧データが不正です。\n"
     if @fields < 5 || $fields[0] ne $id || $fields[1] ne $file
-      || $fields[2] !~ /\A[0-9]+\z/ || $fields[3] !~ /\A[0-9]+\z/ || $::updatedLine =~ /[\r\n]/;
+      || !isSheetBirthTime($fields[2]) || $fields[3] !~ /\A[0-9]+\z/ || $::updatedLine =~ /[\r\n]/;
   return $::updatedLine;
 }
 

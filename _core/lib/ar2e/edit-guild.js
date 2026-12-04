@@ -39,7 +39,7 @@ function calcExp(){
     }
   }
   let makeLevel = Number(form.makeLv.value || 0);
-  let level = Number(form.guildSupportNum.value || 0) - 1;
+  const level = Number(form.guildSupportNum.value || 0) - 1;
   const used = calcUsedExp(makeLevel, level);
   
   document.getElementById("exp-rest").textContent = total - used;

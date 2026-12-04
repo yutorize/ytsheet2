@@ -122,6 +122,7 @@ function checkStyle(num){
 // 追加・複製
 function addStatus(copy){
   let num = Number(form.statusNum.value) + 1;
+  if(num > 99){ return false; }
   document.querySelectorAll("#status-table tbody").forEach(obj => {
     addStatusInsert(obj, num, copy);
   });

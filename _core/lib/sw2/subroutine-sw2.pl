@@ -869,11 +869,6 @@ sub itemRecordList { return $itemRecords; }
 sub selectItemData { return $itemRecords->select(@_); }
 sub itemSheetName { return $itemRecords->sheetName(@_); }
 my $recordListSeparator = '␟';
-sub recordListText {
-  my $text = shift // '';
-  $text =~ s/[|｜]([^|｜]+?)《.+?》/$1/g;
-  return trim(removeTags(unescapeTags($text)));
-}
 sub joinRecordListValues {
   return join $recordListSeparator, map {
     my $value = escapeThanSign($_);
@@ -881,6 +876,22 @@ sub joinRecordListValues {
     $value =~ s/\Q$recordListSeparator\E/\\u241F/g;
     $value;
   } @_;
+}
+sub limitRecordListCount {
+  splice @_, 100 if @_ > 100;
+  return @_;
+}
+sub limitRecordListValues {
+  my ($remaining, @values) = @_;
+  my @kept;
+  foreach my $value (@values){
+    # 一覧に保存されるエスケープ後の長さと区切り文字を数える。
+    my $length = length(joinRecordListValues($value)) + (@kept ? length($recordListSeparator) : 0);
+    last if $length > $remaining;
+    push @kept, $value;
+    $remaining -= $length;
+  }
+  return @kept;
 }
 sub splitRecordListValues {
   my $field = shift // '';
@@ -890,13 +901,19 @@ sub splitRecordListValues {
   }
   return @values;
 }
-sub joinRecordListNames {
+sub formatRecordListNames {
   my ($displayName, $hasPageTitle, @names) = @_;
-  if($hasPageTitle){
-    return joinRecordListValues($displayName).'>'.joinRecordListValues(deduplicate(@names));
-  }
+  $displayName = normalizeListName($displayName, undef, 108);
+  @names = map { normalizeListName($_, undef, 108) } @names;
+
   # 検索用の名前と山括弧の表記をそろえてから重複を除く。
-  return joinRecordListValues(deduplicate(escapeThanSign($displayName), @names));
+  unshift @names, escapeThanSign($displayName) unless $hasPageTitle;
+  @names = limitRecordListCount(deduplicate(grep { length } @names));
+
+  # タイトルなしの行では先頭の項目が表示名になる。
+  unshift @names, '' if !$hasPageTitle && $displayName eq '' && @names;
+  my $field = joinRecordListValues(@names);
+  return $hasPageTitle ? joinRecordListValues($displayName).'>'.$field : $field;
 }
 
 sub splitRecordListNames {
@@ -946,6 +963,7 @@ sub itemListDisplayCategory {
   }
   return join ' ', @display;
 }
+
 sub upgradeItemData {
   my %pc = %{$_[0]};
   my $ver = $pc{ver};
@@ -1014,14 +1032,18 @@ sub selectMagicData {
 my $magicListSubcategoryPrefix = 'v1>';
 sub magicListSubcategory {
   my ($data) = @_;
-  my $class = recordListText($data->{magicClass});
+  my $class = normalizeListText($data->{magicClass}, 26);
   my $minor = $data->{magicMinor} ? 1 : 0;
   my @levels = map {
-    recordListText($data->{"${_}magicLevel"})
+    normalizeListText($data->{"${_}magicLevel"})
   } $magicRecords->prefixes($data);
   @levels = aggregateMagicListLevels($data->{forbidden} // '', @levels) if @levels > 1;
+  @levels = deduplicate(map {
+    my ($number) = parseMagicListLevel($_);
+    defined($number) ? $_ : truncateListText($_, 6);
+  } @levels);
 
-  return $magicListSubcategoryPrefix.joinRecordListValues($class, $minor, @levels);
+  return $magicListSubcategoryPrefix.joinRecordListValues($class, $minor, limitRecordListValues(512, @levels));
 }
 
 sub splitMagicListSubcategory {
@@ -1048,14 +1070,17 @@ sub aggregateMagicListLevels {
   foreach my $level (sort { $a cmp $b } deduplicate(grep { length } @levels)){
     my (undef, $start, $end) = parseMagicListLevel($level);
     if(defined $start){
-      push @bounds, 0 + $start;
-      push @bounds, 0 + $end if defined $end;
+      push @bounds, $start;
+      push @bounds, $end if defined $end;
     }
     elsif($showNonNumericLevels){ push @displayLevels, $level; }
   }
   if(@bounds){
-    my ($min, $max) = (min(@bounds), max(@bounds));
-    unshift @displayLevels, $min == $max ? $min : "$min～$max";
+    # 桁数の多い値も、指数表記への変換や丸めをせずに比較する。
+    s/\A0+(?=[0-9])// foreach @bounds;
+    @bounds = sort { length($a) <=> length($b) || $a cmp $b } @bounds;
+    my ($min, $max) = @bounds[0, -1];
+    unshift @displayLevels, $min eq $max ? $min : "$min～$max";
   }
 
   return @displayLevels;

@@ -30,32 +30,22 @@ sub dataCalc {
   $pc{$_} = escapePcData($pc{$_}) foreach (keys %pc);
   $pc{tags} = normalizeHashtags($pc{tags});
 
-  ### 最終参加卓 --------------------------------------------------
-  foreach my $i (reverse 1 .. $pc{historyNum}){
-    if($pc{"history${i}Gm"} && $pc{"history${i}Title"}){ $pc{lastSession} = removeTags unescapeTags $pc{"history${i}Title"}; last; }
-  }
-
   ### updatedLine --------------------------------------------------
   my %NL;
-  foreach ('clanName','leaderName','base','belong'){
-    $NL{$_} = $pc{$_} =~ s/[|｜]([^|｜]+?)《.+?》/$1/gr;
-    $NL{$_} = removeTags unescapeTags $NL{$_} =~ s/^\s|\s$//gr;
-  }
-  $NL{clanName}   = substr($NL{clanName}  , 0, 108).'..' if length($NL{clanName}  ) > 108;
-  $NL{playerName} = substr($NL{playerName}, 0,  25).'..' if length($NL{playerName}) >  25;
-  $NL{base}   = substr($pc{base}  , 0, 30).'..' if length($pc{base}  ) > 30;
-  $NL{belong} = substr($pc{belong}, 0, 30).'..' if length($pc{belong}) > 30;
-  $NL{rule}   = substr($pc{rule}  , 0, 50).'..' if length($pc{rule}  ) > 50;
-  $NL{leaderName} = substr($NL{leaderName}, 0, 108).'..' if length($NL{leaderName}) > 108;
-  $::updatedLine =
-    "$pc{id}<>$::file<>"
-    . "$pc{birthTime}<>$::now<>$NL{clanName}<>$pc{playerName}<>$pc{group}<>"
-    . setUpdatatLineImage(\%pc)."<> $pc{tags} <>$pc{hide}<>$pc{lastSession}<>"
-
-    . "$pc{level}<>"
-    . "$NL{base}<>$NL{belong}<>"
-    . "$NL{rule}<>"
-    . "$NL{leaderName}<>";
+  $NL{clanName}   = normalizeListName($pc{clanName}, undef, 108);
+  $NL{playerName} = normalizeListText($pc{playerName}, 25);
+  $NL{leaderName} = normalizeListText($pc{leaderName}, 108);
+  $NL{base}       = normalizeListText($pc{base}, 30);
+  $NL{belong}     = normalizeListText($pc{belong}, 30);
+  $NL{rule}       = normalizeListText($pc{rule}, 50);
+  $NL{level}      = limitListInteger($pc{level});
+  $::updatedLine = join('<>',
+    $pc{id}, $::file, $pc{birthTime}, $::now,
+    $NL{clanName}, $NL{playerName},
+    (@set::groups_clan ? formatListGroup($pc{group}, [@set::groups, @set::groups_clan]) : ''),
+    setUpdatatLineImage(\%pc), formatListTags($pc{tags}), ($pc{hide} ? 1 : ''), getLastSession(\%pc),
+    $NL{level}, $NL{base}, $NL{belong}, $NL{rule}, $NL{leaderName},
+  ).'<>';
 
   return %pc;
 }

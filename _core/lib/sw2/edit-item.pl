@@ -83,7 +83,7 @@ print <<"HTML";
     @{[ renderRecordList($records, \@itemOrder, \&renderItemFields) ]}
     <div class="box">
       <h2 class="in-toc">由来・逸話</h2>
-      <textarea name="description">$pc{description}</textarea>
+      @{[ textarea 'description' ]}
     </div>
   </section>
 HTML

@@ -389,7 +389,7 @@ print <<"HTML";
                   <td>@{[ input "weapon${num}Acc",'number' ]}
                   <td>@{[ input "weapon${num}Atk",'number' ]}
                   <td>@{[ input "weapon${num}Guard" ]}
-                  <td><textarea name="weapon${num}Note" rows="2">$pc{"weapon${num}Note"}</textarea>
+                  <td>@{[ textarea "weapon${num}Note", '', 'rows="2"' ]}
                 ROW
               }
             ) ]}
@@ -412,7 +412,7 @@ print <<"HTML";
                   <td>@{[ input "armor${num}Initiative",'number' ]}
                   <td>@{[ input "armor${num}Dodge",'number' ]}
                   <td>@{[ input "armor${num}Armor",'number' ]}
-                  <td><textarea name="armor${num}Note" rows="2">$pc{"armor${num}Note"}</textarea>
+                  <td>@{[ textarea "armor${num}Note", '', 'rows="2"' ]}
                 ROW
               }
             ) ]}
@@ -437,7 +437,7 @@ print <<"HTML";
                   <td>@{[ input "vehicle${num}Atk",'number' ]}
                   <td>@{[ input "vehicle${num}Armor",'number' ]}
                   <td>@{[ input "vehicle${num}Dash" ]}
-                  <td><textarea name="vehicle${num}Note" rows="2">$pc{"vehicle${num}Note"}</textarea>
+                  <td>@{[ textarea "vehicle${num}Note", '', 'rows="2"' ]}
                 ROW
               }
             ) ]}
@@ -457,7 +457,7 @@ print <<"HTML";
                   <td class="handle">
                   <td>@{[ input "item${num}Name" ]}
                   <td>@{[ selectBox "item${num}Skill",'', @setComboSkills ]}
-                  <td><textarea name="item${num}Note" rows="2">$pc{"item${num}Note"}</textarea>
+                  <td>@{[ textarea "item${num}Note", '', 'rows="2"' ]}
                 ROW
               }
             ) ]}
@@ -553,7 +553,7 @@ print <<"HTML";
                   DD
                 } 1 .. 5 ]}
               </dl>
-              <div class="combo-note"><textarea name="combo${num}Note" rows="3" placeholder="解説">$pc{"combo${num}Note"}</textarea></div>
+              <div class="combo-note">@{[ textarea "combo${num}Note", '', 'rows="3" placeholder="解説"' ]}</div>
               <div class="combo-other">@{[ checkbox "combo${num}Manual",'技能レベル・能力値を自動挿入しない',"calcCombo(${num})" ]}
               @{[ checkbox "combo${num}DBManual",'侵蝕ダイスボーナスを自動挿入しない',"calcCombo(${num})" ]}
               <span class="button" onclick="addCombo($num)">コンボ複製</span></div>
@@ -567,7 +567,7 @@ print <<"HTML";
 
     <details class="box" id="free-note" @{[ $pc{freeNote} ? 'open' : '' ]}>
       <summary class="in-toc">解説・戦闘プランなど</summary>
-      <textarea name="freeNote">$pc{freeNote}</textarea>
+      @{[ textarea 'freeNote' ]}
     </details>
   </section>
 HTML
