@@ -962,7 +962,7 @@ sub normalizeListName {
 sub listTextPrefix {
   my ($text, $max) = @_;
   # escapePcDataで生成する文字参照は1文字分として数える。
-  my ($prefix) = ($text // '') =~ /\A((?:&(?:amp|quot|lt|gt);|.){0,$max})/s;
+  my ($prefix) = ($text // '') =~ /\A((?:&(?:amp|quot|lt|gt|#9246|#9247);|.){0,$max})/s;
   return $prefix;
 }
 
@@ -1010,6 +1010,8 @@ sub escapePcData {
   $text =~ s/"/&quot;/g;
   $text =~ s/</&lt;/g;
   $text =~ s/>/&gt;/g;
+  $text =~ s/␞/&#9246;/g;
+  $text =~ s/␟/&#9247;/g;
   $text =~ tr/\r\n//d;
   return $text;
 }
@@ -1039,6 +1041,21 @@ sub escapeThanSign {
   $text =~ s/>/&gt;/g;
   return $text;
 }
+sub escapeSeparator {
+  my $text = shift;
+  $text =~ s/␞/&#9246;/g;
+  $text =~ s/␟/&#9247;/g;
+  return $text;
+}
+
+### アンスケープ --------------------------------------------------
+sub unescapeSeparator {
+  my $text = shift;
+  $text =~ s/&#9246;/␞/g;
+  $text =~ s/&#9247;/␟/g;
+  return $text;
+}
+
 
 ### タグ変換 --------------------------------------------------
 sub unescapeTags {
@@ -1531,11 +1548,13 @@ sub importSheetData {
   my $self = CGI->new()->url;
   my ($base, $query) = split /\?/, ($setUrl =~ s/#.*\z//r), 2;
   my $params = CGI->new($query // '');
-  my $magicNumber = defined &selectMagicData ? scalar $params->param('magic') : undef;
-  my $sameMagicInstall = defined($magicNumber) &&
+  my $magicLinkId = defined &selectMagicData ? scalar $params->param('magic') : undef;
+  my $itemLinkId = defined &selectItemData ? scalar $params->param('item') : undef;
+  my $log = $params->param('log');
+  my $sameRecordInstall = (($OPT{useLog} && $log) || defined($magicLinkId) || defined($itemLinkId)) &&
     ($base =~ s{/index\.cgi\z}{/}r) eq ($self =~ s{/index\.cgi\z}{/}r);
   my $id = $params->param('id');
-  if(defined($id) && $id ne '' && ($base eq $self || $sameMagicInstall)){
+  if(defined($id) && $id ne '' && ($base eq $self || $sameRecordInstall)){
     my ($file, $type, $author) = findSheet($id);
     unless($file){
       return $returnError->('404:コンバート元のゆとシートⅡのデータが見つかりませんでした。URLに誤りがあるか、データが削除されている可能性があります。');
@@ -1564,21 +1583,24 @@ sub importSheetData {
         return $returnError->('403:閲覧・編集に制限がかかっており、コンバートできないデータです。');
       }
     }
-    if($type eq 'a' && defined $magicNumber){
-      if(my $log = $params->param('log') || $params->param('backup')){
-        my @logLines = readSheetRecordLines($dataDir, $file, 'logs', $log, softError => 1);
-        return $returnError->('404:指定された過去ログが見つかりませんでした。') unless @logLines;
+    my $selectMagic = $type eq 'a' && defined $magicLinkId;
+    my $selectItem = $type eq 'i' && defined $itemLinkId;
+    $log ||= $params->param('backup') if $selectMagic;
+    if($log && ($OPT{useLog} || $type eq 'i' || $selectMagic)){
+      my @logLines = readSheetRecordLines($dataDir, $file, 'logs', $log, softError => 1);
+      return $returnError->('404:指定された過去ログが見つかりませんでした。') unless @logLines;
 
-        my @latestKeys = latestDataKeysForLog();
-        my @latestValues = @pc{@latestKeys};
-        %pc = $parseData->(@logLines);
-        @pc{@latestKeys} = @latestValues;
-      }
-      if($pc{category} eq 'magic'){
-        my ($magic, $message) = selectMagicData(\%pc, $magicNumber);
-        return $returnError->($message) unless $magic;
-        %pc = %$magic;
-      }
+      my @latestKeys = latestDataKeysForLog();
+      my @latestValues = @pc{@latestKeys};
+      %pc = $parseData->(@logLines);
+      @pc{@latestKeys} = @latestValues;
+    }
+    if($selectMagic || $selectItem){
+      my ($record, $message) = $selectMagic
+        ? selectMagicData(\%pc, $magicLinkId)
+        : selectItemData(\%pc, $itemLinkId);
+      return $returnError->($message) unless $record;
+      %pc = %$record;
     }
     my $mainSuffix = imageSuffix($pc{mainImage});
     foreach my $imageNo (1 .. ($set::image_maxcount || 1)){

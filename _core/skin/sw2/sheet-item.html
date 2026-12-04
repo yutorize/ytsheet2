@@ -26,7 +26,7 @@
       <aside id="loglist" class="float-box">
         <h2>過去ログ（バックアップ）</h2>
         <ul>
-          <TMPL_LOOP LogList><li class="<TMPL_VAR SELECTED>"><a href="?id=<TMPL_VAR id><TMPL_VAR URL ESCAPE=HTML><TMPL_IF itemNumber>&amp;item=<TMPL_VAR itemNumber></TMPL_IF>"><TMPL_VAR DATE></a></TMPL_LOOP>
+          <TMPL_LOOP LogList><li class="<TMPL_VAR SELECTED>"><a href="?id=<TMPL_VAR id><TMPL_VAR URL ESCAPE=HTML>"><TMPL_VAR DATE></a></TMPL_LOOP>
         </ul>
         <TMPL_IF viewLogNaming><details id="log-naming">
           <summary>閲覧中のログ<TMPL_IF selectedLogName>の名前をつけなおす<TMPL_ELSE>に名前をつける</TMPL_IF></summary>
@@ -87,16 +87,16 @@
       </TMPL_IF>
 
       <TMPL_IF multipleItems><ul class="item-list">
-        <TMPL_LOOP Items><li><a href="#item-<TMPL_VAR NUMBER>"><TMPL_VAR ICON><TMPL_VAR TOC_NAME></a>
+        <TMPL_LOOP Items><li><a href="#item-<TMPL_VAR ANCHOR>"><TMPL_VAR ICON><TMPL_VAR TOC_NAME></a>
         </TMPL_LOOP>
       </ul></TMPL_IF>
       
-      <TMPL_UNLESS multipleItems>
-        <p class="small"><a href="?id=<TMPL_VAR id>">シート全体を表示</a></p>
-      </TMPL_UNLESS>
+      <TMPL_IF itemSheetURL>
+        <p class="small"><a href="<TMPL_VAR itemSheetURL ESCAPE=HTML>">シート全体を表示</a></p>
+      </TMPL_IF>
 
       <TMPL_LOOP Items>
-        <section class="item-data" id="item-<TMPL_VAR NUMBER>">
+        <section class="item-data" id="item-<TMPL_VAR ANCHOR>">
           <div class="item-name"<TMPL_UNLESS multipleItems> id="area-name"</TMPL_UNLESS>>
             <TMPL_IF multipleItems>
               <h2><TMPL_VAR ICON><TMPL_VAR NAME></h2>

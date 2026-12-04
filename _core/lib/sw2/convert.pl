@@ -15,8 +15,8 @@ sub prepareItemReferences {
     my ($source) = split /#/, $url, 2;
     my ($base, $query) = split /\?/, $source, 2;
     my $params = CGI->new($query // '');
-    my $num = $params->param('item');
-    # 固定番号を指定した場合も、選択前にシート全体を取得する。
+    my $linkId = $params->param('item');
+    # リンクIDを指定した場合も、選択前にシート全体を取得する。
     my $id = $params->param('id');
     $params->delete(qw/id item mode/);
     my $idQuery = defined $id ? CGI->new({ id => $id })->query_string : '';
@@ -30,7 +30,7 @@ sub prepareItemReferences {
     push @references, {
       sourceUrl => $sourceUrl,
       itemUrl => $url,
-      number => $num,
+      linkId => $linkId,
       sheet => $sheet,
     };
   }
@@ -49,13 +49,14 @@ sub loadItemData {
       $sheet->{url},
       softError => 1,
       dataDir => $set::lib_type{i}{dataDir},
+      useLog => 1,
     ) };
     return %$data if $data->{_error};
     return (_error => 'アイテムデータではありません。') if ($data->{type} // '') ne 'i';
     $sheet->{data} = $data if $hasLaterReference;
   }
-  return (%$data, _itemUrl => $reference->{itemUrl}) unless defined $reference->{number};
-  my ($item, $message) = selectItemData($data, $reference->{number});
+  return (%$data, _itemUrl => $reference->{itemUrl}) unless defined $reference->{linkId};
+  my ($item, $message) = selectItemData($data, $reference->{linkId});
   return (_error => $message =~ s/\A[0-9]{3}://r) if !$item;
   return (%$item, _itemUrl => $reference->{itemUrl});
 }

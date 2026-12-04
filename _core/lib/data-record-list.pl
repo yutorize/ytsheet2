@@ -21,9 +21,10 @@ sub new {
 sub key           { return $_[0]{key}; }
 sub label         { return $_[0]{label}; }
 sub nameField     { return $_[0]{nameField}; }
-sub countKey      { return $_[0]{countKey}; }
+sub orderKey      { return $_[0]{orderKey}; }
 sub formOrderKey  { return $_[0]{formOrderKey}; }
 sub lastNumberKey { return $_[0]{lastNumberKey}; }
+sub linkIdField   { return $_[0]->prefix($_[1]).$_[0]{key}.'LinkId'; }
 
 sub count {
   my ($self, $data) = @_;
@@ -62,20 +63,29 @@ sub _isNumber {
   return defined($number) && $number =~ /\A[1-9][0-9]*\z/ && $number <= 9_007_199_254_740_991;
 }
 
-sub _validOrder {
-  my ($order) = @_;
-  return 0 unless @$order;
+sub _isLinkId {
+  return defined($_[0]) && $_[0] =~ /\A[A-Za-z0-9_-]+\z/;
+}
+
+sub _validLinkIds {
+  my ($ids) = @_;
+  return 0 unless @$ids;
   my %seen;
-  return !grep { !_isNumber($_) || $seen{$_}++ } @$order;
+  return !grep { !_isLinkId($_) || $seen{$_}++ } @$ids;
 }
 
 sub order {
   my ($self, $data) = @_;
   my $count = $self->count($data);
-  my @order = split /,/, ($data->{$self->{orderKey}} // ''), -1;
-  return @order if @order == $count && _validOrder(\@order);
-  return 1 .. $count;
+  my $savedOrder = $data->{$self->{orderKey}};
+  # 本番版の単体シートには件数も並び順も記録されていない。
+  return ('1') if !defined($data->{$self->{countKey}}) && !defined($savedOrder);
+  my @order = split /,/, ($savedOrder // ''), -1;
+  return @order if @order == $count && _validLinkIds(\@order);
+  return ();
 }
+
+sub orderError { return "409:$_[0]{label}のリンクID情報が欠落または不正です。編集画面で設定してください。"; }
 
 sub _lastNumber {
   my ($self, $data, @numbers) = @_;
@@ -103,50 +113,69 @@ sub _remapFields {
   @$data{keys %fields} = values %fields;
 }
 
-# 編集フォームの欄を固定番号で参照できるようにする。履歴編集では最新の採番も引き継ぐ。
+# 保存位置はフォームの欄番号に使い、リンクIDは別の入力欄に入れる。
 sub prepareForm {
   my ($self, $data, $latest) = @_;
-  my @order = $self->order($data);
+  my @ids = $self->order($data);
+  my @positions = 1 .. $self->count($data);
   $latest //= {};
-  $data->{$self->{formOrderKey}} = join ',', @order;
-  $data->{$self->{lastNumberKey}} = $self->_lastNumber(
-    $data, @order, $latest->{$self->{lastNumberKey}}, $latest->{$self->{countKey}},
-  );
-  $self->_remapFields($data, { map { $_ => $order[$_ - 1] } 1 .. @order });
-  return @order;
+  if(!@ids){
+    my @savedIds = split /,/, ($data->{$self->{orderKey}} // ''), -1;
+    @ids = map { _isLinkId($_) ? $_ : '' } @savedIds if @savedIds == @positions;
+  }
+  $data->{$self->linkIdField($_)} = $ids[$_ - 1] // '' foreach @positions;
+  $data->{$self->{formOrderKey}} = join ',', @positions;
+  $data->{$self->{lastNumberKey}} = $self->_lastNumber($data, @ids, $latest->{$self->{lastNumberKey}});
+  return @positions;
 }
 
-# 保存時と入力途中のデータを読み込む際に、固定番号の欄を表示順に詰め直す。
+# フォームの欄を表示順に詰め、対応するリンクIDを記録する。
 sub normalizeForm {
-  my ($self, $data) = @_;
+  my ($self, $data, %opt) = @_;
   my $formOrderKey = $self->{formOrderKey};
-  return unless exists $data->{$formOrderKey};
+  if(!exists $data->{$formOrderKey}){
+    if($opt{requireLinkIds}){
+      my @ids = $self->order($data);
+      return $self->orderError() unless @ids;
+      $data->{$self->{orderKey}} = join ',', @ids;
+    }
+    return;
+  }
   my @order = split /,/, ($data->{$formOrderKey} // ''), -1;
   return "400:$self->{label}の並び順が不正です。"
-    if !_validOrder(\@order)
-    || grep { !exists $data->{$self->prefix($_).$self->{nameField}} } @order;
+    if !_validLinkIds(\@order)
+    || grep { !_isNumber($_) || !exists $data->{$self->prefix($_).$self->{nameField}} } @order;
+
+  my @ids = map { $data->{$self->linkIdField($_)} } @order;
+  my $validIds = _validLinkIds(\@ids);
+  return "400:$self->{label}のリンクIDには半角英数字・ハイフン・アンダーバーを使用し、シート内で重複しないようにしてください。"
+    if !$validIds && !$opt{allowInvalidIds};
+  @ids = map { _isLinkId($_) ? $_ : '' } @ids unless $validIds;
 
   delete $data->{$formOrderKey};
+  delete $data->{$self->linkIdField(1)};
   $self->_remapFields($data, { map { $order[$_ - 1] => $_ } 1 .. @order });
   $data->{$self->{countKey}} = scalar @order;
-  $data->{$self->{orderKey}} = join ',', @order;
-  $data->{$self->{lastNumberKey}} = $self->_lastNumber($data, @order);
+  $data->{$self->{orderKey}} = join ',', @ids;
+  $data->{$self->{lastNumberKey}} = $self->_lastNumber($data, @ids);
   return;
 }
 
 sub select {
-  my ($self, $data, $number) = @_;
-  return (undef, "400:$self->{label}番号は1以上の整数で指定してください。")
-    if !defined($number) || $number !~ /\A[1-9][0-9]*\z/;
-  my @order = $self->order($data);
-  my ($position) = grep { $order[$_ - 1] eq $number } 1 .. @order;
-  return (undef, "404:指定された番号の$self->{label}は見つかりませんでした。")
+  my ($self, $data, $id) = @_;
+  return (undef, "400:$self->{label}のリンクIDは半角英数字・ハイフン・アンダーバーで指定してください。")
+    unless _isLinkId($id);
+  my @ids = $self->order($data);
+  return (undef, $self->orderError()) unless @ids;
+  my ($position) = grep { $ids[$_ - 1] eq $id } 1 .. @ids;
+  return (undef, "404:指定されたリンクIDの$self->{label}は見つかりませんでした。")
     if !defined $position;
 
   my %record = %$data;
-  delete @record{$self->{orderKey}, $self->{lastNumberKey}};
+  delete $record{$self->{lastNumberKey}};
   delete $record{$self->{titleField}} if defined $self->{titleField};
   $record{$self->{countKey}} = 1;
+  $record{$self->{orderKey}} = $id;
   $self->_remapFields(\%record, { $position => 1 });
   return (\%record, undef);
 }

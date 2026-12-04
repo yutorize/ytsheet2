@@ -11,6 +11,7 @@ our $LOGIN_ID = check;
 our $file;
 my $type;
 my $author;
+my ($recordKey, $recordLinkId);
 our %convData = ();
 
 $::in{log} ||= $::in{backup};
@@ -234,10 +235,11 @@ sub recordSheetURL {
   return '?'.$query;
 }
 sub setRecordViewParams {
-  my ($sheet, $key, $number, $name) = @_;
-  return unless defined $number;
+  my ($sheet, $key, $linkId, $name) = @_;
+  return unless defined $linkId;
 
-  my $query = "&$key=$number";
+  ($recordKey, $recordLinkId) = ($key, $linkId);
+  my $query = "&$key=$linkId";
   $query .= '&log='.uri_escape_utf8($::in{log}) if $::in{log};
   $sheet->param(recordViewQuery => $query, ogUrl => $sheet->param('ogUrl').$query);
   if($::in{id}){
@@ -246,6 +248,40 @@ sub setRecordViewParams {
     $label =~ s/&/&#38;/g;
     $label =~ s/>/&#62;/g;
     $sheet->param(recordLinkTag => "[[$label>?id=$::in{id}$query]]");
+  }
+}
+sub setRecordLogLinks {
+  my ($links, $dir, $file, $records, $linkId, $category) = @_;
+  return unless defined $linkId;
+
+  my $hasLinkId = sub {
+    my %snapshot;
+    foreach my $line (split /\n/, ($_[0] // '')){
+      my ($key, $value) = split /<>/, $line, 2;
+      $snapshot{$key} = $value if defined $value;
+    }
+    return 0 if defined($category) && ($snapshot{category} // '') ne $category;
+    return any { $_ eq $linkId } $records->order(\%snapshot);
+  };
+  my $key = $records->key;
+  my $query = "&$key=$linkId";
+  my %otherLinks;
+  foreach my $link (@$links){
+    if($link->{SELECTED}){ $link->{URL} .= $query; }
+    else { $otherLinks{$link->{LOG_ID}} = $link; }
+  }
+  if(my $latest = delete $otherLinks{latest}){
+    $latest->{URL} = $query if $hasLinkId->(readSheetFile($dir, $file, 'data.cgi'));
+  }
+  return unless %otherLinks;
+
+  # ログを一度だけ読み、同じIDがある履歴では個別リンクを維持する。
+  my (undef, @logs) = split /^=([^=\n]+)=[^\n]*\n/m, (readSheetFile($dir, $file, 'logs.cgi') // '');
+  while(@logs){
+    my $logId = shift @logs;
+    my $data = shift @logs;
+    my $link = delete $otherLinks{$logId} or next;
+    $link->{URL} .= $query if $hasLinkId->($data);
   }
 }
 ### パートナーデータ共通処理 --------------------------------------------
@@ -544,9 +580,9 @@ sub setSheetMenu {
   push(@menu, @_);
   if($::in{url}){ # コンバートビュー
     my $sourceURL = $::in{url};
-    if(my $magicNumber = $template->param('magicNumber')){
+    if(defined($recordKey) && defined($recordLinkId)){
       $sourceURL =~ s/#.*\z//;
-      $sourceURL .= "&magic=$magicNumber" unless $sourceURL =~ /[?&;]magic=/;
+      $sourceURL .= "&$recordKey=$recordLinkId" unless $sourceURL =~ /[?&;]\Q$recordKey\E=/;
     }
     push(@menu, { TEXT => 'コンバート', ICON => 'input', TYPE => "href", VALUE => './?mode=convert&url='.CGI::escape($sourceURL) });
   }
