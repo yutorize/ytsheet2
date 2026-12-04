@@ -1025,7 +1025,10 @@ my $magicRecords = data::record_list->new(
 sub magicRecordList { return $magicRecords; }
 
 sub selectMagicData {
-  my ($magic, $message) = $magicRecords->select(@_);
+  my ($data, $linkId) = @_;
+  return (undef, '404:指定されたリンクIDの魔法は見つかりませんでした。')
+    unless ($data->{category} // '') eq 'magic';
+  my ($magic, $message) = $magicRecords->select($data, $linkId);
   $magic->{artsName} = $magic->{magicName} if $magic;
   return ($magic, $message);
 }

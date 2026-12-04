@@ -1582,11 +1582,9 @@ sub importSheetData {
         %pc = $parseData->(@logLines);
         @pc{@latestKeys} = @latestValues;
       }
-      if($pc{category} eq 'magic'){
-        my ($magic, $message) = selectMagicData(\%pc, $magicLinkId);
-        return $returnError->($message) unless $magic;
-        %pc = %$magic;
-      }
+      my ($magic, $message) = selectMagicData(\%pc, $magicLinkId);
+      return $returnError->($message) unless $magic;
+      %pc = %$magic;
     }
     my $mainSuffix = imageSuffix($pc{mainImage});
     foreach my $imageNo (1 .. ($set::image_maxcount || 1)){

@@ -14,7 +14,7 @@ sub addJsonData {
   if($type eq 'i'){
     ($recordParam, $selectRecord) = ('item', \&selectItemData);
   }
-  elsif($type eq 'a' && $pc{category} eq 'magic'){
+  elsif($type eq 'a'){
     ($recordParam, $selectRecord) = ('magic', \&selectMagicData);
   }
   if(defined $recordParam && defined $::in{$recordParam}){

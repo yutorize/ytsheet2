@@ -28,14 +28,14 @@ setRecordViewParams($SHEET, $magicRecords->key, $magicLinkId, $pc{magicName});
 
 sub setArtsName {
   my ($pc) = @_;
+  # 全体が非公開の場合は、リンクIDの有効・無効を表示しない。
+  if(defined $::in{magic} && !($pc->{forbiddenMode} && $pc->{forbidden} eq 'all')){
+    my ($magic, $message) = selectMagicData($pc, $::in{magic});
+    error($message) if !$magic;
+    %$pc = %$magic;
+    $magicLinkId = $::in{magic};
+  }
   if($pc->{category} eq 'magic'){
-    # 全体が非公開の場合は、リンクIDの有効・無効を表示しない。
-    if(defined $::in{magic} && !($pc->{forbiddenMode} && $pc->{forbidden} eq 'all')){
-      my ($magic, $message) = $magicRecords->select($pc, $::in{magic});
-      error($message) if !$magic;
-      %$pc = %$magic;
-      $magicLinkId = $::in{magic};
-    }
     $pc->{titleName} = $magicRecords->sheetName($pc);
     $pc->{artsName} = $pc->{titleName};
     if($magicRecords->count($pc) == 1){
