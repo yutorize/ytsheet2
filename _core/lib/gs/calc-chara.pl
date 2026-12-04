@@ -15,8 +15,8 @@ sub dataCalc {
   }
 
   ### 職業レベルの範囲制限 --------------------------------------------------
-  foreach my $class (@data::class_names){
-    my $key = 'lv'.$data::class{$class}{id};
+  my @levelKeys = map { 'lv'.$data::class{$_}{id} } @data::class_names;
+  foreach my $key (@levelKeys){
     $pc{$key} = limitInteger($pc{$key}, 0, 99) if exists $pc{$key};
   }
 
@@ -210,6 +210,7 @@ sub dataCalc {
   }
 
   ### 0を消去 --------------------------------------------------
+  delete @pc{grep { ($pc{$_} // '') eq '0' } @levelKeys};
   foreach (
     'statusLifeMod',
     'statusMoveMod',

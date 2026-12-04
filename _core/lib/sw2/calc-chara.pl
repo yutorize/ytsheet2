@@ -12,11 +12,12 @@ sub dataCalc {
   my %st;
 
   ### 技能レベルの範囲制限 --------------------------------------------------
-  foreach my $key (
+  my @levelKeys = (
     (map { 'lv'.$data::class{$_}{id} } @data::class_names),
     'lvSeeker',
     (grep { /\A(?:freeClass[0-9]+Lv|lvCommon[0-9]+)\z/ } keys %pc),
-  ){
+  );
+  foreach my $key (@levelKeys){
     $pc{$key} = limitInteger($pc{$key}, 0, 99) if exists $pc{$key};
   }
 
@@ -886,6 +887,7 @@ sub dataCalc {
   }
 
   ### 0を消去 --------------------------------------------------
+  delete @pc{grep { ($pc{$_} // '') eq '0' } @levelKeys};
   foreach (
   'cardRedB','cardRedA','cardRedS','cardRedSS',
   'cardGreB','cardGreA','cardGreS','cardGreSS',
