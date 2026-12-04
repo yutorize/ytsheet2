@@ -681,27 +681,20 @@ sub renderAddDelButtons {
     . input($numKey, 'hidden');
 }
 ### 複数レコードを持つシートの編集欄 --------------------------------------------------
-# prepareForm が返した欄番号と、接頭辞を受け取る入力欄の描画関数を指定する。
+# prepareForm が返した固定番号の順と、接頭辞を受け取る入力欄の描画関数を指定する。
 sub renderRecordList {
   my ($records, $order, $renderFields) = @_;
   my $key = $records->key;
   my $label = escapePcData($records->label);
   my $placeholder = 'RECORD_NUMBER';
-  local $::pc{$records->linkIdField($placeholder)} = '';
-  my $help = "$key-link-id-help";
-  my $hasLinkIds = $records->order(\%::pc);
   my $renderForm = sub {
     my ($number) = @_;
     my $prefix = $records->prefix($number);
     my $name = $prefix.$records->nameField();
-    my $inputId = "$key-link-id-$number";
     return <<~"HTML";
     <div class="box input-data $key-form" id="$key-row$number" data-record-number="$number" data-record-name="$name" tabindex="-1">
-      <h2 data-record-heading>$label $number</h2>
+      <h2>$label $number</h2>
       @{[ $renderFields->($prefix) ]}
-      <dl class="record-link-id"><dt><span id="$inputId-label">リンクID</span><dd>
-        @{[ input $records->linkIdField($number), 'text', '', qq|id="$inputId" data-record-link-id aria-labelledby="$inputId-label" aria-describedby="$help" autocomplete="off" spellcheck="false"| ]}
-      </dl>
     </div>
     HTML
   };
@@ -722,8 +715,6 @@ sub renderRecordList {
       @{[ map { $renderForm->($_) } @$order ]}
     </div>
     <template id="$key-template" data-record-template>@{[ $renderForm->($placeholder) ]}</template>
-    <p id="$help" class="record-link-id-help annotate">リンクIDは${label}が複数ある場合に、個別にデータを表示するURLのためのものです。<br>半角英数字・ハイフン・アンダーバーを使えます。<br>変更や再利用は共有済みリンクに影響します。</p>
-    @{[ !$hasLinkIds ? '<p>未入力または無効なリンクIDがあります。共有済みのURLがあれば、対応する項目に同じリンクIDを入力してください。</p>' : '' ]}
     <div class="record-list-buttons">
       <button type="button" data-record-add>${label}を追加</button>
       <button type="button" id="delete-$key" data-record-delete-last @{[ @$order > 1 ? '' : 'disabled' ]}>最後の${label}を削除</button>

@@ -21,16 +21,13 @@ sub dataCalc {
   }
 
   my $records = magicRecordList();
-  my $saving = ($::in{mode} // '') =~ /\A(?:make|save)\z/;
-  if(my $formError = $records->normalizeForm(\%pc, allowInvalidIds => $category ne 'magic', requireLinkIds => $saving && $category eq 'magic')){
-    error($formError);
-  }
+  if(my $formError = $records->normalizeForm(\%pc)){ error($formError); }
   my @magicPrefixes = $records->prefixes(\%pc);
   my $magicNum = @magicPrefixes;
   if($category eq 'magic'){
     $pc{magicNum} = $magicNum;
   }
-  elsif($magicNum == 1 && ($pc{magicOrder} // '1') eq '1' && ($pc{magicLastNumber} // 1) == 1){
+  elsif($magicNum == 1 && ($pc{magicLastNumber} // 1) == 1){
     # 他のカテゴリでは、既存の魔法一覧がある場合だけその採番を保持する。
     delete @pc{qw/magicNum magicOrder magicLastNumber/};
   }

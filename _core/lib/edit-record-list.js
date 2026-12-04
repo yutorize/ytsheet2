@@ -11,7 +11,6 @@ class RecordListEditor {
     this.formTemplate = root.querySelector('[data-record-template]');
     this.orderField = root.querySelector('[data-record-form-order]');
     this.lastNumberField = root.querySelector('[data-record-last-number]');
-    this.lastFormNumber = this.forms.children.length;
     const controls = root.querySelector(':scope > .record-list-buttons');
     const addButton = controls.querySelector('[data-record-add]');
     this.deleteLastButton = controls.querySelector('[data-record-delete-last]');
@@ -32,53 +31,17 @@ class RecordListEditor {
     });
   }
 
-  validateLinkIds() {
-    const ids = new Set();
-    for(const input of this.forms.querySelectorAll('[data-record-link-id]')){
-      const id = input.value;
-      let message;
-      if(!id || /[^A-Za-z0-9_-]/.test(id)){
-        message = 'リンクIDを半角英数字・ハイフン・アンダーバーで入力してください。';
-      }
-      else if(ids.has(id)){
-        message = 'リンクIDが重複しています。';
-      }
-      if(message){
-        alert(message);
-        input.focus();
-        return false;
-      }
-      ids.add(id);
-    }
-    this.updateLastNumber(ids);
-    return true;
-  }
-
-  updateLastNumber(ids) {
-    let last = Number(this.lastNumberField.value);
-    for(const id of ids){
-      const number = Number(id);
-      if(/^[1-9][0-9]*$/.test(id) && Number.isSafeInteger(number)){
-        last = Math.max(last, number);
-      }
-    }
-    this.lastNumberField.value = last;
-    return last;
-  }
-
-  updateOrderName(record, row) {
-    const nameInput = record.querySelector(`[name="${record.dataset.recordName}"]`);
-    row.querySelector('.record-order-name').textContent =
-      nameInput.value.trim() || record.querySelector('[data-record-heading]').textContent;
-  }
-
   register(record, previousRecord) {
     this.setupRecord?.(record, previousRecord);
     const row = this.rowTemplate.content.firstElementChild.cloneNode(true);
     const nameInput = record.querySelector(`[name="${record.dataset.recordName}"]`);
     const nameButton = row.querySelector('.record-order-name');
     row.dataset.recordNumber = record.dataset.recordNumber;
-    nameInput.addEventListener('input', () => this.updateOrderName(record, row));
+    const updateLabel = () => {
+      nameButton.textContent = nameInput.value.trim() || `${this.label} ${row.dataset.recordNumber}`;
+    };
+    updateLabel();
+    nameInput.addEventListener('input', updateLabel);
     nameButton.addEventListener('click', () => {
       record.focus({ preventScroll: true });
       const headerHeight = document.getElementById('header-menu')?.clientHeight ?? 0;
@@ -99,14 +62,12 @@ class RecordListEditor {
   }
 
   add() {
+    const number = Number(this.lastNumberField.value) + 1;
+    if(!Number.isSafeInteger(number)){ return; }
     const template = document.createElement('template');
-    template.innerHTML = this.formTemplate.innerHTML.replaceAll(this.placeholder, ++this.lastFormNumber);
+    template.innerHTML = this.formTemplate.innerHTML.replaceAll(this.placeholder, number);
     const record = template.content.firstElementChild;
-    const number = this.updateLastNumber(Array.from(this.forms.querySelectorAll('[data-record-link-id]'), input => input.value)) + 1;
-    if(Number.isSafeInteger(number)){
-      record.querySelector('[data-record-link-id]').value = number;
-      this.lastNumberField.value = number;
-    }
+    this.lastNumberField.value = number;
     this.forms.append(record);
     const nameInput = this.register(record, record.previousElementSibling);
     this.changeOrder();
@@ -131,8 +92,6 @@ class RecordListEditor {
     rows.forEach((row, index) => {
       const record = records.get(row.dataset.recordNumber);
       if(record !== this.forms.children[index]){ this.forms.insertBefore(record, this.forms.children[index]); }
-      record.querySelector('[data-record-heading]').textContent = `${this.label} ${index + 1}`;
-      this.updateOrderName(record, row);
     });
     this.orderField.value = rows.map(row => row.dataset.recordNumber).join(',');
     this.orderPanel.hidden = rows.length <= 1;

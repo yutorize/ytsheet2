@@ -14,17 +14,17 @@ sub addJsonData {
   if($type eq 'i'){
     ($recordParam, $selectRecord) = ('item', \&selectItemData);
   }
-  elsif($type eq 'a'){
+  elsif($type eq 'a' && $pc{category} eq 'magic'){
     ($recordParam, $selectRecord) = ('magic', \&selectMagicData);
   }
   if(defined $recordParam && defined $::in{$recordParam}){
-    my $linkId = $::in{$recordParam};
-    my ($record, $message) = $selectRecord->(\%pc, $linkId);
+    my $number = $::in{$recordParam};
+    my ($record, $message) = $selectRecord->(\%pc, $number);
     error($message) if !$record;
     %pc = %$record;
     if($::in{id} && $pc{sheetURL}){
-      $pc{sheetURL} .= "&$recordParam=$linkId";
-      $pc{sheetURL} .= '&log='.CGI::escape($::in{log}) if $::in{log};
+      $pc{sheetURL} .= "&$recordParam=$number";
+      $pc{sheetURL} .= '&log='.CGI::escape($::in{log}) if $recordParam eq 'magic' && $::in{log};
     }
   }
   $pc{'gameVersion'} = $::SW2_0 ? '2.0' : '2.5';

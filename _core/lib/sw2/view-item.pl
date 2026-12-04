@@ -10,19 +10,18 @@ require $set::data_items;
 
 ### テンプレート読み込み #############################################################################
 my $records = itemRecordList();
-my $itemLinkId;
+my $itemNumber;
 (my $pcRef, my $SHEET) = setupViewBase(
   unescapeLinesKeys => ['description'],
   unescapeLinesRe => qr/^(?:item[0-9]+_)?effects$/,
-  unescapeSkipKeys => [$records->orderKey()],
   nameSub => sub {
     my ($pc) = @_;
-    # 全体が非公開の場合は、リンクIDの有効・無効から件数が分からないようにする。
+    # 全体が非公開の場合は、番号の有効・無効から件数が分からないようにする。
     if(defined $::in{item} && !($pc->{forbiddenMode} && $pc->{forbidden} eq 'all')){
       my ($item, $message) = selectItemData($pc, $::in{item});
       error($message) if !$item;
       %$pc = %$item;
-      $itemLinkId = $::in{item};
+      $itemNumber = $::in{item};
     }
     $pc->{titleName} = itemSheetName($pc);
     $pc->{encodedNameLetter} = $pc->{pageTitle} // '';
@@ -30,13 +29,15 @@ my $itemLinkId;
       $pc->{encodedNameLetter} .= $pc->{"${prefix}itemName"}.$pc->{"${prefix}itemNameRuby"};
     }
   },
-  logListSub => sub { setRecordLogLinks(@_, $records, $itemLinkId); },
   updateSub => \&upgradeItemData,
 );
 our %pc = %{ $pcRef };
 
-$SHEET->param(modeZero => $::SW2_0 ? 1 : 0);
-setRecordViewParams($SHEET, $records->key, $itemLinkId, $pc{itemName});
+$SHEET->param(
+  modeZero => $::SW2_0 ? 1 : 0,
+  itemNumber => $itemNumber,
+);
+setRecordViewParams($SHEET, $records->key, $itemNumber, $pc{itemName});
 
 ### 固有処理 #########################################################################################
 ### 閲覧禁止データのマスク --------------------------------------------------
@@ -69,31 +70,24 @@ sub maskPcData {
 }
 
 ### アイテムデータ --------------------------------------------------
-my @linkIds = $records->order(\%pc);
-my $itemCount = $records->count(\%pc);
-my $multipleItems = $itemCount > 1;
-my $sheetURL = $pc{modeDownload} || ($pc{forbiddenMode} && $pc{forbidden} eq 'all')
-  ? undef : recordSheetURL();
+my @numbers = $records->order(\%pc);
+my $multipleItems = @numbers > 1;
+my $singleViewQuery;
 
 if($multipleItems){
   $SHEET->param(multipleItems => 1);
   $SHEET->param(itemPageTitle => renderCharacterName(itemSheetName(\%pc)));
-}
-if(defined($itemLinkId) && defined($sheetURL)){
-  $SHEET->param(itemSheetURL => $sheetURL);
+
+  $singleViewQuery = recordSheetURL() if !$pc{modeDownload};
 }
 my @items = map {
-  my $position = $_ + 1;
-  my $linkId = $linkIds[$_];
-  my $anchor = $multipleItems ? ($linkId // "row-$position") : '';
-  my $singleViewURL = $multipleItems && defined($sheetURL) && defined($linkId) && !defined($itemLinkId)
-    ? "$sheetURL&item=$linkId" : undef;
-  renderItemData($records->prefix($position), $anchor, $singleViewURL);
-} 0 .. $itemCount - 1;
+  my $number = $multipleItems ? $numbers[$_] : undef;
+  renderItemData($records->prefix($_ + 1), $number, $singleViewQuery);
+} 0 .. $#numbers;
 $SHEET->param(Items => \@items);
 
 sub renderItemData {
-  my ($prefix, $anchor, $singleViewURL) = @_;
+  my ($prefix, $number, $query) = @_;
   my $price = $pc{"${prefix}price"};
   $price = commify($price) if $price =~ /\d{4,}/;
   my $category = $pc{"${prefix}category"} =~ s/((?:\G|>)[^<]*?)[ 　]/$1<hr>/gr;
@@ -115,8 +109,8 @@ sub renderItemData {
     HEAD_EFFECTS => $pc{"head_${prefix}effects"},
     WeaponData   => $pc{forbiddenMode} ? [] : renderItemWeapons($prefix),
     ArmourData   => $pc{forbiddenMode} ? [] : renderItemArmours($prefix),
-    ANCHOR       => $anchor,
-    SINGLE_VIEW_URL => $singleViewURL,
+    NUMBER       => $number,
+    SINGLE_VIEW_URL => defined($query) ? "$query&item=$number" : undef,
   };
 }
 

@@ -1,10 +1,9 @@
 "use strict";
 const gameSystem = 'sw2';
 const itemForms = document.getElementById('item-forms');
-let itemRecords;
 
 window.onload = function() {
-  itemRecords = new RecordListEditor(document.getElementById('item-records'), {
+  new RecordListEditor(document.getElementById('item-records'), {
     setupRecord: setupItemForm,
     onChange: updateItemPageTitle,
   });
@@ -21,7 +20,6 @@ function formCheck(){
     emptyName.focus();
     return false;
   }
-  if(!itemRecords.validateLinkIds()){ return false; }
   if(!formPasswordCheck()){
     return false;
   }
