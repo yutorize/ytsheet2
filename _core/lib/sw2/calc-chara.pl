@@ -927,7 +927,7 @@ sub dataCalc {
   $NL{gender}     = normalizeListText($pc{gender}, 20);
   $NL{age}        = normalizeListText($pc{age}, 20);
   $NL{faith}      = normalizeListText($faith, 50);
-  $NL{expTotal}   = limitListInteger($pc{expTotal}, -listIntegerOverflow(), calculated => 1);
+  $NL{expTotal}   = limitListInteger($pc{expTotal});
   my $classlv;
   foreach my $class (@data::class_list){
     my $id = $classData{$class} && $classData{$class}{id};

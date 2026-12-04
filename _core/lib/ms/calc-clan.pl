@@ -38,7 +38,7 @@ sub dataCalc {
   $NL{base}       = normalizeListText($pc{base}, 30);
   $NL{belong}     = normalizeListText($pc{belong}, 30);
   $NL{rule}       = normalizeListText($pc{rule}, 50);
-  $NL{level}      = limitListInteger($pc{level}, -listIntegerOverflow(), calculated => 1);
+  $NL{level}      = limitListInteger($pc{level});
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{clanName}, $NL{playerName},

@@ -293,7 +293,7 @@ sub dataCalc {
   $NL{homeArea}     = normalizeListText($pc{homeArea}, 30);
   $NL{guildName}    = normalizeListText($pc{guildName}, 108);
   $NL{level}        = limitListInteger($pc{level}, 1);
-  $NL{$_} = limitListInteger($pc{$_}, -listIntegerOverflow(), calculated => 1) foreach qw/expTotal payment/;
+  $NL{$_} = limitListInteger($pc{$_}) foreach qw/expTotal payment/;
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{name}, $NL{playerName}, formatListGroup($pc{group}),

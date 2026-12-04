@@ -137,7 +137,7 @@ sub dataCalc {
   $NL{height}        = normalizeListText($pc{height}, 20);
   $NL{weight}        = normalizeListText($pc{weight}, 20);
   $NL{level}         = limitListInteger($pc{level}, 1);
-  $NL{expTotal}      = limitListInteger($pc{expTotal}, -listIntegerOverflow(), calculated => 1);
+  $NL{expTotal}      = limitListInteger($pc{expTotal});
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{characterName}, $NL{playerName}, formatListGroup($pc{group}),

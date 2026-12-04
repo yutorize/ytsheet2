@@ -255,7 +255,7 @@ sub dataCalc {
   $NL{blood}      = normalizeListText($pc{blood}, 20);
   $NL{works}      = normalizeListText($pc{works}, 20);
   $NL{stage}      = normalizeListText($pc{stage}, 50);
-  my $expSpent = limitListInteger($pc{expSpent}, -listIntegerOverflow(), calculated => 1);
+  my $expSpent = limitListInteger($pc{expSpent});
   # 一覧行には基礎経験点130を加えた値を格納する。
   $NL{exp} = $expSpent eq '' ? '' : 130 + $expSpent;
   foreach (@dloises){
