@@ -234,7 +234,8 @@ sub unescapeTagsPalette {
   }
   
   $text =~ s/\[\[(.+?)&gt;((?:(?!<br>)[^"])+?)\]\]/$1/gi; # リンク削除
-  $text =~ s/\[(.+?)#[a-zA-Z0-9-]+(?:#[a-zA-Z0-9_-]+)?\]/$1/g; # シート内リンク削除
+  my $sheetLink = sheetLinkPattern();
+  $text =~ s/$sheetLink/(parseSheetLink($1, $2, $3))[1]/eg; # シート内リンク削除
   
   $text =~ s/&#91;(.)&#93;/[$1]/g;
   

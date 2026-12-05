@@ -252,8 +252,8 @@ sub setRecordViewParams {
 
   my $label = CGI::unescapeHTML(removeTags removeRuby ($name // ''));
   $label = '無題' unless $label =~ /\S/;
-  if($::in{log}){
-    # 過去ログのURLにはログIDも含める。
+  if($::in{log} || isRegisteredSheetLinkId($linkId)){
+    # ログの指定やシートIDと重なる個別IDには、閲覧URLを使う。
     $label =~ s/([&>])/'&#'.ord($1).';'/ge;
     my $url = sheetViewURL(includeRecord => 1, checkView => 0);
     $sheet->param(recordLinkTag => "[[$label>$url]]");

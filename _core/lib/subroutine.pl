@@ -1058,6 +1058,37 @@ sub unescapeSeparator {
 
 
 ### タグ変換 --------------------------------------------------
+sub sheetLinkPattern {
+  my $record = $set::game eq 'sw2' ? qr/(?:#([A-Za-z0-9_-]+))?/ : '';
+  return qr/\[(.+?)#([A-Za-z0-9-]+)$record\]/;
+}
+
+# 同じリクエストで複数のリンクを変換する場合は、ID一覧を共有する。
+my $sheetLinkIds;
+sub isRegisteredSheetLinkId {
+  my ($id) = @_;
+  return 0 unless $id =~ /\A[A-Za-z0-9-]+\z/;
+  if(!defined $sheetLinkIds){
+    $sheetLinkIds = {};
+    if(defined($set::passfile) && open(my $pass, '<', $set::passfile)){
+      while(my $line = <$pass>){
+        my ($sheetId) = split /<>/, $line, 2;
+        $sheetLinkIds->{$sheetId} = 1;
+      }
+    }
+  }
+  return exists $sheetLinkIds->{$id};
+}
+
+sub parseSheetLink {
+  my ($label, $id, $recordId) = @_;
+  # 末尾が既存のシートIDなら、名前に # を含む従来のリンクとして扱う。
+  if(defined($recordId) && isRegisteredSheetLinkId($recordId)){
+    return ("?id=$recordId", "$label#$id");
+  }
+  return ("?id=$id" . (defined($recordId) ? "&amp;record=$recordId" : ''), $label);
+}
+
 sub unescapeTags {
   my $text = shift;
   $text =~ s/&amp;/&/g;
@@ -1105,9 +1136,8 @@ sub unescapeTags {
   our @linkPlaceholders;
   $text =~ s/((?:making|能力値作成(?:履歴)?)#([0-9]+(?:-[0-9]+)?))/ &generateLinkTag("?&mode=making&num=$2",$1) /egi if($set::game eq 'sw2'); # メイキングリンク
   $text =~ s/\[\[(.+?)&gt;((?:(?!<br>)[^"])+?)\]\]/ &generateLinkTag($2,$1) /egi; # リンク
-  $text =~ s/\[(.+?)#([a-zA-Z0-9-]+)(?:#([a-zA-Z0-9_-]+))?\]/
-    generateLinkTag("?id=$2" . (defined($3) ? "&amp;record=$3" : ''), $1)
-  /eg; # シート内リンク
+  my $sheetLink = sheetLinkPattern();
+  $text =~ s/$sheetLink/generateLinkTag(parseSheetLink($1, $2, $3))/eg; # シート内リンク
   $text =~ s/(https?:\/\/[^\s\<]+)/ &generateLinkTag($1,$1) /egi; # 自動リンク
 
   $text =~ s/'''(.+?)'''/<span class="oblique">$1<\/span>/gi; # 斜体
