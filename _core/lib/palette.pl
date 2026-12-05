@@ -22,19 +22,18 @@ sub outputChatPalette {
   our %pc = ();
   if($::in{propertiesall}){ $pc{chatPalettePropertiesAll} = 1 }
 
-  my $datatype = ($::in{log}) ? 'logs' : 'data';
+  my $datatype = $log ? 'logs' : 'data';
 
-  foreach (readSheetRecordLines $set::char_dir, $file, $datatype, $::in{log}){
+  foreach (readSheetRecordLines $set::char_dir, $file, $datatype, $log){
     chomp;
     my ($key, $value) = split(/<>/, $_, 2);
     $pc{$key} = $value;
   }
-  
+  if($log){
+    %pc = (%pc, getLatestData($set::char_dir, $file, 'protect', 'forbidden'));
+  }
   if($pc{forbidden}){
     my $LOGIN_ID = check;
-    if($::in{log}){
-      %pc = (%pc, getLatestData($set::char_dir, $file, 'protect','forbidden'));
-    }
     unless(
       ($pc{protect} eq 'none') || 
       ($author && ($author eq $LOGIN_ID || $set::masterid eq $LOGIN_ID))

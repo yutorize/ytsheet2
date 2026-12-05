@@ -565,7 +565,10 @@ sub printFinalizedView {
     ogTitleName => CGI::unescapeHTML($template->param('titleName') // ''),
     ogDescript => CGI::unescapeHTML($template->param('ogDescript') // ''),
   );
-  $template->param(jsonExportURL => sheetViewURL(includeRecord => 1, checkView => 0).'&mode=json');
+  $template->param(
+    jsonExportURL    => sheetViewURL(includeRecord => 1, checkView => 0).'&mode=json',
+    paletteExportURL => sheetViewURL(checkView => 0).'&mode=palette',
+  );
   if($::pc{forbidden} && $::pc{yourAuthor}){
     $template->param(checkViewURL => sheetViewURL(includeRecord => 1, checkView => 1));
   }
