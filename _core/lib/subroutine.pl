@@ -1552,12 +1552,13 @@ sub importSheetData {
   my $itemLinkId = defined &selectItemData ? scalar $params->param('item') : undef;
   my $log = $params->param('log');
   my $id = $params->param('id');
-  my $hasRecordSelector = defined($magicLinkId) || defined($itemLinkId);
   my $sameInstall = ($base =~ s{/index\.cgi\z}{/}r) eq ($self =~ s{/index\.cgi\z}{/}r);
-  my $hasLocalId = $sameInstall && defined($id) && $id ne '' && ($base eq $self || $log || $hasRecordSelector);
-  my ($file, $type, $author) = $hasLocalId ? findSheet($id) : ();
-  my $useLog = $OPT{useLog} || ($type // '') eq 'i' || ($type // '') eq 'a';
-  if($hasLocalId && ($base eq $self || ($useLog && $log) || $hasRecordSelector)){
+  my $hasLocalId = $sameInstall && defined($id) && $id ne '';
+  my $localByUrl = $base eq $self || ($OPT{useLog} && $log) || defined($magicLinkId) || defined($itemLinkId);
+  my ($file, $type, $author) = $hasLocalId && ($localByUrl || exists $set::lib_type{i} || exists $set::lib_type{a})
+    ? findSheet($id) : ();
+  my $isRecordSheet = ($type // '') eq 'i' || ($type // '') eq 'a';
+  if($hasLocalId && ($localByUrl || $isRecordSheet)){
     unless($file){
       return $returnError->('404:コンバート元のゆとシートⅡのデータが見つかりませんでした。URLに誤りがあるか、データが削除されている可能性があります。');
     }
@@ -1588,7 +1589,7 @@ sub importSheetData {
     my $selectMagic = $type eq 'a' && defined $magicLinkId;
     my $selectItem = $type eq 'i' && defined $itemLinkId;
     $log ||= $params->param('backup') if $selectMagic;
-    if($log && $useLog){
+    if($log && ($OPT{useLog} || $isRecordSheet)){
       my @logLines = readSheetRecordLines($dataDir, $file, 'logs', $log, softError => 1);
       return $returnError->('404:指定された過去ログが見つかりませんでした。') unless @logLines;
 
