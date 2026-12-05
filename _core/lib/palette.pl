@@ -44,13 +44,9 @@ sub outputChatPalette {
     }
   }
   if (defined &setupPaletteData) { setupPaletteData(); }
-  
-  if($pc{paletteRemoveTags}){
-    $_ = removeTags(unescapeTags($_ =~ s/&lt;br&gt;/{BREAKTAG}/gr)) =~ s/{BREAKTAG}/<br>/gr foreach values %pc;
-  }
-  else {
-    $_ = unescapeTagsPalette($_) foreach values %pc;
-  }
+
+  my $removeTags = $pc{paletteRemoveTags};
+  $_ = formatPaletteText($_, $removeTags) foreach values %pc;
   $pc{chatPalette} =~ s/<br>/\n/gi;
 
   $pc{ver} =~ s/^([0-9]+)\.([0-9]+)\.([0-9]+)$/$1.$2$3/;
@@ -80,8 +76,8 @@ sub outputChatPalette {
 
   ### 出力 --------------------------------------------------
   print "Content-type: text/plain; charset=UTF-8\n\n";
-  say unescapePaletteLinkEntities($pc{chatPalette}), "\n";
-  say unescapePaletteLinkEntities($properties);
+  say $pc{chatPalette}, "\n";
+  say $properties;
 }
 
 ### サブルーチン #####################################################################################
@@ -152,12 +148,8 @@ sub outputChatPaletteTemplate {
   for (param()){ $pc{$_} = decode('utf8', param($_)) }
   %pc = dataCalc(\%pc);
   if (defined &setupPaletteData) { setupPaletteData(); }
-  if($pc{paletteRemoveTags}){
-    $_ = removeTags(unescapeTags($_ =~ s/<br>/{BREAKTAG}/gr)) =~ s/{BREAKTAG}/<br>/gr foreach values %pc;
-  }
-  else {
-    $_ = unescapeTagsPalette($_) foreach values %pc;
-  }
+  my $removeTags = $pc{paletteRemoveTags};
+  $_ = formatPaletteText($_, $removeTags, 1) foreach values %pc;
   my %json;
   $json{preset} = $pc{paletteUseVar} ? palettePreset($tool,$type) :  palettePresetSimple($tool,$type);
   $json{preset} =~ s/<br>/\\n/gi if $pc{paletteTool};
@@ -166,9 +158,6 @@ sub outputChatPaletteTemplate {
   $json{properties} .= "$_\n" foreach( paletteProperties($tool,$type) );
 
   $json{unitStatus} = createUnitStatus(\%pc);
-  for my $field (qw/preset properties/){
-    $json{$field} = unescapePaletteLinkEntities($json{$field}) if defined $json{$field};
-  }
   print "Content-type: application/json; charset=UTF-8\n\n";
   print JSON::PP->new->canonical(1)->encode( \%json );
 }
@@ -226,8 +215,26 @@ sub filterByUsedOnly {
   return @propaties_out;
 }
 
-sub unescapeTagsPalette {
-  my $text = shift;
+sub formatPaletteText {
+  my ($text, $removeTags, $preview) = @_;
+  $text //= '';
+  if($preview){
+    # 編集中のリンクでも、未エスケープの > を区切りとして扱う。
+    $text =~ s/(\[\[(?:(?!<br>|\]\]).)+?)(?:&gt;|>)((?:(?!<br>)[^"])+?\]\])/$1&gt;$2/gi;
+  }
+
+  if($removeTags){
+    my $lineBreak = $preview ? '<br>' : '&lt;br&gt;';
+    $text = unescapeTags($text =~ s/\Q$lineBreak\E/{BREAKTAG}/gr);
+    my @parts = split /<a href="[^"]*"(?: target="_blank")?>(.*?)<\/a>/s, $text, -1;
+    # split の奇数番目の要素は、リンクの表示名。
+    for my $index (0..$#parts){
+      $parts[$index] = removeTags($parts[$index]);
+      $parts[$index] = unescapePaletteLinkEntities($parts[$index]) if $index % 2;
+    }
+    return join('', @parts) =~ s/{BREAKTAG}/<br>/gr;
+  }
+
   $text =~ s/&amp;/&/g;
   $text =~ s/&quot;/"/g;
   $text =~ s/&lt;br&gt;/\n/gi;
@@ -236,11 +243,13 @@ sub unescapeTagsPalette {
     $text =~ s/\[(魔|刃|打|流|ア|テ|特|常|準|宣|主|常)\]/&#91;$1&#93;/;
   }
   
-  $text =~ s/\[\[(.+?)&gt;((?:(?!<br>)[^"])+?)\]\]/$1/gi; # リンク削除
   my $sheetLink = sheetLinkPattern();
-  $text =~ s/$sheetLink/$+{label}/g; # シート内リンク削除
-  
-  $text =~ s/&#91;(.)&#93;/[$1]/g;
+  # 復元した表示名を再びリンクとして処理しないよう、一度の置換で変換する。
+  $text =~ s{
+    \[\[(?<linkLabel>.+?)&gt;(?:(?!<br>)[^"])+?\]\]
+    | $sheetLink
+    | &\#91;(?<icon>.)&\#93;
+  }{ defined($+{icon}) ? "[$+{icon}]" : unescapePaletteLinkEntities($+{linkLabel} // $+{label}) }egix;
   
   $text =~ s/\n/<br>/gi;
   return $text;
@@ -248,8 +257,7 @@ sub unescapeTagsPalette {
 
 sub unescapePaletteLinkEntities {
   my ($text) = @_;
-  # リンクタグの表示名に使う文字参照を、タグ変換後の出力で戻す。
-  return ($text // '') =~ s/&#(38|62|91|93);/chr($1)/ger;
+  return $text =~ s/&#(38|62|91|93);/chr($1)/ger;
 }
 
 1;
