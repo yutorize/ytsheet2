@@ -21,7 +21,7 @@ if($::in{id}){
 }
 elsif($::in{url}){
   eval { require $set::lib_convert; };
-  %convData = importSheetData($::in{url});
+  %convData = importSheetData($::in{url}, authorRef => \$author);
   $type = $convData{type};
 }
 
@@ -390,6 +390,7 @@ sub loadSheetData {
       require $set::lib_calc_char;
       %pc = dataCalc(\%pc);
     }
+    delete $pc{yourAuthor};
   }
 
   ##
