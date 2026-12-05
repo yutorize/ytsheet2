@@ -18,7 +18,7 @@ $::in{log} ||= $::in{backup};
 
 if($::in{id}){
   ($file, $type, $author) = findSheet($::in{id});
-  # [名前#シートID#個別ID] のリンクを、シート種別に応じた個別表示に渡す。
+  # [名前#シートID/個別ID] のリンクを、シート種別に応じた個別表示に渡す。
   if($file && defined $::in{record}){
     if($set::game eq 'sw2' && $type eq 'i'){ $::in{item}  //= $::in{record}; }
     elsif($set::game eq 'sw2' && $type eq 'a'){ $::in{magic} //= $::in{record}; }
@@ -252,15 +252,15 @@ sub setRecordViewParams {
 
   my $label = CGI::unescapeHTML(removeTags removeRuby ($name // ''));
   $label = '無題' unless $label =~ /\S/;
-  if($::in{log} || isRegisteredSheetLinkId($linkId)){
-    # ログの指定やシートIDと重なる個別IDには、閲覧URLを使う。
+  if($::in{log}){
+    # 過去ログのURLにはログIDも含める。
     $label =~ s/([&>])/'&#'.ord($1).';'/ge;
     my $url = sheetViewURL(includeRecord => 1, checkView => 0);
     $sheet->param(recordLinkTag => "[[$label>$url]]");
   }
   else {
-    $label =~ s/([&#\[\]])/'&#'.ord($1).';'/ge;
-    $sheet->param(recordLinkTag => "[$label#$::in{id}#$linkId]");
+    $label =~ s/([&\[\]])/'&#'.ord($1).';'/ge;
+    $sheet->param(recordLinkTag => "[$label#$::in{id}/$linkId]");
   }
 }
 sub setRecordLogLinks {

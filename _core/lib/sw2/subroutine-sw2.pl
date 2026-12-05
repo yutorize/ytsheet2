@@ -528,6 +528,7 @@ our %multilineTargets = (
 ## 追加ルール
 sub renderAddTextRule {
   my $html= <<~"HTML";
+    <dl><dt>アイテム・魔法の個別リンク<dd><code>[名前#シートID/個別ID]</code></dl>
     <dl><dt>アイコン<dd data-dt-em="5">
       <dl><dt>魔法のアイテム<dd><code>[魔]</code>：<img class="i-icon" src="${set::icon_dir}item_magic.png"></dl>
       <dl><dt>刃武器        <dd><code>[刃]</code>：<img class="i-icon" src="${set::icon_dir}item_edge.png"></dl>
