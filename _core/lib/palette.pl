@@ -52,6 +52,9 @@ sub outputChatPalette {
   my $removeTags = $pc{paletteRemoveTags};
   $_ = formatPaletteText($_, $removeTags, literalAmpersand => $literalAmpersand) foreach values %pc;
   $pc{chatPalette} =~ s/<br>/\n/gi;
+  if(defined &normalizePaletteVariableReferences){
+    $pc{chatPalette} = normalizePaletteVariableReferences($pc{chatPalette}, $type);
+  }
 
   $pc{ver} =~ s/^([0-9]+)\.([0-9]+)\.([0-9]+)$/$1.$2$3/;
   if($pc{ver} < 1.11001){ $pc{paletteUseBuff} = 1; }

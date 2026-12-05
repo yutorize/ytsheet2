@@ -216,6 +216,32 @@ sub appendPaletteInsert {
   return $text;
 }
 
+sub paletteCommonClassName {
+  my ($label) = @_;
+  my $name = removeTags unescapeTags($label // '');
+  $name =~ s/[(（].+?[）)]$//;
+  return $name;
+}
+
+sub normalizePaletteVariableReferences {
+  my ($text, $type) = @_;
+  return $text if $type || !defined($text);
+
+  my %aliases;
+  foreach my $num (1..($::pc{commonClassNum} || 10)){
+    my $label = $::pc{"commonClass$num"} // '';
+    next if $label eq '';
+    my $name = paletteCommonClassName($label);
+    $aliases{$label} = $name if $name && $label ne $name;
+  }
+  return $text unless %aliases;
+
+  # 同じ名前の手書きの変数定義があれば、その参照を優先する。
+  delete $aliases{$_} foreach $text =~ m{^//([^=\r\n]+)=}gm;
+  $text =~ s{(?<!\{)\{([^{}\r\n]+)\}(?!\})}{'{'.($aliases{$1} // $1).'}'}ge if %aliases;
+  return $text;
+}
+
 ### プリセット #######################################################################################
 sub palettePreset {
   my $tool = shift;
@@ -269,8 +295,7 @@ sub palettePreset {
 
     foreach (1 .. $::pc{commonClassNum}){
       next if !$::pc{"commonClass$_"};
-      my $name = removeTags unescapeTags $::pc{'commonClass'.$_};
-      $name =~ s/[(（].+?[）)]$//;
+      my $name = paletteCommonClassName($::pc{"commonClass$_"});
       $text .= "2d+{$name}+{器用B} ${name}＋器用\n" if $::pc{"paletteCommonClass${_}Dex"};
       $text .= "2d+{$name}+{敏捷B} ${name}＋敏捷\n" if $::pc{"paletteCommonClass${_}Agi"};
       $text .= "2d+{$name}+{筋力B} ${name}＋筋力\n" if $::pc{"paletteCommonClass${_}Str"};
@@ -855,7 +880,7 @@ sub palettePreset {
       /megix;
   }
 
-  return $text;
+  return normalizePaletteVariableReferences($text, $type);
 
   sub skillNote {
     my $head = shift;
@@ -963,8 +988,7 @@ sub paletteProperties {
       push @classes_en, "//".uc($id)."={$name}";
     }
     foreach my $num (1..($::pc{commonClassNum}||10)){
-      my $name = removeTags unescapeTags $::pc{'commonClass'.$num};
-      $name =~ s/[(（].+?[）)]$//;
+      my $name = paletteCommonClassName($::pc{"commonClass$num"});
       push @propaties, "//$name=$::pc{'lvCommon'.$num}" if $name;
     }
     push @propaties, '';
