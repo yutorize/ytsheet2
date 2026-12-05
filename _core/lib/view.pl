@@ -18,6 +18,12 @@ $::in{log} ||= $::in{backup};
 
 if($::in{id}){
   ($file, $type, $author) = findSheet($::in{id});
+  # [名前#シートID#個別ID] のリンクを、シート種別に応じた個別表示に渡す。
+  if($file && defined $::in{record}){
+    if($set::game eq 'sw2' && $type eq 'i'){ $::in{item}  //= $::in{record}; }
+    elsif($set::game eq 'sw2' && $type eq 'a'){ $::in{magic} //= $::in{record}; }
+    else { error('404:指定されたシートに個別データはありません。'); }
+  }
 }
 elsif($::in{url}){
   eval { require $set::lib_convert; };

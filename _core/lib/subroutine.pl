@@ -1105,7 +1105,9 @@ sub unescapeTags {
   our @linkPlaceholders;
   $text =~ s/((?:making|能力値作成(?:履歴)?)#([0-9]+(?:-[0-9]+)?))/ &generateLinkTag("?&mode=making&num=$2",$1) /egi if($set::game eq 'sw2'); # メイキングリンク
   $text =~ s/\[\[(.+?)&gt;((?:(?!<br>)[^"])+?)\]\]/ &generateLinkTag($2,$1) /egi; # リンク
-  $text =~ s/\[(.+?)#([a-zA-Z0-9\-]+?)\]/ &generateLinkTag("?id=$2",$1) /egi; # シート内リンク
+  $text =~ s/\[(.+?)#([a-zA-Z0-9-]+)(?:#([a-zA-Z0-9_-]+))?\]/
+    generateLinkTag("?id=$2" . (defined($3) ? "&amp;record=$3" : ''), $1)
+  /eg; # シート内リンク
   $text =~ s/(https?:\/\/[^\s\<]+)/ &generateLinkTag($1,$1) /egi; # 自動リンク
 
   $text =~ s/'''(.+?)'''/<span class="oblique">$1<\/span>/gi; # 斜体
@@ -1548,8 +1550,9 @@ sub importSheetData {
   $setUrl =~ s/#.*\z//;
   my ($base, $query) = split /\?/, $setUrl, 2;
   my $params = CGI->new($query // '');
-  my $magicLinkId = defined &selectMagicData ? scalar $params->param('magic') : undef;
-  my $itemLinkId = defined &selectItemData ? scalar $params->param('item') : undef;
+  my $recordLinkId = $params->param('record');
+  my $magicLinkId = defined &selectMagicData ? ($params->param('magic') // $recordLinkId) : undef;
+  my $itemLinkId = defined &selectItemData ? ($params->param('item') // $recordLinkId) : undef;
   my $log = $params->param('log');
   my $id = $params->param('id');
   my $sameInstall = ($base =~ s{/index\.cgi\z}{/}r) eq ($self =~ s{/index\.cgi\z}{/}r);

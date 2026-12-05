@@ -17,8 +17,8 @@ sub addJsonData {
   elsif($type eq 'a'){
     ($recordParam, $selectRecord) = ('magic', \&selectMagicData);
   }
-  if(defined $recordParam && defined $::in{$recordParam}){
-    my $linkId = $::in{$recordParam};
+  my $linkId = defined($recordParam) ? ($::in{$recordParam} // $::in{record}) : undef;
+  if(defined $linkId){
     my ($record, $message) = $selectRecord->(\%pc, $linkId);
     error($message) if !$record;
     %pc = %$record;

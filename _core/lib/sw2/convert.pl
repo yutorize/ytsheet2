@@ -15,10 +15,10 @@ sub prepareItemReferences {
     my ($source) = split /#/, $url, 2;
     my ($base, $query) = split /\?/, $source, 2;
     my $params = CGI->new($query // '');
-    my $linkId = $params->param('item');
+    my $linkId = $params->param('item') // $params->param('record');
     # リンクIDを指定した場合も、選択前にシート全体を取得する。
     my $id = $params->param('id');
-    $params->delete(qw/id item mode/);
+    $params->delete(qw/id item record mode/);
     my $idQuery = defined $id ? CGI->new({ id => $id })->query_string : '';
     my $dataUrl = $base.'?'.join('&', grep { length } ($idQuery, $params->query_string));
 
