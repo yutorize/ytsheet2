@@ -1499,6 +1499,24 @@ sub fetchJson {
   return %{ $data };
 }
 
+### シートURL --------------------------------------------------
+sub splitSheetURL {
+  my ($url) = @_;
+  my ($source, $fragment) = split /#/, $url, 2;
+  my ($base, $query) = split /\?/, $source, 2;
+  return ($base, CGI->new($query // ''), $fragment);
+}
+
+sub sheetURLWithRecord {
+  my ($url, $linkId) = @_;
+  my ($base, $params, $fragment) = splitSheetURL($url);
+  if(defined $linkId){ $params->param(record => $linkId); }
+  else               { $params->delete('record'); }
+  local $CGI::USE_PARAM_SEMICOLONS = 0;
+  my $query = $params->query_string;
+  return $base.($query ne '' ? '?'.$query : '').(defined $fragment ? '#'.$fragment : '');
+}
+
 ### シートデータインポート --------------------------------------------------
 sub importSheetData {
   my $setUrl = shift;
@@ -1564,8 +1582,7 @@ sub importSheetData {
   ## 同じゆとシートⅡ
   my $self = CGI->new()->url;
   $setUrl =~ s/#.*\z//;
-  my ($base, $query) = split /\?/, $setUrl, 2;
-  my $params = CGI->new($query // '');
+  my ($base, $params) = splitSheetURL($setUrl);
   my $recordLinkId = $set::game eq 'sw2' ? $params->param('record') : undef;
   my $log = $params->param('log');
   my $id = $params->param('id');
@@ -1621,7 +1638,7 @@ sub importSheetData {
         : selectItemData(\%pc, $recordLinkId);
       return $returnError->($message) unless $record;
       %pc = %$record;
-      $sheetURL .= "&record=$recordLinkId";
+      $sheetURL = sheetURLWithRecord($sheetURL, $recordLinkId);
     }
     $pc{sheetURL} = $sheetURL;
     my $mainSuffix = imageSuffix($pc{mainImage});

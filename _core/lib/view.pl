@@ -12,6 +12,7 @@ our $file;
 my $type;
 my $author;
 my $recordLinkId;
+my $importedRecordLinkId;
 our %convData = ();
 
 $::in{log} ||= $::in{backup};
@@ -233,11 +234,34 @@ sub normalizeViewTags {
   }
 }
 ### シートの閲覧URL --------------------------------------------------
+sub selectViewRecord {
+  my ($pc, $records, $selectRecord) = @_;
+  # 全体が非公開の場合は、リンクIDの有効・無効を表示しない。
+  return if $pc->{forbiddenMode} && $pc->{forbidden} eq 'all';
+
+  if(!$::in{id} && $::in{url} && defined($pc->{$records->orderKey()}) && $records->count($pc) == 1){
+    # 取り込み元URLですでに選ばれたレコードは、選択済みとして扱う。
+    my (undef, $params) = splitSheetURL($::in{url});
+    my $linkId = $params->param('record');
+    my ($savedLinkId) = $records->order($pc);
+    $importedRecordLinkId = $linkId if defined($linkId) && defined($savedLinkId) && $savedLinkId eq $linkId;
+  }
+
+  my $linkId = $::in{record};
+  return $importedRecordLinkId unless defined $linkId;
+  my ($record, $message) = $selectRecord->($pc, $linkId);
+  error($message) if !$record;
+  %$pc = %$record;
+  return $linkId;
+}
+
 sub sheetViewURL {
   my (%OPT) = @_;
-  my $query = $::in{id} ? 'id='.CGI::escape($::in{id}) : 'url='.CGI::escape($::in{url});
+  my $sourceURL = $::in{url};
+  $sourceURL = sheetURLWithRecord($sourceURL, undef) if defined($importedRecordLinkId) && !$OPT{includeRecord};
+  my $query = $::in{id} ? 'id='.CGI::escape($::in{id}) : 'url='.CGI::escape($sourceURL);
   $query .= '&log='.CGI::escape($::in{log}) if $::in{log};
-  $query .= "&record=$recordLinkId" if $OPT{includeRecord} && defined $recordLinkId;
+  $query .= "&record=$recordLinkId" if $OPT{includeRecord} && defined($recordLinkId) && !defined($importedRecordLinkId);
   $query .= '&checkView=1' if ($OPT{checkView} // $::in{checkView});
   return '?'.$query;
 }
@@ -631,7 +655,7 @@ sub setSheetMenu {
     my $sourceURL = $::in{url};
     if(defined $recordLinkId){
       $sourceURL =~ s/#.*\z//;
-      $sourceURL .= "&record=$recordLinkId" unless $sourceURL =~ /[?&;]record=/;
+      $sourceURL = sheetURLWithRecord($sourceURL, $recordLinkId);
     }
     push(@menu, { TEXT => 'コンバート', ICON => 'input', TYPE => "href", VALUE => './?mode=convert&url='.CGI::escape($sourceURL) });
   }

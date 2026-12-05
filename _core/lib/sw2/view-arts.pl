@@ -25,13 +25,7 @@ setRecordViewParams($SHEET, $magicLinkId, $pc{magicName});
 
 sub setArtsName {
   my ($pc) = @_;
-  # 全体が非公開の場合は、リンクIDの有効・無効を表示しない。
-  if(defined $::in{record} && !($pc->{forbiddenMode} && $pc->{forbidden} eq 'all')){
-    my ($magic, $message) = selectMagicData($pc, $::in{record});
-    error($message) if !$magic;
-    %$pc = %$magic;
-    $magicLinkId = $::in{record};
-  }
+  $magicLinkId = selectViewRecord($pc, $magicRecords, \&selectMagicData);
   if($pc->{category} eq 'magic'){
     $pc->{titleName} = $magicRecords->sheetName($pc);
     $pc->{artsName} = $pc->{titleName};

@@ -17,13 +17,7 @@ my $itemLinkId;
   unescapeSkipKeys => [$records->orderKey()],
   nameSub => sub {
     my ($pc) = @_;
-    # 全体が非公開の場合は、リンクIDの有効・無効から件数が分からないようにする。
-    if(defined $::in{record} && !($pc->{forbiddenMode} && $pc->{forbidden} eq 'all')){
-      my ($item, $message) = selectItemData($pc, $::in{record});
-      error($message) if !$item;
-      %$pc = %$item;
-      $itemLinkId = $::in{record};
-    }
+    $itemLinkId = selectViewRecord($pc, $records, \&selectItemData);
     $pc->{titleName} = itemSheetName($pc);
     $pc->{encodedNameLetter} = $pc->{pageTitle} // '';
     foreach my $prefix ($records->prefixes($pc)){

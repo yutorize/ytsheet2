@@ -12,9 +12,7 @@ sub prepareItemReferences {
   my @references;
   foreach my $sourceUrl (@_){
     my $url = CGI::unescapeHTML($sourceUrl);
-    my ($source) = split /#/, $url, 2;
-    my ($base, $query) = split /\?/, $source, 2;
-    my $params = CGI->new($query // '');
+    my ($base, $params) = splitSheetURL($url);
     my $linkId = $params->param('record');
     # リンクIDを指定した場合も、選択前にシート全体を取得する。
     my $id = $params->param('id');
