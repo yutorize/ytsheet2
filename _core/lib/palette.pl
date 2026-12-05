@@ -49,14 +49,11 @@ sub outputChatPalette {
   do {
     $literalAmpersand = "\x{E000}".randomId(12)."\x{E000}";
   } while grep { defined($_) && index($_, $literalAmpersand) >= 0 } values %pc;
-  my $removeTags = $pc{paletteRemoveTags};
-  $_ = formatPaletteText($_, $removeTags, literalAmpersand => $literalAmpersand) foreach values %pc;
-  $pc{chatPalette} =~ s/<br>/\n/gi;
-
   $pc{ver} =~ s/^([0-9]+)\.([0-9]+)\.([0-9]+)$/$1.$2$3/;
   if($pc{ver} < 1.11001){ $pc{paletteUseBuff} = 1; }
 
-  my $preset = buildPalettePreset(\%pc, $type);
+  my $preset = preparePalettePreset(\%pc, $type, literalAmpersand => $literalAmpersand);
+  $pc{chatPalette} =~ s/<br>/\n/gi;
   if(!$tool){ $preset = swapWordAndCommand($preset); }
 
   my $insertType = $pc{paletteInsertType} // '';
@@ -157,10 +154,8 @@ sub outputChatPaletteTemplate {
   for (param()){ $pc{$_} = decode('utf8', param($_)) }
   %pc = dataCalc(\%pc);
   if (defined &setupPaletteData) { setupPaletteData(); }
-  my $removeTags = $pc{paletteRemoveTags};
-  $_ = formatPaletteText($_, $removeTags, preview => 1) foreach values %pc;
   my %json;
-  $json{preset} = buildPalettePreset(\%pc, $type);
+  $json{preset} = preparePalettePreset(\%pc, $type, preview => 1);
   $json{preset} =~ s/<br>/\\n/gi if $pc{paletteTool};
   if(!$pc{paletteTool}){ $json{preset} = swapWordAndCommand($json{preset}); }
   $json{properties} .= "$_\n" foreach( paletteProperties($tool,$type) );
@@ -168,6 +163,35 @@ sub outputChatPaletteTemplate {
   $json{unitStatus} = createUnitStatus(\%pc);
   print "Content-type: application/json; charset=UTF-8\n\n";
   print JSON::PP->new->canonical(1)->encode( \%json );
+}
+
+sub preparePalettePreset {
+  my ($pc, $type, %opt) = @_;
+  my $urlMarker;
+  do {
+    $urlMarker = "\x{E001}".randomId(12)."\x{E001}";
+  } while grep { defined($_) && index($_, $urlMarker) >= 0 } values %$pc;
+
+  my %urlIndex;
+  my $removeTags = $pc->{paletteRemoveTags};
+  foreach (values %$pc){
+    $_ = formatPaletteText($_, $removeTags, %opt, urlMarker => $urlMarker, urlIndex => \%urlIndex);
+  }
+
+  my $preset = buildPalettePreset($pc, $type);
+  if(%urlIndex){
+    # URL は変数の展開や数式の処理を終えてから戻す。
+    my @urls;
+    while(my ($url, $index) = each %urlIndex){
+      if(defined(my $literalAmpersand = $opt{literalAmpersand})){
+        $url =~ s/&amp;(?=(?:lt|gt);)/$literalAmpersand/gi;
+        $url =~ s/&amp;/&/g;
+      }
+      $urls[$index] = $url;
+    }
+    s/\Q$urlMarker\E([0-9]+);/$urls[$1]/g foreach ($preset, values %$pc);
+  }
+  return $preset;
 }
 
 sub buildPalettePreset {
@@ -256,10 +280,8 @@ sub formatPaletteText {
   }
 
   # 裸の URL を退避し、URL 内の角括弧や文字参照を装飾として処理しない。
-  my @urls;
-  my $urlMarker = "\x{E001}";
   if($text =~ m{https?://}i){
-    $urlMarker .= '_' while index($text, $urlMarker) >= 0;
+    my $urlIndex = $opt{urlIndex};
     my $link = paletteLinkPattern();
     my $urlChar = $opt{preview} ? qr{[^\s<>"\[\]]} : qr{(?!&(?:lt|gt|quot);)[^\s<>"\[\]]}i;
     $text =~ s{
@@ -269,7 +291,11 @@ sub formatPaletteText {
         | (?<url>https?://(?:$urlChar|(?!(?&explicitPaletteLink))\[$urlChar*\])+)
       )
     }{
-      defined($+{url}) ? $urlMarker.push(@urls, $+{url}).';' : $&
+      if(defined(my $url = $+{url})){
+        $urlIndex->{$url} //= scalar keys %$urlIndex;
+        $opt{urlMarker}.$urlIndex->{$url}.';';
+      }
+      else { $& }
     }egix;
   }
 
@@ -295,12 +321,7 @@ sub formatPaletteText {
   # リンク名と後続の本文を連結してから、再変換される & だけを保護する。
   if(defined(my $literalAmpersand = $opt{literalAmpersand})){
     $text =~ s/\Q$literalAmpersand\E(?!(?i:lt|gt);)/&/g;
-    foreach my $url (@urls){
-      $url =~ s/&amp;(?=(?:lt|gt);)/$literalAmpersand/gi;
-      $url =~ s/&amp;/&/g;
-    }
   }
-  $text =~ s/\Q$urlMarker\E([0-9]+);/$urls[$1-1]/g if @urls;
   return $text;
 }
 
