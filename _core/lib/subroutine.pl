@@ -1586,7 +1586,7 @@ sub importSheetData {
     my $selectMagic = $type eq 'a' && defined $magicLinkId;
     my $selectItem = $type eq 'i' && defined $itemLinkId;
     $log ||= $params->param('backup') if $selectMagic;
-    if($log && ($OPT{useLog} || $type eq 'i' || $selectMagic)){
+    if($log && ($OPT{useLog} || $type eq 'i' || $type eq 'a')){
       my @logLines = readSheetRecordLines($dataDir, $file, 'logs', $log, softError => 1);
       return $returnError->('404:指定された過去ログが見つかりませんでした。') unless @logLines;
 
