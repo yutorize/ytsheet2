@@ -231,9 +231,11 @@ sub normalizeViewTags {
 }
 ### シートの閲覧URL --------------------------------------------------
 sub sheetViewURL {
+  my (%OPT) = @_;
   my $query = $::in{id} ? 'id='.CGI::escape($::in{id}) : 'url='.CGI::escape($::in{url});
   $query .= '&log='.CGI::escape($::in{log}) if $::in{log};
-  $query .= '&checkView=1' if $::in{checkView};
+  $query .= "&$recordKey=$recordLinkId" if $OPT{includeRecord} && defined $recordLinkId;
+  $query .= '&checkView=1' if ($OPT{checkView} // $::in{checkView});
   return '?'.$query;
 }
 sub setRecordViewParams {
@@ -243,7 +245,7 @@ sub setRecordViewParams {
   ($recordKey, $recordLinkId) = ($key, $linkId);
   my $query = "&$key=$linkId";
   $query .= '&log='.uri_escape_utf8($::in{log}) if $::in{log};
-  $sheet->param(recordViewQuery => $query, ogUrl => $sheet->param('ogUrl').$query);
+  $sheet->param(ogUrl => $sheet->param('ogUrl').$query);
   if($::in{id}){
     my $label = CGI::unescapeHTML(removeTags removeRuby ($name // ''));
     # リンク書式の区切りと区別する。
@@ -563,10 +565,9 @@ sub printFinalizedView {
     ogTitleName => CGI::unescapeHTML($template->param('titleName') // ''),
     ogDescript => CGI::unescapeHTML($template->param('ogDescript') // ''),
   );
+  $template->param(jsonExportURL => sheetViewURL(includeRecord => 1, checkView => 0).'&mode=json');
   if($::pc{forbidden} && $::pc{yourAuthor}){
-    my $checkViewURL = sheetViewURL().'&checkView=1';
-    $checkViewURL .= "&$recordKey=$recordLinkId" if defined $recordLinkId;
-    $template->param(checkViewURL => $checkViewURL);
+    $template->param(checkViewURL => sheetViewURL(includeRecord => 1, checkView => 1));
   }
 
   print "Content-Type: text/html; charset=utf-8\n\n";
