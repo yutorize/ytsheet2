@@ -24,7 +24,6 @@ sub addJsonData {
     %pc = %$record;
     if($::in{id} && $pc{sheetURL}){
       $pc{sheetURL} .= "&$recordParam=$linkId";
-      $pc{sheetURL} .= '&log='.CGI::escape($::in{log}) if $::in{log};
     }
   }
   $pc{'gameVersion'} = $::SW2_0 ? '2.0' : '2.5';

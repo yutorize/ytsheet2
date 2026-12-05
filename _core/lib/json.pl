@@ -86,6 +86,7 @@ if($pc{ver} ne '') {
     require $set::lib_json_sub;
     %pc = %{ addJsonData(\%pc , $type , $::in{target} || '') };
   }
+  $pc{sheetURL} .= '&log='.CGI::escape($log) if $id && $log;
   $pc{name} //= $pc{characterName} // $pc{aka};
   delete $pc{IP};
 }
