@@ -1566,14 +1566,12 @@ sub importSheetData {
   $setUrl =~ s/#.*\z//;
   my ($base, $query) = split /\?/, $setUrl, 2;
   my $params = CGI->new($query // '');
-  my $recordLinkId = $params->param('record');
-  my $magicLinkId = defined &selectMagicData ? ($params->param('magic') // $recordLinkId) : undef;
-  my $itemLinkId = defined &selectItemData ? ($params->param('item') // $recordLinkId) : undef;
+  my $recordLinkId = $set::game eq 'sw2' ? $params->param('record') : undef;
   my $log = $params->param('log');
   my $id = $params->param('id');
   my $sameInstall = ($base =~ s{/index\.cgi\z}{/}r) eq ($self =~ s{/index\.cgi\z}{/}r);
   my $hasLocalId = $sameInstall && defined($id) && $id ne '';
-  my $localByUrl = $base eq $self || ($OPT{useLog} && $log) || defined($magicLinkId) || defined($itemLinkId);
+  my $localByUrl = $base eq $self || ($OPT{useLog} && $log) || defined($recordLinkId);
   my ($file, $type, $author) = $hasLocalId && ($localByUrl || exists $set::lib_type{i} || exists $set::lib_type{a})
     ? findSheet($id) : ();
   my $isRecordSheet = ($type // '') eq 'i' || ($type // '') eq 'a';
@@ -1605,9 +1603,7 @@ sub importSheetData {
         return $returnError->('403:閲覧・編集に制限がかかっており、コンバートできないデータです。');
       }
     }
-    my $selectMagic = $type eq 'a' && defined $magicLinkId;
-    my $selectItem = $type eq 'i' && defined $itemLinkId;
-    $log ||= $params->param('backup') if $selectMagic;
+    $log ||= $params->param('backup') if $type eq 'a' && defined $recordLinkId;
     if($log && ($OPT{useLog} || $isRecordSheet)){
       my @logLines = readSheetRecordLines($dataDir, $file, 'logs', $log, softError => 1);
       return $returnError->('404:指定された過去ログが見つかりませんでした。') unless @logLines;
@@ -1617,10 +1613,10 @@ sub importSheetData {
       %pc = $parseData->(@logLines);
       @pc{@latestKeys} = @latestValues;
     }
-    if($selectMagic || $selectItem){
-      my ($record, $message) = $selectMagic
-        ? selectMagicData(\%pc, $magicLinkId)
-        : selectItemData(\%pc, $itemLinkId);
+    if($isRecordSheet && defined $recordLinkId){
+      my ($record, $message) = $type eq 'a'
+        ? selectMagicData(\%pc, $recordLinkId)
+        : selectItemData(\%pc, $recordLinkId);
       return $returnError->($message) unless $record;
       %pc = %$record;
     }

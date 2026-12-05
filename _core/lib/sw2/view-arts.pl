@@ -21,16 +21,16 @@ my $magicLinkId;
 );
 our %pc = %{ $pcRef };
 $SHEET->param(modeZero => $::SW2_0 ? 1 : 0);
-setRecordViewParams($SHEET, $magicRecords->key, $magicLinkId, $pc{magicName});
+setRecordViewParams($SHEET, $magicLinkId, $pc{magicName});
 
 sub setArtsName {
   my ($pc) = @_;
   # 全体が非公開の場合は、リンクIDの有効・無効を表示しない。
-  if(defined $::in{magic} && !($pc->{forbiddenMode} && $pc->{forbidden} eq 'all')){
-    my ($magic, $message) = selectMagicData($pc, $::in{magic});
+  if(defined $::in{record} && !($pc->{forbiddenMode} && $pc->{forbidden} eq 'all')){
+    my ($magic, $message) = selectMagicData($pc, $::in{record});
     error($message) if !$magic;
     %$pc = %$magic;
-    $magicLinkId = $::in{magic};
+    $magicLinkId = $::in{record};
   }
   if($pc->{category} eq 'magic'){
     $pc->{titleName} = $magicRecords->sheetName($pc);
@@ -221,7 +221,7 @@ if($pc{category} eq 'magic'){
       $magic->{RecordAnchor} = $linkId // "row-$position";
       $magic->{TocName} = removeTags removeRuby $magic->{Name};
     }
-    $magic->{SingleViewURL} = "$sheetURL&magic=$linkId"
+    $magic->{SingleViewURL} = "$sheetURL&record=$linkId"
       if $multiple && defined($sheetURL) && defined($linkId) && !defined($magicLinkId);
     $magic->{HeadEffect} = $pc{"head_${prefix}Effect"};
     push @magics, $magic;

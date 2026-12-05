@@ -11,18 +11,15 @@ our $LOGIN_ID = check;
 our $file;
 my $type;
 my $author;
-my ($recordKey, $recordLinkId);
+my $recordLinkId;
 our %convData = ();
 
 $::in{log} ||= $::in{backup};
 
 if($::in{id}){
   ($file, $type, $author) = findSheet($::in{id});
-  # [名前#シートID/個別ID] のリンクを、シート種別に応じた個別表示に渡す。
-  if($file && defined $::in{record}){
-    if($set::game eq 'sw2' && $type eq 'i'){ $::in{item}  //= $::in{record}; }
-    elsif($set::game eq 'sw2' && $type eq 'a'){ $::in{magic} //= $::in{record}; }
-    else { error('404:指定されたシートに個別データはありません。'); }
+  if($file && defined($::in{record}) && ($set::game ne 'sw2' || $type !~ /\A[ia]\z/)){
+    error('404:指定されたシートに個別データはありません。');
   }
 }
 elsif($::in{url}){
@@ -240,7 +237,7 @@ sub sheetViewURL {
   my (%OPT) = @_;
   my $query = $::in{id} ? 'id='.CGI::escape($::in{id}) : 'url='.CGI::escape($::in{url});
   $query .= '&log='.CGI::escape($::in{log}) if $::in{log};
-  $query .= "&$recordKey=$recordLinkId" if $OPT{includeRecord} && defined $recordLinkId;
+  $query .= "&record=$recordLinkId" if $OPT{includeRecord} && defined $recordLinkId;
   $query .= '&checkView=1' if ($OPT{checkView} // $::in{checkView});
   return '?'.$query;
 }
@@ -277,10 +274,10 @@ sub recordSheetLinkLabel {
   return $label =~ /\S/ ? $label : '無題';
 }
 sub setRecordViewParams {
-  my ($sheet, $key, $linkId, $name) = @_;
+  my ($sheet, $linkId, $name) = @_;
   return unless defined $linkId;
 
-  ($recordKey, $recordLinkId) = ($key, $linkId);
+  $recordLinkId = $linkId;
   return unless $::in{id};
 
   my $label = recordSheetLinkLabel($name);
@@ -307,8 +304,7 @@ sub setRecordLogLinks {
     return 0 if defined($category) && ($snapshot{category} // '') ne $category;
     return any { $_ eq $linkId } $records->order(\%snapshot);
   };
-  my $key = $records->key;
-  my $query = "&$key=$linkId";
+  my $query = "&record=$linkId";
   my %otherLinks;
   foreach my $link (@$links){
     if($link->{SELECTED}){ $link->{URL} .= $query; }
@@ -633,9 +629,9 @@ sub setSheetMenu {
   push(@menu, @_);
   if($::in{url}){ # コンバートビュー
     my $sourceURL = $::in{url};
-    if(defined($recordKey) && defined($recordLinkId)){
+    if(defined $recordLinkId){
       $sourceURL =~ s/#.*\z//;
-      $sourceURL .= "&$recordKey=$recordLinkId" unless $sourceURL =~ /[?&;]\Q$recordKey\E=/;
+      $sourceURL .= "&record=$recordLinkId" unless $sourceURL =~ /[?&;]record=/;
     }
     push(@menu, { TEXT => 'コンバート', ICON => 'input', TYPE => "href", VALUE => './?mode=convert&url='.CGI::escape($sourceURL) });
   }
