@@ -82,7 +82,8 @@ sub setupViewBase {
     $pc{encodedNameLetter} .= qq|“$pc{aka}$pc{akaRuby}”| if $pc{aka};
   }
   # ゆとシ内リンクタグ用
-  $SHEET->param(rawName => wholeSheetLinkLabel($pc{titleName}));
+  my $linkLabel = CGI::unescapeHTML($pc{titleName} // '');
+  $SHEET->param(rawName => CGI::escapeHTML(escapeSheetLinkBrackets($linkLabel)));
   # タイトルバー
   if($pc{forbidden} eq 'all' && $pc{forbiddenMode}){
     $SHEET->param(titleName => '非公開データ');
@@ -243,18 +244,14 @@ sub sheetViewURL {
   $query .= '&checkView=1' if ($OPT{checkView} // $::in{checkView});
   return '?'.$query;
 }
-sub wholeSheetLinkLabel {
-  my $name = CGI::unescapeHTML($_[0] // '');
-  my @parts = split /([\[\]])/, $name, -1;
-  my @openingBrackets;
-  for(my $i = 1; $i < @parts; $i += 2){
-    if($parts[$i] eq '['){ push @openingBrackets, $i; }
-    elsif(@openingBrackets){ pop @openingBrackets; }
-    else { $parts[$i] = '&#93;'; }
+sub escapeSheetLinkBrackets {
+  my ($label) = @_;
+  if($set::game eq 'sw2'){
+    # unescapeTags がアイコンに変換する記法は、名前の角括弧と区別する。
+    my $versionMarks = $::SW2_0 ? '条選' : '準';
+    return $label =~ s{(\[[魔刃打流アテ特常主補宣${versionMarks}⤴↑⤵↓♡]\])|([\[\]])}{$1 // ('&#'.ord($2).';')}ger;
   }
-  # 対応する括弧のない文字だけを、リンクの区切りと区別する。
-  $parts[$_] = '&#91;' foreach @openingBrackets;
-  return CGI::escapeHTML(join '', @parts);
+  return $label =~ s/([\[\]])/'&#'.ord($1).';'/ger;
 }
 sub setRecordViewParams {
   my ($sheet, $key, $linkId, $name) = @_;
@@ -263,16 +260,20 @@ sub setRecordViewParams {
   ($recordKey, $recordLinkId) = ($key, $linkId);
   return unless $::in{id};
 
-  my $label = CGI::unescapeHTML(removeTags removeRuby ($name // ''));
+  $name //= '';
+  # 楽素アイコンの表示から、リンク名に貼り付ける記法を戻す。
+  $name =~ s{<i class="s-icon (?:uplift|calm|heart)">([⤴⤵♡])</i>}{[$1]}g;
+  my $label = CGI::unescapeHTML(removeTags removeRuby $name);
   $label = '無題' unless $label =~ /\S/;
+  $label =~ s/&/&#38;/g;
+  $label = escapeSheetLinkBrackets($label);
   if($::in{log}){
     # 過去ログのURLにはログIDも含める。
-    $label =~ s/([&>])/'&#'.ord($1).';'/ge;
+    $label =~ s/>/&#62;/g;
     my $url = sheetViewURL(includeRecord => 1, checkView => 0);
     $sheet->param(recordLinkTag => "[[$label>$url]]");
   }
   else {
-    $label =~ s/([&\[\]])/'&#'.ord($1).';'/ge;
     $sheet->param(recordLinkTag => "[$label#$::in{id}/$linkId]");
   }
 }
