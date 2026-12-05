@@ -248,14 +248,19 @@ sub setRecordViewParams {
   return unless defined $linkId;
 
   ($recordKey, $recordLinkId) = ($key, $linkId);
-  if($::in{id}){
-    my $query = "&$key=$linkId";
-    $query .= '&log='.uri_escape_utf8($::in{log}) if $::in{log};
-    my $label = CGI::unescapeHTML(removeTags removeRuby ($name // ''));
-    # リンク書式の区切りと区別する。
-    $label =~ s/&/&#38;/g;
-    $label =~ s/>/&#62;/g;
-    $sheet->param(recordLinkTag => "[[$label>?id=$::in{id}$query]]");
+  return unless $::in{id};
+
+  my $label = CGI::unescapeHTML(removeTags removeRuby ($name // ''));
+  $label = '無題' unless $label =~ /\S/;
+  if($::in{log}){
+    # 過去ログのURLにはログIDも含める。
+    $label =~ s/([&>])/'&#'.ord($1).';'/ge;
+    my $url = sheetViewURL(includeRecord => 1, checkView => 0);
+    $sheet->param(recordLinkTag => "[[$label>$url]]");
+  }
+  else {
+    $label =~ s/([&#\[\]])/'&#'.ord($1).';'/ge;
+    $sheet->param(recordLinkTag => "[$label#$::in{id}#$linkId]");
   }
 }
 sub setRecordLogLinks {
