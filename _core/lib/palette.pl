@@ -22,19 +22,18 @@ sub outputChatPalette {
   our %pc = ();
   if($::in{propertiesall}){ $pc{chatPalettePropertiesAll} = 1 }
 
-  my $datatype = ($::in{log}) ? 'logs' : 'data';
+  my $datatype = $log ? 'logs' : 'data';
 
-  foreach (readSheetRecordLines $set::char_dir, $file, $datatype, $::in{log}){
+  foreach (readSheetRecordLines $set::char_dir, $file, $datatype, $log){
     chomp;
     my ($key, $value) = split(/<>/, $_, 2);
     $pc{$key} = $value;
   }
-  
+  if($log){
+    %pc = (%pc, getLatestData($set::char_dir, $file, 'protect', 'forbidden'));
+  }
   if($pc{forbidden}){
     my $LOGIN_ID = check;
-    if($::in{log}){
-      %pc = (%pc, getLatestData($set::char_dir, $file, 'protect','forbidden'));
-    }
     unless(
       ($pc{protect} eq 'none') || 
       ($author && ($author eq $LOGIN_ID || $set::masterid eq $LOGIN_ID))
@@ -45,24 +44,25 @@ sub outputChatPalette {
     }
   }
   if (defined &setupPaletteData) { setupPaletteData(); }
-  
-  if($pc{paletteRemoveTags}){
-    $_ = removeTags(unescapeTags($_ =~ s/&lt;br&gt;/{BREAKTAG}/gr)) =~ s/{BREAKTAG}/<br>/gr foreach values %pc;
-  }
-  else {
-    $_ = unescapeTagsPalette($_) foreach values %pc;
-  }
-  $pc{chatPalette} =~ s/<br>/\n/gi;
 
+  my $literalAmpersand;
+  do {
+    $literalAmpersand = "\x{E000}".randomId(12)."\x{E000}";
+  } while grep { defined($_) && index($_, $literalAmpersand) >= 0 } values %pc;
   $pc{ver} =~ s/^([0-9]+)\.([0-9]+)\.([0-9]+)$/$1.$2$3/;
   if($pc{ver} < 1.11001){ $pc{paletteUseBuff} = 1; }
 
-  my $preset = $pc{paletteUseVar} ? palettePreset($tool,$type) : palettePresetSimple($tool,$type);
-  $preset = deletePalettePresetBuff($preset) if !$pc{paletteUseBuff};
+  my $preset = preparePalettePreset(\%pc, $type, literalAmpersand => $literalAmpersand);
+  $pc{chatPalette} =~ s/<br>/\n/gi;
   if(!$tool){ $preset = swapWordAndCommand($preset); }
 
-  if ($pc{paletteInsertType} eq 'begin'){ $pc{chatPalette} = $pc{chatPalette}."\n".$preset; }
-  elsif($pc{paletteInsertType} eq 'end'){ $pc{chatPalette} = $preset."\n".$pc{chatPalette}; }
+  my $insertType = $pc{paletteInsertType} // '';
+  if(defined &normalizePaletteVariableReferences){
+    my $otherPalette = $insertType eq 'begin' || $insertType eq 'end' ? $preset : undef;
+    $pc{chatPalette} = normalizePaletteVariableReferences($pc{chatPalette}, $type, $otherPalette);
+  }
+  if ($insertType eq 'begin'){ $pc{chatPalette} = $pc{chatPalette}."\n".$preset; }
+  elsif($insertType eq 'end'){ $pc{chatPalette} = $preset."\n".$pc{chatPalette}; }
   else {
     $pc{chatPalette} = $preset if !$pc{chatPalette};
   }
@@ -74,14 +74,15 @@ sub outputChatPalette {
 
   $properties =~ s/\n+$//g;
 
-  $pc{chatPalette} =~ s/&lt;/\</gi;
-  $pc{chatPalette} =~ s/&gt;/\>/gi;
-  $properties =~ s/&lt;/\</gi;
-  $properties =~ s/&gt;/\>/gi;
+  foreach ($pc{chatPalette}, $properties){
+    s/&lt;/</gi;
+    s/&gt;/>/gi;
+    s/\Q$literalAmpersand\E/&/g;
+  }
 
   ### 出力 --------------------------------------------------
   print "Content-type: text/plain; charset=UTF-8\n\n";
-  say $pc{chatPalette},"\n";
+  say $pc{chatPalette}, "\n";
   say $properties;
 }
 
@@ -153,16 +154,9 @@ sub outputChatPaletteTemplate {
   for (param()){ $pc{$_} = decode('utf8', param($_)) }
   %pc = dataCalc(\%pc);
   if (defined &setupPaletteData) { setupPaletteData(); }
-  if($pc{paletteRemoveTags}){
-    $_ = removeTags(unescapeTags($_ =~ s/<br>/{BREAKTAG}/gr)) =~ s/{BREAKTAG}/<br>/gr foreach values %pc;
-  }
-  else {
-    $_ = unescapeTagsPalette($_) foreach values %pc;
-  }
   my %json;
-  $json{preset} = $pc{paletteUseVar} ? palettePreset($tool,$type) :  palettePresetSimple($tool,$type);
+  $json{preset} = preparePalettePreset(\%pc, $type, preview => 1);
   $json{preset} =~ s/<br>/\\n/gi if $pc{paletteTool};
-  $json{preset} = deletePalettePresetBuff($json{preset}) if !$pc{paletteUseBuff};
   if(!$pc{paletteTool}){ $json{preset} = swapWordAndCommand($json{preset}); }
   $json{properties} .= "$_\n" foreach( paletteProperties($tool,$type) );
 
@@ -171,23 +165,76 @@ sub outputChatPaletteTemplate {
   print JSON::PP->new->canonical(1)->encode( \%json );
 }
 
+sub preparePalettePreset {
+  my ($pc, $type, %opt) = @_;
+  my $urlMarker;
+  do {
+    $urlMarker = "\x{E001}".randomId(12)."\x{E001}";
+  } while grep { defined($_) && index($_, $urlMarker) >= 0 } values %$pc;
+
+  my %urlIndex;
+  my $removeTags = $pc->{paletteRemoveTags};
+  foreach (values %$pc){
+    $_ = formatPaletteText($_, $removeTags, %opt, urlMarker => $urlMarker, urlIndex => \%urlIndex);
+  }
+
+  my $preset = buildPalettePreset($pc, $type);
+  if(%urlIndex){
+    # URL は変数の展開や数式の処理を終えてから戻す。
+    my @urls;
+    while(my ($url, $index) = each %urlIndex){
+      if(defined(my $literalAmpersand = $opt{literalAmpersand})){
+        $url =~ s/&amp;(?=(?:lt|gt);)/$literalAmpersand/gi;
+        $url =~ s/&amp;/&/g;
+      }
+      $urls[$index] = $url;
+    }
+    s/\Q$urlMarker\E([0-9]+);/$urls[$1]/g foreach ($preset, values %$pc);
+  }
+  return $preset;
+}
+
+sub buildPalettePreset {
+  my ($pc, $type) = @_;
+  my $manualPalette;
+  if(($pc->{paletteInsertType} // '') =~ /\A(?:begin|end)\z/){
+    $manualPalette = ($pc->{chatPalette} // '') =~ s/<br>/\n/gir;
+  }
+  my $buffs = $set::game eq 'sw2' && !$pc->{paletteUseBuff} ? {} : undef;
+  my $preset = $pc->{paletteUseVar} ? palettePreset($tool, $type, $manualPalette, $buffs)
+                                  : palettePresetSimple($tool, $type, $manualPalette, $buffs);
+  return $pc->{paletteUseBuff} ? $preset : deletePalettePresetBuff($preset, $buffs, $manualPalette);
+}
+
 sub deletePalettePresetBuff {
-  my $text = shift;
-  my %property;
-  $_ =~ s|^//(.+?)=(.*?)$|$property{$1} = $2;|egi foreach split("\n",$text);
+  my ($text, $buffs, $manualPalette) = @_;
+  my $keepDefinitions = defined $buffs;
+  if($keepDefinitions){
+    # 手書きの定義があれば、同名の自動定義を展開しない。
+    foreach my $source ($text, $manualPalette // ''){
+      delete $buffs->{$_} foreach $source =~ m{^//([^=\r\n]+)=}gm;
+    }
+  }
+  else {
+    $buffs = { $text =~ m{^//(.+?)=(.*)$}gm };
+  }
   my $hit;
   foreach(0 .. 100){
     $hit = 0;
-    foreach (keys %property){
-      if($text =~ s|\{$_\}|$property{$_}|g){ $hit = 1; }
+    foreach my $name (keys %$buffs){
+      if($text =~ s/\{\Q$name\E\}/$buffs->{$name}/g){ $hit = 1; }
     }
     last if !$hit
   }
-  $text =~ s#^//.+?=.*?(\n|$)##gm;
-  $text =~ s/\$\+0//g;
-  $text =~ s/\#0//g;
-  $text =~ s/\+0//g;
-  $text =~ s/\+\(\)//g;
+  $text =~ s#^//.+?=.*?(\n|$)##gm unless $keepDefinitions;
+  $text =~ s{^(?!//)[^\n]+}{
+    my $line = $&;
+    $line =~ s/\$\+0//g;
+    $line =~ s/\#0//g;
+    $line =~ s/\+0//g;
+    $line =~ s/\+\(\)//g;
+    $line;
+  }gme;
   $text =~ s/^### ■バフ・デバフ\n//g;
   
   return $text;
@@ -224,8 +271,70 @@ sub filterByUsedOnly {
   return @propaties_out;
 }
 
-sub unescapeTagsPalette {
-  my $text = shift;
+sub formatPaletteText {
+  my ($text, $removeTags, %opt) = @_;
+  $text //= '';
+  if($opt{preview}){
+    # 編集中のリンクでも、未エスケープの > を区切りとして扱う。
+    $text =~ s/(\[\[(?:(?!<br>|\]\]).)+?)(?:&gt;|>)((?:(?!<br>)[^"])+?\]\])/$1&gt;$2/gi;
+  }
+
+  # 裸の URL を退避し、URL 内の角括弧や文字参照を装飾として処理しない。
+  if($text =~ m{https?://}i){
+    my $urlIndex = $opt{urlIndex};
+    my $link = paletteLinkPattern();
+    my $urlChar = $opt{preview} ? qr{[^\s<>"\[\]]} : qr{(?!&(?:lt|gt|quot);)[^\s<>"\[\]]}i;
+    $text =~ s{
+      (?(DEFINE)(?<explicitPaletteLink>$link))
+      (?:
+        (?&explicitPaletteLink)
+        | (?<url>https?://(?:$urlChar|(?!(?&explicitPaletteLink))\[$urlChar*\])+)
+      )
+    }{
+      if(defined(my $url = $+{url})){
+        $urlIndex->{$url} //= scalar keys %$urlIndex;
+        $opt{urlMarker}.$urlIndex->{$url}.';';
+      }
+      else { $& }
+    }egix;
+  }
+
+  if($removeTags){
+    my $lineBreak = $opt{preview} ? '<br>' : '&lt;br&gt;';
+    $text = unescapeTags($text =~ s/\Q$lineBreak\E/{BREAKTAG}/gr);
+    my @parts = split /<a href="([^"]*)"(?: target="_blank")?>(.*?)<\/a>/s, $text, -1;
+    my $plainText = removeTags(shift(@parts) // '');
+    while(@parts){
+      my ($url, $label, $followingText) = splice @parts, 0, 3;
+      # 自動リンクではリンク先のURLが表示名になるため、そのまま出力する。
+      if($label ne $url || $url !~ m{\Ahttps?://}i){
+        $label = unescapePaletteLinkEntities(removeTags($label), $opt{literalAmpersand});
+      }
+      $plainText .= $label . removeTags($followingText);
+    }
+    $text = $plainText =~ s/{BREAKTAG}/<br>/gr;
+  }
+  else {
+    $text = stripPaletteLinks($text, $opt{literalAmpersand});
+  }
+
+  # リンク名と後続の本文を連結してから、再変換される & だけを保護する。
+  if(defined(my $literalAmpersand = $opt{literalAmpersand})){
+    $text =~ s/\Q$literalAmpersand\E(?!(?i:lt|gt);)/&/g;
+  }
+  return $text;
+}
+
+sub paletteLinkPattern {
+  my $sheetLink = sheetLinkPattern();
+  return qr{
+    \[\[(?<linkLabel>.+?)&gt;(?:(?!<br>)[^"])+?\]\]
+    | $sheetLink
+  }ix;
+}
+
+sub stripPaletteLinks {
+  my ($text, $literalAmpersand) = @_;
   $text =~ s/&amp;/&/g;
   $text =~ s/&quot;/"/g;
   $text =~ s/&lt;br&gt;/\n/gi;
@@ -233,14 +342,24 @@ sub unescapeTagsPalette {
   if($set::game eq 'sw2'){
     $text =~ s/\[(魔|刃|打|流|ア|テ|特|常|準|宣|主|常)\]/&#91;$1&#93;/;
   }
-  
-  $text =~ s/\[\[(.+?)&gt;((?:(?!<br>)[^"])+?)\]\]/$1/gi; # リンク削除
-  $text =~ s/\[(.+?)#([a-zA-Z0-9\-]+?)\]/$1/gi; # シート内リンク削除
-  
-  $text =~ s/&#91;(.)&#93;/[$1]/g;
+
+  my $link = paletteLinkPattern();
+  # 復元した表示名を再びリンクとして処理しないよう、一度の置換で変換する。
+  $text =~ s{
+    $link
+    | &\#91;(?<icon>.)&\#93;
+  }{
+    defined($+{icon}) ? "[$+{icon}]" : unescapePaletteLinkEntities($+{linkLabel} // $+{label}, $literalAmpersand)
+  }egix;
   
   $text =~ s/\n/<br>/gi;
   return $text;
+}
+
+sub unescapePaletteLinkEntities {
+  my ($text, $literalAmpersand) = @_;
+  $text =~ s/&#38;/$literalAmpersand/g if defined $literalAmpersand;
+  return $text =~ s/&#(38|62|91|93);/chr($1)/ger;
 }
 
 1;
