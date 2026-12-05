@@ -1579,13 +1579,18 @@ sub importSheetData {
       }
     }
   }
-  ## 同じゆとシートⅡ
+  ## ゆとシートⅡ
   my $self = CGI->new()->url;
   $setUrl =~ s/#.*\z//;
   my ($base, $params) = splitSheetURL($setUrl);
+  my $id = $params->param('id');
+  if(!$id && $params->param('url')){
+    return $returnError->('400:コンバートビューのURLです。元のシートURLを入力してください。');
+  }
+
+  ## 同じゆとシートⅡ
   my $recordLinkId = $set::game eq 'sw2' ? $params->param('record') : undef;
   my $log = $params->param('log');
-  my $id = $params->param('id');
   my $sameInstall = ($base =~ s{/index\.cgi\z}{/}r) eq ($self =~ s{/index\.cgi\z}{/}r);
   my $hasLocalId = $sameInstall && defined($id) && $id ne '';
   my $localByUrl = $base eq $self || ($OPT{useLog} && $log) || defined($recordLinkId);
