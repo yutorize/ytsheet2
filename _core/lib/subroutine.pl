@@ -1108,7 +1108,14 @@ sub unescapeTags {
 
 
   our @linkPlaceholders;
-  $text =~ s/((?:making|能力値作成(?:履歴)?)#([0-9]+(?:-[0-9]+)?))/ &generateLinkTag("?&mode=making&num=$2",$1) /egi if($set::game eq 'sw2'); # メイキングリンク
+  # 個別リンクのシートIDを、能力値作成履歴の番号として拾わない。
+  $text =~ s{
+    (
+      (?:making|能力値作成(?:履歴)?)\#
+      (?![0-9][A-Za-z0-9-]*/[A-Za-z0-9_-]+\])
+      ([0-9]+(?:-[0-9]+)?)
+    )
+  }{ generateLinkTag("?&mode=making&num=$2", $1) }egix if $set::game eq 'sw2';
   $text =~ s/\[\[(.+?)&gt;((?:(?!<br>)[^"])+?)\]\]/ &generateLinkTag($2,$1) /egi; # リンク
   my $sheetLink = sheetLinkPattern();
   $text =~ s/$sheetLink/
