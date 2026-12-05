@@ -234,13 +234,17 @@ sub formatPaletteText {
   if($removeTags){
     my $lineBreak = $opt{preview} ? '<br>' : '&lt;br&gt;';
     $text = unescapeTags($text =~ s/\Q$lineBreak\E/{BREAKTAG}/gr);
-    my @parts = split /<a href="[^"]*"(?: target="_blank")?>(.*?)<\/a>/s, $text, -1;
-    # split の奇数番目の要素は、リンクの表示名。
-    for my $index (0..$#parts){
-      $parts[$index] = removeTags($parts[$index]);
-      $parts[$index] = unescapePaletteLinkEntities($parts[$index], $opt{literalAmpersand}) if $index % 2;
+    my @parts = split /<a href="([^"]*)"(?: target="_blank")?>(.*?)<\/a>/s, $text, -1;
+    my $plainText = removeTags(shift(@parts) // '');
+    while(@parts){
+      my ($url, $label, $followingText) = splice @parts, 0, 3;
+      # 自動リンクではリンク先のURLが表示名になるため、そのまま出力する。
+      if($label ne $url || $url !~ m{\Ahttps?://}i){
+        $label = unescapePaletteLinkEntities(removeTags($label), $opt{literalAmpersand});
+      }
+      $plainText .= $label . removeTags($followingText);
     }
-    return join('', @parts) =~ s/{BREAKTAG}/<br>/gr;
+    return $plainText =~ s/{BREAKTAG}/<br>/gr;
   }
 
   $text =~ s/&amp;/&/g;
