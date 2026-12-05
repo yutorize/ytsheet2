@@ -229,8 +229,8 @@ sub normalizeViewTags {
     }
   }
 }
-### 複数レコードを持つシートの閲覧URL --------------------------------------------------
-sub recordSheetURL {
+### シートの閲覧URL --------------------------------------------------
+sub sheetViewURL {
   my $query = $::in{id} ? 'id='.CGI::escape($::in{id}) : 'url='.CGI::escape($::in{url});
   $query .= '&log='.CGI::escape($::in{log}) if $::in{log};
   $query .= '&checkView=1' if $::in{checkView};
@@ -563,6 +563,11 @@ sub printFinalizedView {
     ogTitleName => CGI::unescapeHTML($template->param('titleName') // ''),
     ogDescript => CGI::unescapeHTML($template->param('ogDescript') // ''),
   );
+  if($::pc{forbidden} && $::pc{yourAuthor}){
+    my $checkViewURL = sheetViewURL().'&checkView=1';
+    $checkViewURL .= "&$recordKey=$recordLinkId" if defined $recordLinkId;
+    $template->param(checkViewURL => $checkViewURL);
+  }
 
   print "Content-Type: text/html; charset=utf-8\n\n";
   if($::pc{modeDownload}){

@@ -73,7 +73,7 @@ my @linkIds = $records->order(\%pc);
 my $itemCount = $records->count(\%pc);
 my $multipleItems = $itemCount > 1;
 my $sheetURL = $pc{modeDownload} || ($pc{forbiddenMode} && $pc{forbidden} eq 'all')
-  ? undef : recordSheetURL();
+  ? undef : sheetViewURL();
 
 if($multipleItems){
   $SHEET->param(multipleItems => 1);
