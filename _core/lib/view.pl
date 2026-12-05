@@ -578,7 +578,6 @@ sub printFinalizedView {
   $template->param(
     ogUrl            => url().$viewURL,
     jsonExportURL    => $viewURL.'&mode=json',
-    paletteExportURL => sheetViewURL(checkView => 0).'&mode=palette',
   );
   if($::pc{forbidden} && $::pc{yourAuthor}){
     $template->param(checkViewURL => sheetViewURL(includeRecord => 1, checkView => 1));

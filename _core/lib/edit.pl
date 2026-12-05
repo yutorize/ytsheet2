@@ -939,7 +939,6 @@ sub renderChatPaletteForm {
     @_,
   );
   $palette .= "$_\n" foreach(paletteProperties('',$::in{type}));
-  my $manualPaletteChange = $set::game eq 'sw2' ? ' onchange="setChatPalette()"' : '';
 
   $::pc{unitStatusNum} ||= 3;
   my $status;
@@ -992,13 +991,13 @@ sub renderChatPaletteForm {
             何も設定しない場合、デフォルト設定のプリセットの内容が反映されます。
           </div>
           <p>
-            手動パレットの配置:<select name="paletteInsertType" style="width: auto;"$manualPaletteChange>
+            手動パレットの配置:<select name="paletteInsertType" style="width: auto;">
               <option value="exchange" @{[ $::pc{paletteInsertType} eq 'exchange'?'selected':'' ]}>プリセットと入れ替える</option>
               <option value="begin"    @{[ $::pc{paletteInsertType} eq 'begin'   ?'selected':'' ]}>プリセットの手前に挿入</option>
               <option value="end"      @{[ $::pc{paletteInsertType} eq 'end'     ?'selected':'' ]}>プリセットの直後に挿入</option>
             </select>
           </p>
-          <textarea name="chatPalette" style="height:20em"$manualPaletteChange placeholder="例）&#13;&#10;2d6+{冒険者}+{器用}&#13;&#10;&#13;&#10;※入力がない場合、プリセットが自動的に反映されます。">$::pc{chatPalette}</textarea>
+          <textarea name="chatPalette" style="height:20em" placeholder="例）&#13;&#10;2d6+{冒険者}+{器用}&#13;&#10;&#13;&#10;※入力がない場合、プリセットが自動的に反映されます。">$::pc{chatPalette}</textarea>
 
           <div class="palette-column">
           <h2>デフォルト変数 （自動的に末尾に出力されます）</h2>
