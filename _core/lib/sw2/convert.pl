@@ -45,14 +45,17 @@ sub loadItemData {
   my $data = $sheet->{data};
   delete $sheet->{data} unless $hasLaterReference;
   if(!$data){
+    my $isLocal;
     $data = { importSheetData(
       $sheet->{url},
       softError => 1,
       dataDir => $set::lib_type{i}{dataDir},
       useLog => 1,
+      isLocalRef => \$isLocal,
     ) };
     return %$data if $data->{_error};
     return (_error => 'アイテムデータではありません。') if ($data->{type} // '') ne 'i';
+    $data = { upgradeItemData($data) } if $isLocal && $data->{ver};
     $sheet->{data} = $data if $hasLaterReference;
   }
   return (%$data, _itemUrl => $reference->{itemUrl}) unless defined $reference->{linkId};

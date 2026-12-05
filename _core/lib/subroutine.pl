@@ -1621,6 +1621,7 @@ sub importSheetData {
     }
     $pc{convertSource} = '同じゆとシートⅡ';
     ${ $OPT{authorRef} } = $author if $OPT{authorRef};
+    ${ $OPT{isLocalRef} } = 1 if $OPT{isLocalRef};
     return %pc;
   }
   ## 別のゆとシートⅡ
