@@ -874,8 +874,9 @@ sub joinRecordListValues {
   return join $recordListSeparator, map { escapeThanSign(escapeSeparator($_)) } @_;
 }
 sub limitRecordListCount {
-  splice @_, 100 if @_ > 100;
-  return @_;
+  my @values = deduplicate(grep { length } @_);
+  splice @values, 100 if @values > 100;
+  return @values;
 }
 sub splitRecordListValues {
   my $field = shift // '';
@@ -889,7 +890,7 @@ sub formatRecordListNames {
 
   # 検索用の名前と山括弧の表記をそろえてから重複を除く。
   unshift @names, escapeThanSign($displayName) unless $hasPageTitle;
-  @names = limitRecordListCount(deduplicate(grep { length } @names));
+  @names = limitRecordListCount(@names);
 
   my $field = joinRecordListValues(@names);
   # 先頭の名称が空欄のときも、空の表示名を検索用の名称と分ける。
@@ -940,12 +941,12 @@ sub itemListDisplayCategory {
 sub formatItemListCategories {
   my ($display, @categories) = @_;
   $display = truncateListText($display, 50);
-  @categories = limitRecordListCount(deduplicate(grep { length } map { truncateListText($_, 50) } @categories));
+  @categories = limitRecordListCount(map { truncateListText($_, 50) } @categories);
   return joinRecordListValues($display).$recordListDisplaySeparator.joinRecordListValues(@categories);
 }
 
 sub formatItemListAges {
-  my @ages = limitRecordListCount(deduplicate(grep { length } map { normalizeListText($_, 25) } @_));
+  my @ages = limitRecordListCount(map { normalizeListText($_, 25) } @_);
   return joinRecordListValues(@ages);
 }
 
