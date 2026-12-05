@@ -1546,7 +1546,8 @@ sub importSheetData {
   }
   ## 同じゆとシートⅡ
   my $self = CGI->new()->url;
-  my ($base, $query) = split /\?/, ($setUrl =~ s/#.*\z//r), 2;
+  $setUrl =~ s/#.*\z//;
+  my ($base, $query) = split /\?/, $setUrl, 2;
   my $params = CGI->new($query // '');
   my $magicLinkId = defined &selectMagicData ? scalar $params->param('magic') : undef;
   my $itemLinkId = defined &selectItemData ? scalar $params->param('item') : undef;
