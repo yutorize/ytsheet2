@@ -216,10 +216,46 @@ sub appendPaletteInsert {
   return $text;
 }
 
+sub paletteCommonClassName {
+  my ($label) = @_;
+  my $name = removeTags unescapeTags($label // '');
+  $name =~ s/[(（].+?[）)]$//;
+  return $name;
+}
+
+sub normalizePaletteVariableReferences {
+  my ($text, $type, $otherPalette) = @_;
+  return $text if $type || !defined($text);
+
+  my %aliases;
+  foreach my $num (1..($::pc{commonClassNum} || 10)){
+    my $label = $::pc{"commonClass$num"} // '';
+    next if $label eq '';
+    my $name = paletteCommonClassName($label);
+    $aliases{$label} = $name if $name && $label ne $name;
+  }
+  return $text unless %aliases;
+
+  # 結合するパレットに手書きの変数定義があれば、その参照を優先する。
+  foreach my $source ($text, $otherPalette // ''){
+    delete $aliases{$_} foreach $source =~ m{^//([^=\r\n]+)=}gm;
+  }
+  $text =~ s{(?<!\{)\{([^{}\r\n]+)\}(?!\})}{'{'.($aliases{$1} // $1).'}'}ge if %aliases;
+  return $text;
+}
+
 ### プリセット #######################################################################################
+sub paletteBuffDefinition {
+  my ($buffs, $name, $value) = @_;
+  if($buffs){
+    $buffs->{$name} = $value;
+    return '';
+  }
+  return "//$name=$value\n";
+}
+
 sub palettePreset {
-  my $tool = shift;
-  my $type = shift;
+  my ($tool, $type, $manualPalette, $buffs) = @_;
   my $text;
   my %bot;
   if   (!$tool)           { $bot{YTC} = 1; }
@@ -269,8 +305,7 @@ sub palettePreset {
 
     foreach (1 .. $::pc{commonClassNum}){
       next if !$::pc{"commonClass$_"};
-      my $name = removeTags unescapeTags $::pc{'commonClass'.$_};
-      $name =~ s/[(（].+?[）)]$//;
+      my $name = paletteCommonClassName($::pc{"commonClass$_"});
       $text .= "2d+{$name}+{器用B} ${name}＋器用\n" if $::pc{"paletteCommonClass${_}Dex"};
       $text .= "2d+{$name}+{敏捷B} ${name}＋敏捷\n" if $::pc{"paletteCommonClass${_}Agi"};
       $text .= "2d+{$name}+{筋力B} ${name}＋筋力\n" if $::pc{"paletteCommonClass${_}Str"};
@@ -732,15 +767,13 @@ sub palettePreset {
         $text .= "\n";
       }
     }
-    $text .= "//出目修正=\$+{クリレイ}\#{必殺効果}\n" if $text =~ /■武器攻撃系/;
+    $text .= paletteBuffDefinition($buffs, '出目修正', '$+{クリレイ}#{必殺効果}') if $text =~ /■武器攻撃系/;
 
     $text .= appendPaletteInsert('attack');
     # 抵抗回避
     $text .= "###\n" if $bot{TKY};
     $text .= "### ■抵抗回避\n";
-    $text .= "//生命抵抗修正=0\n";
-    $text .= "//精神抵抗修正=0\n";
-    $text .= "//回避修正=0\n";
+    $text .= paletteBuffDefinition($buffs, $_, 0) foreach qw/生命抵抗修正 精神抵抗修正 回避修正/;
     $text .= "2d+{生命抵抗}+{生命抵抗修正} 生命抵抗力\n";
     $text .= "2d+{精神抵抗}+{精神抵抗修正} 精神抵抗力\n";
     my %hasClass;
@@ -765,30 +798,26 @@ sub palettePreset {
     # バフ変数セット
     if($text =~ /<<BUFF-VAR:魔法系>>/){
       my $vars;
-      $vars .= "//魔力修正=".($::pc{magicPowerAdd}+$::pc{magicPowerEquip})."\n" if $text =~ /{魔力修正}|行使/;
-      $vars .= "//行使修正=".($::pc{magicCastAdd}+$::pc{magicCastEquip})."\n" if $text =~ /{行使修正}/;
-      $vars .= "//魔法C=10\n" if $text =~ /{魔法C}/;
-      $vars .= "//魔法D修正=".($::pc{magicDamageAdd}+$::pc{magicDamageEquip})."\n" if $text =~ /{魔法D修正}/;
-      $vars .= "//物理魔法D修正=".($::pc{magicDamageAdd}||0)."\n" if $text =~ /{物理魔法D修正}/;
-      $vars .= "//回復量修正=0\n" if $text =~ /{回復量修正}/;
+      $vars .= paletteBuffDefinition($buffs, '魔力修正', $::pc{magicPowerAdd}+$::pc{magicPowerEquip}) if $text =~ /{魔力修正}|行使/;
+      $vars .= paletteBuffDefinition($buffs, '行使修正', $::pc{magicCastAdd}+$::pc{magicCastEquip}) if $text =~ /{行使修正}/;
+      $vars .= paletteBuffDefinition($buffs, '魔法C', 10) if $text =~ /{魔法C}/;
+      $vars .= paletteBuffDefinition($buffs, '魔法D修正', $::pc{magicDamageAdd}+$::pc{magicDamageEquip}) if $text =~ /{魔法D修正}/;
+      $vars .= paletteBuffDefinition($buffs, '物理魔法D修正', $::pc{magicDamageAdd}||0) if $text =~ /{物理魔法D修正}/;
+      $vars .= paletteBuffDefinition($buffs, '回復量修正', 0) if $text =~ /{回復量修正}/;
       $text =~ s/<<BUFF-VAR:魔法系>>/$vars/;
     }
     if($text =~ /<<BUFF-VAR:武器攻撃系>>/){
       my $vars;
-      $vars .= "//命中修正=0\n" if $text =~ /{命中修正}/;
-      $vars .= "//C修正=0\n" if $text =~ /{C修正}/;
-      $vars .= "//追加D修正=0\n" if $text =~ /{追加D修正}/;
-      $vars .= "//必殺効果=0\n" if $text =~ /{必殺効果}/;
-      $vars .= "//クリレイ=0\n" if $text =~ /{クリレイ}/;
-      $vars .= "//ガン追加D修正=0\n" if $text =~ /{ガン追加D修正}/;
+      my $rollBuff = $buffs ? $buffs->{'出目修正'} // '' : '';
+      foreach my $name (qw/命中修正 C修正 追加D修正 必殺効果 クリレイ ガン追加D修正/){
+        $vars .= paletteBuffDefinition($buffs, $name, 0) if $text =~ /\{\Q$name\E\}/ || $rollBuff =~ /\{\Q$name\E\}/;
+      }
       $text =~ s/<<BUFF-VAR:武器攻撃系>>/$vars/;
     }
   }
   ## 魔物
   elsif($type eq 'm') {
-    $text .= "//生命抵抗修正=0\n";
-    $text .= "//精神抵抗修正=0\n";
-    $text .= "//回避修正=0\n";
+    $text .= paletteBuffDefinition($buffs, $_, 0) foreach qw/生命抵抗修正 精神抵抗修正 回避修正/;
     $text .= "2d+{生命抵抗}+{生命抵抗修正} 生命抵抗力\n";
     $text .= "2d+{精神抵抗}+{精神抵抗修正} 精神抵抗力\n";
     foreach (1 .. $::pc{statusNum}){
@@ -799,8 +828,7 @@ sub palettePreset {
     }
     $text .= "\n";
 
-    $text .= "//命中修正=0\n";
-    $text .= "//打撃修正=0\n";
+    $text .= paletteBuffDefinition($buffs, $_, 0) foreach qw/命中修正 打撃修正/;
     foreach (1 .. $::pc{statusNum}){
       (my $part   = $::pc{'status'.$_.'Style'}) =~ s/^.+?[（(](.+?)[)）]$/$1/;
       (my $weapon = $::pc{'status'.$_.'Style'}) =~ s/^(.+?)[（(].+?[)）]$/$1/;
@@ -855,7 +883,7 @@ sub palettePreset {
       /megix;
   }
 
-  return $text;
+  return normalizePaletteVariableReferences($text, $type, $manualPalette);
 
   sub skillNote {
     my $head = shift;
@@ -899,10 +927,9 @@ sub extractWeaponMarks {
 }
 ### プリセット（シンプル） ###########################################################################
 sub palettePresetSimple {
-  my $tool = shift;
-  my $type = shift;
+  my ($tool, $type, $manualPalette, $buffs) = @_;
 
-  my $text = palettePreset($tool,$type);
+  my $text = palettePreset($tool, $type, $manualPalette, $buffs);
   my %propaty;
   foreach (paletteProperties($tool,$type)){
     if($_ =~ /^\/\/(.+?)=(.*)$/){
@@ -963,8 +990,7 @@ sub paletteProperties {
       push @classes_en, "//".uc($id)."={$name}";
     }
     foreach my $num (1..($::pc{commonClassNum}||10)){
-      my $name = removeTags unescapeTags $::pc{'commonClass'.$num};
-      $name =~ s/[(（].+?[）)]$//;
+      my $name = paletteCommonClassName($::pc{"commonClass$num"});
       push @propaties, "//$name=$::pc{'lvCommon'.$num}" if $name;
     }
     push @propaties, '';
