@@ -1603,6 +1603,7 @@ sub importSheetData {
         return $returnError->('403:閲覧・編集に制限がかかっており、コンバートできないデータです。');
       }
     }
+    my $sheetURL = $self.'?id='.CGI::escape($id);
     $log ||= $params->param('backup') if $type eq 'a' && defined $recordLinkId;
     if($log && ($OPT{useLog} || $isRecordSheet)){
       my @logLines = readSheetRecordLines($dataDir, $file, 'logs', $log, softError => 1);
@@ -1612,6 +1613,7 @@ sub importSheetData {
       my @latestValues = @pc{@latestKeys};
       %pc = $parseData->(@logLines);
       @pc{@latestKeys} = @latestValues;
+      $sheetURL .= '&log='.CGI::escape($log);
     }
     if($isRecordSheet && defined $recordLinkId){
       my ($record, $message) = $type eq 'a'
@@ -1619,7 +1621,9 @@ sub importSheetData {
         : selectItemData(\%pc, $recordLinkId);
       return $returnError->($message) unless $record;
       %pc = %$record;
+      $sheetURL .= "&record=$recordLinkId";
     }
+    $pc{sheetURL} = $sheetURL;
     my $mainSuffix = imageSuffix($pc{mainImage});
     foreach my $imageNo (1 .. ($set::image_maxcount || 1)){
       my $suffix = imageSuffix($imageNo);

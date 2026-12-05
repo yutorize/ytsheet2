@@ -15,8 +15,14 @@ sub addJsonData {
     my ($record, $message) = $type eq 'i' ? selectItemData(\%pc, $linkId) : selectMagicData(\%pc, $linkId);
     error($message) if !$record;
     %pc = %$record;
-    if($::in{id} && $pc{sheetURL}){
-      $pc{sheetURL} .= "&record=$linkId";
+    if($pc{sheetURL}){
+      my ($source, $fragment) = split /#/, $pc{sheetURL}, 2;
+      my ($base, $query) = split /\?/, $source, 2;
+      my $params = CGI->new($query // '');
+      $params->param(record => $linkId);
+      local $CGI::USE_PARAM_SEMICOLONS = 0;
+      $pc{sheetURL} = $base.'?'.$params->query_string;
+      $pc{sheetURL} .= '#'.$fragment if defined $fragment;
     }
   }
   $pc{'gameVersion'} = $::SW2_0 ? '2.0' : '2.5';
