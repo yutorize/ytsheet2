@@ -82,7 +82,7 @@ sub setupViewBase {
     $pc{encodedNameLetter} .= qq|“$pc{aka}$pc{akaRuby}”| if $pc{aka};
   }
   # ゆとシ内リンクタグ用
-  $SHEET->param(rawName => $pc{titleName});
+  $SHEET->param(rawName => wholeSheetLinkLabel($pc{titleName}));
   # タイトルバー
   if($pc{forbidden} eq 'all' && $pc{forbiddenMode}){
     $SHEET->param(titleName => '非公開データ');
@@ -242,6 +242,19 @@ sub sheetViewURL {
   $query .= "&$recordKey=$recordLinkId" if $OPT{includeRecord} && defined $recordLinkId;
   $query .= '&checkView=1' if ($OPT{checkView} // $::in{checkView});
   return '?'.$query;
+}
+sub wholeSheetLinkLabel {
+  my $name = CGI::unescapeHTML($_[0] // '');
+  my @parts = split /([\[\]])/, $name, -1;
+  my @openingBrackets;
+  for(my $i = 1; $i < @parts; $i += 2){
+    if($parts[$i] eq '['){ push @openingBrackets, $i; }
+    elsif(@openingBrackets){ pop @openingBrackets; }
+    else { $parts[$i] = '&#93;'; }
+  }
+  # 対応する括弧のない文字だけを、リンクの区切りと区別する。
+  $parts[$_] = '&#91;' foreach @openingBrackets;
+  return CGI::escapeHTML(join '', @parts);
 }
 sub setRecordViewParams {
   my ($sheet, $key, $linkId, $name) = @_;
