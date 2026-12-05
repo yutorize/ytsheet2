@@ -10,21 +10,19 @@ sub addJsonData {
   my %pc = %{ $_[0] };
   my $type = $_[1];
   my $target = $_[2];
-  my ($recordParam, $selectRecord);
-  if($type eq 'i'){
-    ($recordParam, $selectRecord) = ('item', \&selectItemData);
-  }
-  elsif($type eq 'a' && $pc{category} eq 'magic'){
-    ($recordParam, $selectRecord) = ('magic', \&selectMagicData);
-  }
-  if(defined $recordParam && defined $::in{$recordParam}){
-    my $number = $::in{$recordParam};
-    my ($record, $message) = $selectRecord->(\%pc, $number);
+  my $linkId = $::in{record};
+  if(defined($linkId) && ($type eq 'i' || $type eq 'a')){
+    my ($record, $message) = $type eq 'i' ? selectItemData(\%pc, $linkId) : selectMagicData(\%pc, $linkId);
     error($message) if !$record;
     %pc = %$record;
-    if($::in{id} && $pc{sheetURL}){
-      $pc{sheetURL} .= "&$recordParam=$number";
-      $pc{sheetURL} .= '&log='.CGI::escape($::in{log}) if $recordParam eq 'magic' && $::in{log};
+    if($pc{sheetURL}){
+      my ($source, $fragment) = split /#/, $pc{sheetURL}, 2;
+      my ($base, $query) = split /\?/, $source, 2;
+      my $params = CGI->new($query // '');
+      $params->param(record => $linkId);
+      local $CGI::USE_PARAM_SEMICOLONS = 0;
+      $pc{sheetURL} = $base.'?'.$params->query_string;
+      $pc{sheetURL} .= '#'.$fragment if defined $fragment;
     }
   }
   $pc{'gameVersion'} = $::SW2_0 ? '2.0' : '2.5';

@@ -10,32 +10,29 @@ my %knownMagicClasses = map { $_ => 1 } grep { !/^LABEL=/ && $_ ne 'GROUPCLOSE' 
 
 ### データ／テンプレート読込 #########################################################################
 my $magicRecords = magicRecordList();
-my $magicNumber;
+my $magicLinkId;
 (my $pcRef, my $SHEET) = setupViewBase(
   unescapeLinesRe   => qr/(?:Effect|Description|Note|QnA)$/,
-  unescapeSkipKeys  => [qw/schoolItemList/],
+  unescapeSkipKeys  => ['schoolItemList', $magicRecords->orderKey()],
   maskSkipKeys      => ['category'],
   nameSub           => \&setArtsName,
-  logListSub        => \&setMagicLogLinks,
+  logListSub        => sub { setRecordLogLinks(@_, $magicRecords, $magicLinkId, 'magic'); },
   updateSub => \&upgradeArtsData,
 );
 our %pc = %{ $pcRef };
-$SHEET->param(modeZero => $::SW2_0 ? 1 : 0, magicNumber => $magicNumber);
-if($pc{category} eq 'magic' && $::in{url}){
-  $SHEET->param(ogUrl => url().'?url='.CGI::escape($::in{url}));
-}
-setRecordViewParams($SHEET, $magicRecords->key, $magicNumber, $pc{magicName});
+$SHEET->param(modeZero => $::SW2_0 ? 1 : 0);
+setRecordViewParams($SHEET, $magicLinkId, $pc{magicName});
 
 sub setArtsName {
   my ($pc) = @_;
+  # 全体が非公開の場合は、リンクIDの有効・無効を表示しない。
+  if(defined $::in{record} && !($pc->{forbiddenMode} && $pc->{forbidden} eq 'all')){
+    my ($magic, $message) = selectMagicData($pc, $::in{record});
+    error($message) if !$magic;
+    %$pc = %$magic;
+    $magicLinkId = $::in{record};
+  }
   if($pc->{category} eq 'magic'){
-    # 全体が非公開の場合は、番号の有効・無効を表示しない。
-    if(defined $::in{magic} && !($pc->{forbiddenMode} && $pc->{forbidden} eq 'all')){
-      my ($magic, $message) = $magicRecords->select($pc, $::in{magic});
-      error($message) if !$magic;
-      %$pc = %$magic;
-      $magicNumber = $::in{magic};
-    }
     $pc->{titleName} = $magicRecords->sheetName($pc);
     $pc->{artsName} = $pc->{titleName};
     if($magicRecords->count($pc) == 1){
@@ -57,42 +54,6 @@ sub setArtsName {
     $pc->{titleName} = $pc->{skillName};
   }
   $pc->{encodedNameLetter} = $pc->{artsName};
-}
-
-sub setMagicLogLinks {
-  my ($links, $dir, $file) = @_;
-  return unless defined $magicNumber;
-
-  my %otherLinks;
-  my $query = "&magic=$magicNumber";
-  foreach my $link (@$links){
-    if($link->{SELECTED}){ $link->{URL} .= $query; }
-    else { $otherLinks{$link->{LOG_ID}} = $link; }
-  }
-
-  if(my $latest = delete $otherLinks{latest}){
-    $latest->{URL} = $query if snapshotHasMagic(readSheetFile($dir, $file, 'data.cgi'));
-  }
-  return unless %otherLinks;
-
-  # ログ全体を一度だけ読み、各リンクのデータに固定番号があるか確認する。
-  my (undef, @logs) = split /^=([^=\n]+)=[^\n]*\n/m, (readSheetFile($dir, $file, 'logs.cgi') // '');
-  while(@logs){
-    my $logId = shift @logs;
-    my $data = shift @logs;
-    my $link = delete $otherLinks{$logId} or next;
-    $link->{URL} .= $query if snapshotHasMagic($data);
-  }
-}
-
-sub snapshotHasMagic {
-  my ($data) = @_;
-  my %snapshot;
-  foreach my $line (split /\n/, ($data // '')){
-    my ($key, $value) = split /<>/, $line, 2;
-    $snapshot{$key} = $value if defined($value) && $value ne '';
-  }
-  return ($snapshot{category} // '') eq 'magic' && any { $_ eq $magicNumber } $magicRecords->order(\%snapshot);
 }
 
 ### 固有処理 #########################################################################################
@@ -239,24 +200,29 @@ elsif($pc{category} eq 'skill'){
 
 ### 魔法 --------------------------------------------------
 if($pc{category} eq 'magic'){
-  my @numbers = $magicRecords->order(\%pc);
-  my $multiple = @numbers > 1;
-  my $sheetURL = $pc{modeDownload} ? undef : recordSheetURL();
+  my @linkIds = $magicRecords->order(\%pc);
+  my $count = $magicRecords->count(\%pc);
+  my $multiple = $count > 1;
+  my $sheetURL = $pc{modeDownload} || ($pc{forbiddenMode} && $pc{forbidden} eq 'all')
+    ? undef : sheetViewURL();
   if($multiple){
     $SHEET->param(multipleMagics => 1, magicPageName => renderCharacterName($magicRecords->sheetName(\%pc)));
   }
-  if(defined $magicNumber && defined $sheetURL){
+  if(defined $magicLinkId && defined $sheetURL){
     $SHEET->param(magicSheetURL => $sheetURL);
   }
   my @magics;
-  foreach my $index (0 .. $#numbers){
-    my $prefix = $magicRecords->prefix($index + 1).'magic';
+  foreach my $index (0 .. $count - 1){
+    my $position = $index + 1;
+    my $linkId = $linkIds[$index];
+    my $prefix = $magicRecords->prefix($position).'magic';
     my $magic = magicViewData($prefix, 'magic');
     if($multiple){
-      $magic->{RecordNumber} = $numbers[$index];
+      $magic->{RecordAnchor} = $linkId // "row-$position";
       $magic->{TocName} = removeTags removeRuby $magic->{Name};
-      $magic->{SingleViewURL} = "$sheetURL&magic=$numbers[$index]" if defined $sheetURL;
     }
+    $magic->{SingleViewURL} = "$sheetURL&record=$linkId"
+      if $multiple && defined($sheetURL) && defined($linkId) && !defined($magicLinkId);
     $magic->{HeadEffect} = $pc{"head_${prefix}Effect"};
     push @magics, $magic;
   }
@@ -322,7 +288,7 @@ sub magicDataViewRows {
   my $ids = $layout ? data::arts::preset($class,0) : data::arts::schema()->{default};
   my %allowed = map { data::arts::fieldDefinition($_)->{class} => 1 } @$ids;
   $allowed{element} = 1 if !$layout || $layout eq 'psychokinesis';
-  my $items = data::arts::rows(\%pc,$prefix,$classPrefix);
+  my $items = data::arts::rows(\%pc,$prefix);
   my $custom = $pc{"${classPrefix}DataCustom"};
   if($custom){
     my @group = qw/Target Range Duration Resist/;
