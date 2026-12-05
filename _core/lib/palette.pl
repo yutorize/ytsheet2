@@ -57,7 +57,6 @@ sub outputChatPalette {
   if($pc{ver} < 1.11001){ $pc{paletteUseBuff} = 1; }
 
   my $preset = buildPalettePreset(\%pc, $type);
-  $preset = deletePalettePresetBuff($preset) if !$pc{paletteUseBuff};
   if(!$tool){ $preset = swapWordAndCommand($preset); }
 
   my $insertType = $pc{paletteInsertType} // '';
@@ -163,7 +162,6 @@ sub outputChatPaletteTemplate {
   my %json;
   $json{preset} = buildPalettePreset(\%pc, $type);
   $json{preset} =~ s/<br>/\\n/gi if $pc{paletteTool};
-  $json{preset} = deletePalettePresetBuff($json{preset}) if !$pc{paletteUseBuff};
   if(!$pc{paletteTool}){ $json{preset} = swapWordAndCommand($json{preset}); }
   $json{properties} .= "$_\n" foreach( paletteProperties($tool,$type) );
 
@@ -178,27 +176,41 @@ sub buildPalettePreset {
   if(($pc->{paletteInsertType} // '') =~ /\A(?:begin|end)\z/){
     $manualPalette = ($pc->{chatPalette} // '') =~ s/<br>/\n/gir;
   }
-  return $pc->{paletteUseVar} ? palettePreset($tool, $type, $manualPalette)
-                             : palettePresetSimple($tool, $type, $manualPalette);
+  my $buffs = $set::game eq 'sw2' && !$pc->{paletteUseBuff} ? {} : undef;
+  my $preset = $pc->{paletteUseVar} ? palettePreset($tool, $type, $manualPalette, $buffs)
+                                  : palettePresetSimple($tool, $type, $manualPalette, $buffs);
+  return $pc->{paletteUseBuff} ? $preset : deletePalettePresetBuff($preset, $buffs, $manualPalette);
 }
 
 sub deletePalettePresetBuff {
-  my $text = shift;
-  my %property;
-  $_ =~ s|^//(.+?)=(.*?)$|$property{$1} = $2;|egi foreach split("\n",$text);
+  my ($text, $buffs, $manualPalette) = @_;
+  my $keepDefinitions = defined $buffs;
+  if($keepDefinitions){
+    # 手書きの定義があれば、同名の自動定義を展開しない。
+    foreach my $source ($text, $manualPalette // ''){
+      delete $buffs->{$_} foreach $source =~ m{^//([^=\r\n]+)=}gm;
+    }
+  }
+  else {
+    $buffs = { $text =~ m{^//(.+?)=(.*)$}gm };
+  }
   my $hit;
   foreach(0 .. 100){
     $hit = 0;
-    foreach (keys %property){
-      if($text =~ s|\{$_\}|$property{$_}|g){ $hit = 1; }
+    foreach my $name (keys %$buffs){
+      if($text =~ s/\{\Q$name\E\}/$buffs->{$name}/g){ $hit = 1; }
     }
     last if !$hit
   }
-  $text =~ s#^//.+?=.*?(\n|$)##gm;
-  $text =~ s/\$\+0//g;
-  $text =~ s/\#0//g;
-  $text =~ s/\+0//g;
-  $text =~ s/\+\(\)//g;
+  $text =~ s#^//.+?=.*?(\n|$)##gm unless $keepDefinitions;
+  $text =~ s{^(?!//)[^\n]+}{
+    my $line = $&;
+    $line =~ s/\$\+0//g;
+    $line =~ s/\#0//g;
+    $line =~ s/\+0//g;
+    $line =~ s/\+\(\)//g;
+    $line;
+  }gme;
   $text =~ s/^### ■バフ・デバフ\n//g;
   
   return $text;
@@ -243,6 +255,24 @@ sub formatPaletteText {
     $text =~ s/(\[\[(?:(?!<br>|\]\]).)+?)(?:&gt;|>)((?:(?!<br>)[^"])+?\]\])/$1&gt;$2/gi;
   }
 
+  # 裸の URL を退避し、URL 内の角括弧や文字参照を装飾として処理しない。
+  my @urls;
+  my $urlMarker = "\x{E001}";
+  if($text =~ m{https?://}i){
+    $urlMarker .= '_' while index($text, $urlMarker) >= 0;
+    my $link = paletteLinkPattern();
+    my $urlChar = $opt{preview} ? qr{[^\s<>"\[\]]} : qr{(?!&(?:lt|gt|quot);)[^\s<>"\[\]]}i;
+    $text =~ s{
+      (?(DEFINE)(?<explicitPaletteLink>$link))
+      (?:
+        (?&explicitPaletteLink)
+        | (?<url>https?://(?:$urlChar|(?!(?&explicitPaletteLink))\[$urlChar*\])+)
+      )
+    }{
+      defined($+{url}) ? $urlMarker.push(@urls, $+{url}).';' : $&
+    }egix;
+  }
+
   if($removeTags){
     my $lineBreak = $opt{preview} ? '<br>' : '&lt;br&gt;';
     $text = unescapeTags($text =~ s/\Q$lineBreak\E/{BREAKTAG}/gr);
@@ -265,8 +295,21 @@ sub formatPaletteText {
   # リンク名と後続の本文を連結してから、再変換される & だけを保護する。
   if(defined(my $literalAmpersand = $opt{literalAmpersand})){
     $text =~ s/\Q$literalAmpersand\E(?!(?i:lt|gt);)/&/g;
+    foreach my $url (@urls){
+      $url =~ s/&amp;(?=(?:lt|gt);)/$literalAmpersand/gi;
+      $url =~ s/&amp;/&/g;
+    }
   }
+  $text =~ s/\Q$urlMarker\E([0-9]+);/$urls[$1-1]/g if @urls;
   return $text;
+}
+
+sub paletteLinkPattern {
+  my $sheetLink = sheetLinkPattern();
+  return qr{
+    \[\[(?<linkLabel>.+?)&gt;(?:(?!<br>)[^"])+?\]\]
+    | $sheetLink
+  }ix;
 }
 
 sub stripPaletteLinks {
@@ -279,15 +322,13 @@ sub stripPaletteLinks {
     $text =~ s/\[(魔|刃|打|流|ア|テ|特|常|準|宣|主|常)\]/&#91;$1&#93;/;
   }
 
-  my $sheetLink = sheetLinkPattern();
+  my $link = paletteLinkPattern();
   # 復元した表示名を再びリンクとして処理しないよう、一度の置換で変換する。
   $text =~ s{
-    \[\[(?<linkLabel>.+?)&gt;(?:(?!<br>)[^"])+?\]\]
-    | $sheetLink
-    | (?<url>https?://(?:\[[0-9a-f:.]+\])?[^\s<\[\]]*)
+    $link
     | &\#91;(?<icon>.)&\#93;
   }{
-    $+{url} // (defined($+{icon}) ? "[$+{icon}]" : unescapePaletteLinkEntities($+{linkLabel} // $+{label}, $literalAmpersand))
+    defined($+{icon}) ? "[$+{icon}]" : unescapePaletteLinkEntities($+{linkLabel} // $+{label}, $literalAmpersand)
   }egix;
   
   $text =~ s/\n/<br>/gi;
