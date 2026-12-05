@@ -1059,8 +1059,15 @@ sub unescapeSeparator {
 
 ### タグ変換 --------------------------------------------------
 sub sheetLinkPattern {
-  my $record = $set::game eq 'sw2' ? qr{(?:/([A-Za-z0-9_-]+))?} : '';
-  return qr/\[(.+?)#([A-Za-z0-9-]+)$record\]/;
+  my $record = $set::game eq 'sw2' ? qr{(?:/(?<recordId>[A-Za-z0-9_-]+))?} : '';
+  # 表示名の角括弧は対応する組だけを含め、タグを閉じる括弧を越えない。
+  return qr{
+    \[
+      (?<label>(?:[^\[\]\n]|(?&brackets))+?)
+      \#(?<sheetId>[A-Za-z0-9-]+)$record
+    \]
+    (?(DEFINE)(?<brackets>\[(?:[^\[\]\n]++|(?&brackets))*\]))
+  }x;
 }
 
 sub unescapeTags {
@@ -1112,7 +1119,10 @@ sub unescapeTags {
   $text =~ s/\[\[(.+?)&gt;((?:(?!<br>)[^"])+?)\]\]/ &generateLinkTag($2,$1) /egi; # リンク
   my $sheetLink = sheetLinkPattern();
   $text =~ s/$sheetLink/
-    generateLinkTag("?id=$2" . (defined($3) ? "&amp;record=$3" : ''), $1)
+    generateLinkTag(
+      "?id=$+{sheetId}" . (defined($+{recordId}) ? "&amp;record=$+{recordId}" : ''),
+      $+{label},
+    )
   /eg; # シート内リンク
   $text =~ s/(https?:\/\/[^\s\<]+)/ &generateLinkTag($1,$1) /egi; # 自動リンク
 
