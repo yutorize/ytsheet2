@@ -21,9 +21,6 @@ my $magicLinkId;
 );
 our %pc = %{ $pcRef };
 $SHEET->param(modeZero => $::SW2_0 ? 1 : 0);
-if($pc{category} eq 'magic' && $::in{url}){
-  $SHEET->param(ogUrl => url().'?url='.CGI::escape($::in{url}));
-}
 setRecordViewParams($SHEET, $magicRecords->key, $magicLinkId, $pc{magicName});
 
 sub setArtsName {

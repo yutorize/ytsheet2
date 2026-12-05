@@ -135,7 +135,6 @@ sub setupViewBase {
     $SHEET->param(convertMode => 1);
     $SHEET->param(convertUrl => $::in{url});
   }
-  $SHEET->param(ogUrl => url().($::in{url} ? "?url=$::in{url}" : "?id=$::in{id}"));
   ## タグ
   {
     my @tags;
@@ -243,10 +242,9 @@ sub setRecordViewParams {
   return unless defined $linkId;
 
   ($recordKey, $recordLinkId) = ($key, $linkId);
-  my $query = "&$key=$linkId";
-  $query .= '&log='.uri_escape_utf8($::in{log}) if $::in{log};
-  $sheet->param(ogUrl => $sheet->param('ogUrl').$query);
   if($::in{id}){
+    my $query = "&$key=$linkId";
+    $query .= '&log='.uri_escape_utf8($::in{log}) if $::in{log};
     my $label = CGI::unescapeHTML(removeTags removeRuby ($name // ''));
     # リンク書式の区切りと区別する。
     $label =~ s/&/&#38;/g;
@@ -565,8 +563,10 @@ sub printFinalizedView {
     ogTitleName => CGI::unescapeHTML($template->param('titleName') // ''),
     ogDescript => CGI::unescapeHTML($template->param('ogDescript') // ''),
   );
+  my $viewURL = sheetViewURL(includeRecord => 1, checkView => 0);
   $template->param(
-    jsonExportURL    => sheetViewURL(includeRecord => 1, checkView => 0).'&mode=json',
+    ogUrl            => url().$viewURL,
+    jsonExportURL    => $viewURL.'&mode=json',
     paletteExportURL => sheetViewURL(checkView => 0).'&mode=palette',
   );
   if($::pc{forbidden} && $::pc{yourAuthor}){
