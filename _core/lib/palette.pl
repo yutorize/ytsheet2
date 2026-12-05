@@ -52,19 +52,21 @@ sub outputChatPalette {
   my $removeTags = $pc{paletteRemoveTags};
   $_ = formatPaletteText($_, $removeTags, literalAmpersand => $literalAmpersand) foreach values %pc;
   $pc{chatPalette} =~ s/<br>/\n/gi;
-  if(defined &normalizePaletteVariableReferences){
-    $pc{chatPalette} = normalizePaletteVariableReferences($pc{chatPalette}, $type);
-  }
 
   $pc{ver} =~ s/^([0-9]+)\.([0-9]+)\.([0-9]+)$/$1.$2$3/;
   if($pc{ver} < 1.11001){ $pc{paletteUseBuff} = 1; }
 
-  my $preset = $pc{paletteUseVar} ? palettePreset($tool,$type) : palettePresetSimple($tool,$type);
+  my $preset = buildPalettePreset(\%pc, $type);
   $preset = deletePalettePresetBuff($preset) if !$pc{paletteUseBuff};
   if(!$tool){ $preset = swapWordAndCommand($preset); }
 
-  if ($pc{paletteInsertType} eq 'begin'){ $pc{chatPalette} = $pc{chatPalette}."\n".$preset; }
-  elsif($pc{paletteInsertType} eq 'end'){ $pc{chatPalette} = $preset."\n".$pc{chatPalette}; }
+  my $insertType = $pc{paletteInsertType} // '';
+  if(defined &normalizePaletteVariableReferences){
+    my $otherPalette = $insertType eq 'begin' || $insertType eq 'end' ? $preset : undef;
+    $pc{chatPalette} = normalizePaletteVariableReferences($pc{chatPalette}, $type, $otherPalette);
+  }
+  if ($insertType eq 'begin'){ $pc{chatPalette} = $pc{chatPalette}."\n".$preset; }
+  elsif($insertType eq 'end'){ $pc{chatPalette} = $preset."\n".$pc{chatPalette}; }
   else {
     $pc{chatPalette} = $preset if !$pc{chatPalette};
   }
@@ -159,7 +161,7 @@ sub outputChatPaletteTemplate {
   my $removeTags = $pc{paletteRemoveTags};
   $_ = formatPaletteText($_, $removeTags, preview => 1) foreach values %pc;
   my %json;
-  $json{preset} = $pc{paletteUseVar} ? palettePreset($tool,$type) :  palettePresetSimple($tool,$type);
+  $json{preset} = buildPalettePreset(\%pc, $type);
   $json{preset} =~ s/<br>/\\n/gi if $pc{paletteTool};
   $json{preset} = deletePalettePresetBuff($json{preset}) if !$pc{paletteUseBuff};
   if(!$pc{paletteTool}){ $json{preset} = swapWordAndCommand($json{preset}); }
@@ -168,6 +170,16 @@ sub outputChatPaletteTemplate {
   $json{unitStatus} = createUnitStatus(\%pc);
   print "Content-type: application/json; charset=UTF-8\n\n";
   print JSON::PP->new->canonical(1)->encode( \%json );
+}
+
+sub buildPalettePreset {
+  my ($pc, $type) = @_;
+  my $manualPalette;
+  if(($pc->{paletteInsertType} // '') =~ /\A(?:begin|end)\z/){
+    $manualPalette = ($pc->{chatPalette} // '') =~ s/<br>/\n/gir;
+  }
+  return $pc->{paletteUseVar} ? palettePreset($tool, $type, $manualPalette)
+                             : palettePresetSimple($tool, $type, $manualPalette);
 }
 
 sub deletePalettePresetBuff {
@@ -244,9 +256,21 @@ sub formatPaletteText {
       }
       $plainText .= $label . removeTags($followingText);
     }
-    return $plainText =~ s/{BREAKTAG}/<br>/gr;
+    $text = $plainText =~ s/{BREAKTAG}/<br>/gr;
+  }
+  else {
+    $text = stripPaletteLinks($text, $opt{literalAmpersand});
   }
 
+  # リンク名と後続の本文を連結してから、再変換される & だけを保護する。
+  if(defined(my $literalAmpersand = $opt{literalAmpersand})){
+    $text =~ s/\Q$literalAmpersand\E(?!(?i:lt|gt);)/&/g;
+  }
+  return $text;
+}
+
+sub stripPaletteLinks {
+  my ($text, $literalAmpersand) = @_;
   $text =~ s/&amp;/&/g;
   $text =~ s/&quot;/"/g;
   $text =~ s/&lt;br&gt;/\n/gi;
@@ -254,15 +278,16 @@ sub formatPaletteText {
   if($set::game eq 'sw2'){
     $text =~ s/\[(魔|刃|打|流|ア|テ|特|常|準|宣|主|常)\]/&#91;$1&#93;/;
   }
-  
+
   my $sheetLink = sheetLinkPattern();
   # 復元した表示名を再びリンクとして処理しないよう、一度の置換で変換する。
   $text =~ s{
     \[\[(?<linkLabel>.+?)&gt;(?:(?!<br>)[^"])+?\]\]
     | $sheetLink
+    | (?<url>https?://(?:\[[0-9a-f:.]+\])?[^\s<\[\]]*)
     | &\#91;(?<icon>.)&\#93;
   }{
-    defined($+{icon}) ? "[$+{icon}]" : unescapePaletteLinkEntities($+{linkLabel} // $+{label}, $opt{literalAmpersand})
+    $+{url} // (defined($+{icon}) ? "[$+{icon}]" : unescapePaletteLinkEntities($+{linkLabel} // $+{label}, $literalAmpersand))
   }egix;
   
   $text =~ s/\n/<br>/gi;
@@ -271,8 +296,7 @@ sub formatPaletteText {
 
 sub unescapePaletteLinkEntities {
   my ($text, $literalAmpersand) = @_;
-  # 表示名が文字列として含む &lt; や &gt; は、出力時の変換から外す。
-  $text =~ s/&#38;(?=(?:lt|gt);)/$literalAmpersand/gi if defined $literalAmpersand;
+  $text =~ s/&#38;/$literalAmpersand/g if defined $literalAmpersand;
   return $text =~ s/&#(38|62|91|93);/chr($1)/ger;
 }
 
