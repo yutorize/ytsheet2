@@ -45,8 +45,12 @@ sub outputChatPalette {
   }
   if (defined &setupPaletteData) { setupPaletteData(); }
 
+  my $literalAmpersand;
+  do {
+    $literalAmpersand = "\x{E000}".randomId(12)."\x{E000}";
+  } while grep { defined($_) && index($_, $literalAmpersand) >= 0 } values %pc;
   my $removeTags = $pc{paletteRemoveTags};
-  $_ = formatPaletteText($_, $removeTags) foreach values %pc;
+  $_ = formatPaletteText($_, $removeTags, literalAmpersand => $literalAmpersand) foreach values %pc;
   $pc{chatPalette} =~ s/<br>/\n/gi;
 
   $pc{ver} =~ s/^([0-9]+)\.([0-9]+)\.([0-9]+)$/$1.$2$3/;
@@ -69,10 +73,11 @@ sub outputChatPalette {
 
   $properties =~ s/\n+$//g;
 
-  $pc{chatPalette} =~ s/&lt;/\</gi;
-  $pc{chatPalette} =~ s/&gt;/\>/gi;
-  $properties =~ s/&lt;/\</gi;
-  $properties =~ s/&gt;/\>/gi;
+  foreach ($pc{chatPalette}, $properties){
+    s/&lt;/</gi;
+    s/&gt;/>/gi;
+    s/\Q$literalAmpersand\E/&/g;
+  }
 
   ### 出力 --------------------------------------------------
   print "Content-type: text/plain; charset=UTF-8\n\n";
@@ -149,7 +154,7 @@ sub outputChatPaletteTemplate {
   %pc = dataCalc(\%pc);
   if (defined &setupPaletteData) { setupPaletteData(); }
   my $removeTags = $pc{paletteRemoveTags};
-  $_ = formatPaletteText($_, $removeTags, 1) foreach values %pc;
+  $_ = formatPaletteText($_, $removeTags, preview => 1) foreach values %pc;
   my %json;
   $json{preset} = $pc{paletteUseVar} ? palettePreset($tool,$type) :  palettePresetSimple($tool,$type);
   $json{preset} =~ s/<br>/\\n/gi if $pc{paletteTool};
@@ -216,21 +221,21 @@ sub filterByUsedOnly {
 }
 
 sub formatPaletteText {
-  my ($text, $removeTags, $preview) = @_;
+  my ($text, $removeTags, %opt) = @_;
   $text //= '';
-  if($preview){
+  if($opt{preview}){
     # 編集中のリンクでも、未エスケープの > を区切りとして扱う。
     $text =~ s/(\[\[(?:(?!<br>|\]\]).)+?)(?:&gt;|>)((?:(?!<br>)[^"])+?\]\])/$1&gt;$2/gi;
   }
 
   if($removeTags){
-    my $lineBreak = $preview ? '<br>' : '&lt;br&gt;';
+    my $lineBreak = $opt{preview} ? '<br>' : '&lt;br&gt;';
     $text = unescapeTags($text =~ s/\Q$lineBreak\E/{BREAKTAG}/gr);
     my @parts = split /<a href="[^"]*"(?: target="_blank")?>(.*?)<\/a>/s, $text, -1;
     # split の奇数番目の要素は、リンクの表示名。
     for my $index (0..$#parts){
       $parts[$index] = removeTags($parts[$index]);
-      $parts[$index] = unescapePaletteLinkEntities($parts[$index]) if $index % 2;
+      $parts[$index] = unescapePaletteLinkEntities($parts[$index], $opt{literalAmpersand}) if $index % 2;
     }
     return join('', @parts) =~ s/{BREAKTAG}/<br>/gr;
   }
@@ -249,14 +254,18 @@ sub formatPaletteText {
     \[\[(?<linkLabel>.+?)&gt;(?:(?!<br>)[^"])+?\]\]
     | $sheetLink
     | &\#91;(?<icon>.)&\#93;
-  }{ defined($+{icon}) ? "[$+{icon}]" : unescapePaletteLinkEntities($+{linkLabel} // $+{label}) }egix;
+  }{
+    defined($+{icon}) ? "[$+{icon}]" : unescapePaletteLinkEntities($+{linkLabel} // $+{label}, $opt{literalAmpersand})
+  }egix;
   
   $text =~ s/\n/<br>/gi;
   return $text;
 }
 
 sub unescapePaletteLinkEntities {
-  my ($text) = @_;
+  my ($text, $literalAmpersand) = @_;
+  # 表示名が文字列として含む &lt; や &gt; は、出力時の変換から外す。
+  $text =~ s/&#38;(?=(?:lt|gt);)/$literalAmpersand/gi if defined $literalAmpersand;
   return $text =~ s/&#(38|62|91|93);/chr($1)/ger;
 }
 
