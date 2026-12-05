@@ -22,6 +22,8 @@ if($::in{id}){
 elsif($::in{url}){
   eval { require $set::lib_convert; };
   %convData = importSheetData($::in{url}, authorRef => \$author);
+  error('403:内容が全て秘匿されているため、コンバートビューで表示できません。')
+    if ($convData{forbidden} // '') eq 'all';
   $type = $convData{type};
 }
 
