@@ -80,8 +80,8 @@ sub outputChatPalette {
 
   ### 出力 --------------------------------------------------
   print "Content-type: text/plain; charset=UTF-8\n\n";
-  say $pc{chatPalette},"\n";
-  say $properties;
+  say unescapePaletteLinkEntities($pc{chatPalette}), "\n";
+  say unescapePaletteLinkEntities($properties);
 }
 
 ### サブルーチン #####################################################################################
@@ -166,6 +166,9 @@ sub outputChatPaletteTemplate {
   $json{properties} .= "$_\n" foreach( paletteProperties($tool,$type) );
 
   $json{unitStatus} = createUnitStatus(\%pc);
+  for my $field (qw/preset properties/){
+    $json{$field} = unescapePaletteLinkEntities($json{$field}) if defined $json{$field};
+  }
   print "Content-type: application/json; charset=UTF-8\n\n";
   print JSON::PP->new->canonical(1)->encode( \%json );
 }
@@ -241,6 +244,12 @@ sub unescapeTagsPalette {
   
   $text =~ s/\n/<br>/gi;
   return $text;
+}
+
+sub unescapePaletteLinkEntities {
+  my ($text) = @_;
+  # リンクタグの表示名に使う文字参照を、タグ変換後の出力で戻す。
+  return ($text // '') =~ s/&#(38|62|91|93);/chr($1)/ger;
 }
 
 1;
