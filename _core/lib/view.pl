@@ -253,6 +253,29 @@ sub escapeSheetLinkBrackets {
   }
   return $label =~ s/([\[\]])/'&#'.ord($1).';'/ger;
 }
+sub recordSheetLinkLabel {
+  my ($name) = @_;
+  # 描画されたアイコンを先に分け、文字参照で入力された角括弧と区別する。
+  my $icon = qr{
+    <img\s+alt="&\#91;.&\#93;"\s+class="i-icon"\s+src="[^"]*">
+    | <i\s+class="s-icon\s+[^"]+"><span\s+class="raw">&\#91;.&\#93;</span></i>
+    | <i\s+class="s-icon\s+(?:uplift|calm|heart)">[⤴⤵♡]</i>
+  }x;
+  my @parts = split /($icon)/, removeRuby($name // ''), -1;
+  my $label = '';
+  for my $index (0 .. $#parts){
+    my $text = removeTags($parts[$index]);
+    if($index % 2){
+      $label .= $text =~ /\A[⤴⤵♡]\z/ ? "[$text]" : $text;
+    }
+    else {
+      $text = CGI::unescapeHTML($text);
+      $text =~ s/([&\[\]])/'&#'.ord($1).';'/ge;
+      $label .= $text;
+    }
+  }
+  return $label =~ /\S/ ? $label : '無題';
+}
 sub setRecordViewParams {
   my ($sheet, $key, $linkId, $name) = @_;
   return unless defined $linkId;
@@ -260,13 +283,7 @@ sub setRecordViewParams {
   ($recordKey, $recordLinkId) = ($key, $linkId);
   return unless $::in{id};
 
-  $name //= '';
-  # 楽素アイコンの表示から、リンク名に貼り付ける記法を戻す。
-  $name =~ s{<i class="s-icon (?:uplift|calm|heart)">([⤴⤵♡])</i>}{[$1]}g;
-  my $label = CGI::unescapeHTML(removeTags removeRuby $name);
-  $label = '無題' unless $label =~ /\S/;
-  $label =~ s/&/&#38;/g;
-  $label = escapeSheetLinkBrackets($label);
+  my $label = recordSheetLinkLabel($name);
   if($::in{log}){
     # 過去ログのURLにはログIDも含める。
     $label =~ s/>/&#62;/g;
