@@ -17,10 +17,10 @@ my @magic_classes = data::arts::classOptions();
 ### データ読み込み ###################################################################################
 my $records = magicRecordList();
 my ($data, undef, $message, $latest) = loadSheetData(
-  $::mode eq 'edit' ? ($records->lastNumberKey(), $records->countKey()) : (),
+  $::mode eq 'edit' ? $records->lastNumberKey() : (),
 );
 our %pc = %{ $data };
-if(my $formError = $records->normalizeForm(\%pc)){ error($formError); }
+if(my $formError = $records->normalizeForm(\%pc, allowInvalidIds => 1)){ error($formError); }
 
 our $isNewSheet = isNewSheet();
 
@@ -79,7 +79,7 @@ convertEscapedBrToNewlines(\%pc,
   ( map { "schoolMagic${_}Effect" } 1..$pc{schoolMagicNum} ),
   ( map { "skillRank${_}_effect"  } qw/B A S SS/ ),
 );
-data::arts::upgradePrefix(\%pc, 'magic');
+data::arts::upgrade(\%pc) if $::mode eq 'blanksheet' || !$pc{ver};
 my @magicOrder = $records->prepareForm(\%pc, $latest);
 
 ### 画像 --------------------------------------------------
@@ -215,7 +215,7 @@ print <<"HTML";
         <dl class="arms  "><dt>アイテム一覧
           <dd>
             <input type="text" id="schoolItemUrl" placeholder="アイテムシートのURL"><span class="button" onclick="addSchoolItem()">追加</span>
-            <p class="annotate">複数アイテムのシートでは、「このアイテムを単体で表示」のURL（<code>&amp;item=2</code> など）を指定できます。シート全体のURLでは表示順の先頭を参照します。</p>
+            <p class="annotate">複数のアイテムがあるシートで参照先を指定するには、「このアイテムを単体で表示」のURL（<code>&amp;record=long-sword</code> など）を使います。シート全体のURLでは表示順の先頭を参照します。</p>
             @{[ input 'schoolItemList','hidden' ]}
             <table id="school-item-list" class="data-table">
               <thead>
@@ -395,7 +395,7 @@ sub renderMagicFields ($recordPrefix) {
   return <<~"HTML";
     @{[ renderMagicNameFields($prefix, onNameInput => 'setName', actionSeparator => ' ') ]}
     <dl class="level"><dt>習得レベル<dd>@{[ input "${prefix}Level",'','', 'maxlength="6"' ]}</dl>
-    @{[ renderMagicDataInputs($prefix, 'magic') ]}
+    @{[ renderMagicDataInputs($prefix) ]}
     <dl class="summary"><dt>概要<dd>@{[ input "${prefix}Summary" ]}</dl>
     <dl class="effect"><dt>効果<dd>@{[ textarea "${prefix}Effect" ]}</dl>
   HTML
@@ -408,11 +408,9 @@ sub renderMagicDataCustomCheckbox ($prefix, $onInput) {
 
 # 可変項目は通常魔法と秘伝魔法で同じフォームを使う。
 sub renderMagicDataInputs {
-  my ($prefix, $classPrefix) = @_;
+  my ($prefix) = @_;
   my $keepRows = $::mode ne 'blanksheet' && exists $pc{"${prefix}DataNum"};
-  # 追加用テンプレートには、挿入時に現在の共通系統に沿った項目を設定する。
-  my $rows = $classPrefix && $prefix ne $classPrefix && !exists $pc{"${prefix}Name"} && !exists $pc{"${prefix}DataNum"}
-    ? [] : data::arts::rows(\%pc, $prefix, $classPrefix);
+  my $rows = data::arts::rows(\%pc, $prefix);
   my $num = 0;
   my $html = '<div class="magic-data-editor">'
     . input("${prefix}DataNum",'hidden')

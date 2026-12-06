@@ -10,7 +10,8 @@ sub dataCalc {
   my %pc = %{$_[0]};
 
   my $records = itemRecordList();
-  if(my $formError = $records->normalizeForm(\%pc)){ error($formError); }
+  my $saving = ($::in{mode} // '') =~ /\A(?:make|save)\z/;
+  if(my $formError = $records->normalizeForm(\%pc, requireLinkIds => $saving)){ error($formError); }
   my $itemNum = $records->count(\%pc);
   $pc{itemNum} = $itemNum;
   delete $pc{pageTitle} if $itemNum == 1;
@@ -39,9 +40,12 @@ sub dataCalc {
   $NL{author}  = normalizeListText($pc{author}, 25);
   $NL{summary} = normalizeListText($pc{summary}, 35);
   $NL{price}   = normalizeListText($pc{price}, 25);
-  $NL{age}     = normalizeListText($pc{age}, 25);
+  # 秘匿シートの製作時期は、従来どおり先頭アイテムの値を一覧に出す。
+  my @agePrefixes = $forbidden ne '' ? ('') : @prefixes;
+  $NL{age} = formatItemListAges(map { $pc{"${_}age"} } @agePrefixes);
   my @names;
   my @categories = map { normalizeListText($pc{"${_}category"}) } @prefixes;
+  my $displayCategory = $categories[0] // '';
   if($itemNum > 1){
     my @labelsByItem = splitItemListCategoryLabels(@categories);
     my $commonLabels = commonItemListCategoryLabels(@labelsByItem);
@@ -55,10 +59,11 @@ sub dataCalc {
     if($forbidden eq '' || $forbidden eq 'battle'){
       @names = map { $pc{"${_}itemName"} } @prefixes;
     }
-    @categories = (itemListDisplayCategory($commonLabels, @labelsByItem)) if $forbidden ne '';
+    $displayCategory = itemListDisplayCategory($commonLabels, @labelsByItem);
+    @categories = ($displayCategory) if $forbidden ne '';
   }
   $NL{itemName} = formatRecordListNames(itemSheetName(\%pc), defined($records->sheetTitle(\%pc)), @names);
-  $NL{category} = joinRecordListValues(map { truncateListText($_, 50) } @categories);
+  $NL{category} = formatItemListCategories($displayCategory, @categories);
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $NL{itemName}, $NL{author}, $NL{category}, $NL{price}, $NL{age}, $NL{summary}, $NL{type},
