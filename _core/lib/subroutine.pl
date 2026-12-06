@@ -1008,11 +1008,21 @@ sub escapePcData {
   my $text = shift;
   $text =~ s/&/&amp;/g;
   $text =~ s/"/&quot;/g;
+  escapeThanSign($text);
+  escapeSeparator($text);
+  $text =~ tr/\r\n//d;
+  return $text;
+}
+sub escapeThanSign {
+  my $text = shift;
   $text =~ s/</&lt;/g;
   $text =~ s/>/&gt;/g;
+  return $text;
+}
+sub escapeSeparator {
+  my $text = shift;
   $text =~ s/␞/&#9246;/g;
   $text =~ s/␟/&#9247;/g;
-  $text =~ tr/\r\n//d;
   return $text;
 }
 sub normalizeHashtags {
@@ -1034,18 +1044,6 @@ sub formatListTags {
     $remaining -= $length;
   }
   return ' '.join(' ', @kept).' ';
-}
-sub escapeThanSign {
-  my $text = shift;
-  $text =~ s/</&lt;/g;
-  $text =~ s/>/&gt;/g;
-  return $text;
-}
-sub escapeSeparator {
-  my $text = shift;
-  $text =~ s/␞/&#9246;/g;
-  $text =~ s/␟/&#9247;/g;
-  return $text;
 }
 
 ### アンスケープ --------------------------------------------------
