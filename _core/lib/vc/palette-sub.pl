@@ -38,12 +38,9 @@ sub palettePreset {
 
 ### プリセット（シンプル） ###########################################################################
 sub palettePresetSimple {
-  my $tool = shift;
-  my $type = shift;
-  
-  my $text = palettePreset($tool,$type);
+  my ($text, $properties) = @_;
   my %propaty;
-  foreach (paletteProperties($tool,$type)){
+  foreach (@$properties){
     if($_ =~ /^\/\/(.+?)=(.*)$/){
       $propaty{$1} = $2;
     }
