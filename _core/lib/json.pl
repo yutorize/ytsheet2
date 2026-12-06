@@ -67,7 +67,7 @@ elsif($::in{url}){
     %pc = dataCalc(\%pc);
   }
   foreach(keys %pc){
-    $pc{$_} = escapePcData($pc{$_});
+    $pc{$_} = escapePcData($pc{$_}) unless $_ eq 'sheetURL';
     delete $pc{$_} if($pc{$_} eq '');
   }
 }

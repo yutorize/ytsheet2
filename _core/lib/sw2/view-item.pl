@@ -17,13 +17,7 @@ my $itemLinkId;
   unescapeSkipKeys => [$records->orderKey()],
   nameSub => sub {
     my ($pc) = @_;
-    # 全体が非公開の場合は、リンクIDの有効・無効から件数が分からないようにする。
-    if(defined $::in{item} && !($pc->{forbiddenMode} && $pc->{forbidden} eq 'all')){
-      my ($item, $message) = selectItemData($pc, $::in{item});
-      error($message) if !$item;
-      %$pc = %$item;
-      $itemLinkId = $::in{item};
-    }
+    $itemLinkId = selectViewRecord($pc, $records, \&selectItemData);
     $pc->{titleName} = itemSheetName($pc);
     $pc->{encodedNameLetter} = $pc->{pageTitle} // '';
     foreach my $prefix ($records->prefixes($pc)){
@@ -36,7 +30,7 @@ my $itemLinkId;
 our %pc = %{ $pcRef };
 
 $SHEET->param(modeZero => $::SW2_0 ? 1 : 0);
-setRecordViewParams($SHEET, $records->key, $itemLinkId, $pc{itemName});
+setRecordViewParams($SHEET, $itemLinkId, $pc{itemName});
 
 ### 固有処理 #########################################################################################
 ### 閲覧禁止データのマスク --------------------------------------------------
@@ -87,7 +81,7 @@ my @items = map {
   my $linkId = $linkIds[$_];
   my $anchor = $multipleItems ? ($linkId // "row-$position") : '';
   my $singleViewURL = $multipleItems && defined($sheetURL) && defined($linkId) && !defined($itemLinkId)
-    ? "$sheetURL&item=$linkId" : undef;
+    ? "$sheetURL&record=$linkId" : undef;
   renderItemData($records->prefix($position), $anchor, $singleViewURL);
 } 0 .. $itemCount - 1;
 $SHEET->param(Items => \@items);

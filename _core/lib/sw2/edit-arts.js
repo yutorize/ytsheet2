@@ -362,6 +362,11 @@ async function addSchoolItem(){
   if(!value){ return; }
   const url = normalizeSchoolItemUrl(value);
   if(!url){ alert('アイテムシートのURLを確認してください。'); return; }
+  const id = url.searchParams.get('id');
+  if((!id || id === '0') && url.searchParams.get('url')){
+    alert('コンバートビューのURLです。元のシートURLを入力してください。');
+    return;
+  }
   const href = url.href;
   if(schoolItems.some(item => normalizeSchoolItemUrl(item)?.href === href)){
     alert('そのデータは追加済みです');

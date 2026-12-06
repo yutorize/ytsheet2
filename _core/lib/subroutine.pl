@@ -1008,11 +1008,21 @@ sub escapePcData {
   my $text = shift;
   $text =~ s/&/&amp;/g;
   $text =~ s/"/&quot;/g;
+  $text =~ tr/\r\n//d;
+  $text = escapeThanSign($text);
+  $text = escapeSeparator($text);
+  return $text;
+}
+sub escapeThanSign {
+  my $text = shift;
   $text =~ s/</&lt;/g;
   $text =~ s/>/&gt;/g;
+  return $text;
+}
+sub escapeSeparator {
+  my $text = shift;
   $text =~ s/␞/&#9246;/g;
   $text =~ s/␟/&#9247;/g;
-  $text =~ tr/\r\n//d;
   return $text;
 }
 sub normalizeHashtags {
@@ -1034,18 +1044,6 @@ sub formatListTags {
     $remaining -= $length;
   }
   return ' '.join(' ', @kept).' ';
-}
-sub escapeThanSign {
-  my $text = shift;
-  $text =~ s/</&lt;/g;
-  $text =~ s/>/&gt;/g;
-  return $text;
-}
-sub escapeSeparator {
-  my $text = shift;
-  $text =~ s/␞/&#9246;/g;
-  $text =~ s/␟/&#9247;/g;
-  return $text;
 }
 
 ### アンスケープ --------------------------------------------------
@@ -1499,6 +1497,24 @@ sub fetchJson {
   return %{ $data };
 }
 
+### シートURL --------------------------------------------------
+sub splitSheetURL {
+  my ($url) = @_;
+  my ($source, $fragment) = split /#/, $url, 2;
+  my ($base, $query) = split /\?/, $source, 2;
+  return ($base, CGI->new($query // ''), $fragment);
+}
+
+sub sheetURLWithRecord {
+  my ($url, $linkId) = @_;
+  my ($base, $params, $fragment) = splitSheetURL($url);
+  if(defined $linkId){ $params->param(record => $linkId); }
+  else               { $params->delete('record'); }
+  local $CGI::USE_PARAM_SEMICOLONS = 0;
+  my $query = $params->query_string;
+  return $base.($query ne '' ? '?'.$query : '').(defined $fragment ? '#'.$fragment : '');
+}
+
 ### シートデータインポート --------------------------------------------------
 sub importSheetData {
   my $setUrl = shift;
@@ -1561,19 +1577,21 @@ sub importSheetData {
       }
     }
   }
-  ## 同じゆとシートⅡ
+  ## ゆとシートⅡ
   my $self = CGI->new()->url;
   $setUrl =~ s/#.*\z//;
-  my ($base, $query) = split /\?/, $setUrl, 2;
-  my $params = CGI->new($query // '');
-  my $recordLinkId = $params->param('record');
-  my $magicLinkId = defined &selectMagicData ? ($params->param('magic') // $recordLinkId) : undef;
-  my $itemLinkId = defined &selectItemData ? ($params->param('item') // $recordLinkId) : undef;
-  my $log = $params->param('log');
+  my ($base, $params) = splitSheetURL($setUrl);
   my $id = $params->param('id');
+  if(!$id && $params->param('url')){
+    return $returnError->('400:コンバートビューのURLです。元のシートURLを入力してください。');
+  }
+
+  ## 同じゆとシートⅡ
+  my $recordLinkId = $set::game eq 'sw2' ? $params->param('record') : undef;
+  my $log = $params->param('log');
   my $sameInstall = ($base =~ s{/index\.cgi\z}{/}r) eq ($self =~ s{/index\.cgi\z}{/}r);
   my $hasLocalId = $sameInstall && defined($id) && $id ne '';
-  my $localByUrl = $base eq $self || ($OPT{useLog} && $log) || defined($magicLinkId) || defined($itemLinkId);
+  my $localByUrl = $base eq $self || ($OPT{useLog} && $log) || defined($recordLinkId);
   my ($file, $type, $author) = $hasLocalId && ($localByUrl || exists $set::lib_type{i} || exists $set::lib_type{a})
     ? findSheet($id) : ();
   my $isRecordSheet = ($type // '') eq 'i' || ($type // '') eq 'a';
@@ -1605,9 +1623,8 @@ sub importSheetData {
         return $returnError->('403:閲覧・編集に制限がかかっており、コンバートできないデータです。');
       }
     }
-    my $selectMagic = $type eq 'a' && defined $magicLinkId;
-    my $selectItem = $type eq 'i' && defined $itemLinkId;
-    $log ||= $params->param('backup') if $selectMagic;
+    my $sheetURL = $self.'?id='.CGI::escape($id);
+    $log ||= $params->param('backup') if $type eq 'a' && defined $recordLinkId;
     if($log && ($OPT{useLog} || $isRecordSheet)){
       my @logLines = readSheetRecordLines($dataDir, $file, 'logs', $log, softError => 1);
       return $returnError->('404:指定された過去ログが見つかりませんでした。') unless @logLines;
@@ -1616,14 +1633,17 @@ sub importSheetData {
       my @latestValues = @pc{@latestKeys};
       %pc = $parseData->(@logLines);
       @pc{@latestKeys} = @latestValues;
+      $sheetURL .= '&log='.CGI::escape($log);
     }
-    if($selectMagic || $selectItem){
-      my ($record, $message) = $selectMagic
-        ? selectMagicData(\%pc, $magicLinkId)
-        : selectItemData(\%pc, $itemLinkId);
+    if($isRecordSheet && defined $recordLinkId){
+      my ($record, $message) = $type eq 'a'
+        ? selectMagicData(\%pc, $recordLinkId)
+        : selectItemData(\%pc, $recordLinkId);
       return $returnError->($message) unless $record;
       %pc = %$record;
+      $sheetURL = sheetURLWithRecord($sheetURL, $recordLinkId);
     }
+    $pc{sheetURL} = $sheetURL;
     my $mainSuffix = imageSuffix($pc{mainImage});
     foreach my $imageNo (1 .. ($set::image_maxcount || 1)){
       my $suffix = imageSuffix($imageNo);
