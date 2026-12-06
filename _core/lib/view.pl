@@ -11,16 +11,23 @@ our $LOGIN_ID = check;
 our $file;
 my $type;
 my $author;
+my $recordLinkId;
+my $importedRecordLinkId;
 our %convData = ();
 
 $::in{log} ||= $::in{backup};
 
 if($::in{id}){
   ($file, $type, $author) = findSheet($::in{id});
+  if($file && defined($::in{record}) && ($set::game ne 'sw2' || $type !~ /\A[ia]\z/)){
+    error('404:指定されたシートに個別データはありません。');
+  }
 }
 elsif($::in{url}){
   eval { require $set::lib_convert; };
-  %convData = importSheetData($::in{url});
+  %convData = importSheetData($::in{url}, authorRef => \$author);
+  error('403:内容が全て秘匿されているため、コンバートビューで表示できません。')
+    if ($convData{forbidden} // '') eq 'all';
   $type = $convData{type};
 }
 
@@ -73,7 +80,8 @@ sub setupViewBase {
     $pc{encodedNameLetter} .= qq|“$pc{aka}$pc{akaRuby}”| if $pc{aka};
   }
   # ゆとシ内リンクタグ用
-  $SHEET->param(rawName => $pc{titleName});
+  my $linkLabel = CGI::unescapeHTML($pc{titleName} // '');
+  $SHEET->param(rawName => CGI::escapeHTML(escapeSheetLinkBrackets($linkLabel)));
   # タイトルバー
   if($pc{forbidden} eq 'all' && $pc{forbiddenMode}){
     $SHEET->param(titleName => '非公開データ');
@@ -132,7 +140,6 @@ sub setupViewBase {
     $SHEET->param(convertMode => 1);
     $SHEET->param(convertUrl => $::in{url});
   }
-  $SHEET->param(ogUrl => url().($::in{url} ? "?url=$::in{url}" : "?id=$::in{id}"));
   ## タグ
   {
     my @tags;
@@ -226,26 +233,119 @@ sub normalizeViewTags {
     }
   }
 }
-### 複数レコードを持つシートの閲覧URL --------------------------------------------------
-sub recordSheetURL {
-  my $query = $::in{id} ? 'id='.CGI::escape($::in{id}) : 'url='.CGI::escape($::in{url});
+### シートの閲覧URL --------------------------------------------------
+sub selectViewRecord {
+  my ($pc, $records, $selectRecord) = @_;
+  # 全体が非公開の場合は、リンクIDの有効・無効を表示しない。
+  return if $pc->{forbiddenMode} && $pc->{forbidden} eq 'all';
+
+  if(!$::in{id} && $::in{url} && defined($pc->{$records->orderKey()}) && $records->count($pc) == 1){
+    # 取り込み元URLですでに選ばれたレコードは、選択済みとして扱う。
+    my (undef, $params) = splitSheetURL($::in{url});
+    my $linkId = $params->param('record');
+    my ($savedLinkId) = $records->order($pc);
+    $importedRecordLinkId = $linkId if defined($linkId) && defined($savedLinkId) && $savedLinkId eq $linkId;
+  }
+
+  my $linkId = $::in{record};
+  return $importedRecordLinkId unless defined $linkId;
+  my ($record, $message) = $selectRecord->($pc, $linkId);
+  error($message) if !$record;
+  %$pc = %$record;
+  return $linkId;
+}
+
+sub sheetViewURL {
+  my (%OPT) = @_;
+  my $sourceURL = $::in{url};
+  $sourceURL = sheetURLWithRecord($sourceURL, undef) if defined($importedRecordLinkId) && !$OPT{includeRecord};
+  my $query = $::in{id} ? 'id='.CGI::escape($::in{id}) : 'url='.CGI::escape($sourceURL);
   $query .= '&log='.CGI::escape($::in{log}) if $::in{log};
-  $query .= '&checkView=1' if $::in{checkView};
+  $query .= "&record=$recordLinkId" if $OPT{includeRecord} && defined($recordLinkId) && !defined($importedRecordLinkId);
+  $query .= '&checkView=1' if ($OPT{checkView} // $::in{checkView});
   return '?'.$query;
 }
+sub escapeSheetLinkBrackets {
+  my ($label) = @_;
+  if($set::game eq 'sw2'){
+    # unescapeTags がアイコンに変換する記法は、名前の角括弧と区別する。
+    my $versionMarks = $::SW2_0 ? '条選' : '準';
+    return $label =~ s{(\[[魔刃打流アテ特常主補宣${versionMarks}⤴↑⤵↓♡]\])|([\[\]])}{$1 // ('&#'.ord($2).';')}ger;
+  }
+  return $label =~ s/([\[\]])/'&#'.ord($1).';'/ger;
+}
+sub recordSheetLinkLabel {
+  my ($name) = @_;
+  # 描画されたアイコンを先に分け、文字参照で入力された角括弧と区別する。
+  my $icon = qr{
+    <img\s+alt="&\#91;.&\#93;"\s+class="i-icon"\s+src="[^"]*">
+    | <i\s+class="s-icon\s+[^"]+"><span\s+class="raw">&\#91;.&\#93;</span></i>
+    | <i\s+class="s-icon\s+(?:uplift|calm|heart)">[⤴⤵♡]</i>
+  }x;
+  my @parts = split /($icon)/, removeRuby($name // ''), -1;
+  my $label = '';
+  for my $index (0 .. $#parts){
+    my $text = removeTags($parts[$index]);
+    if($index % 2){
+      $label .= $text =~ /\A[⤴⤵♡]\z/ ? "[$text]" : $text;
+    }
+    else {
+      $text = CGI::unescapeHTML($text);
+      $text =~ s/([&\[\]])/'&#'.ord($1).';'/ge;
+      $label .= $text;
+    }
+  }
+  return $label =~ /\S/ ? $label : '無題';
+}
 sub setRecordViewParams {
-  my ($sheet, $key, $number, $name) = @_;
-  return unless defined $number;
+  my ($sheet, $linkId, $name) = @_;
+  return unless defined $linkId;
 
-  my $query = "&$key=$number";
-  $query .= '&log='.uri_escape_utf8($::in{log}) if $::in{log};
-  $sheet->param(recordViewQuery => $query, ogUrl => $sheet->param('ogUrl').$query);
-  if($::in{id}){
-    my $label = CGI::unescapeHTML(removeTags removeRuby ($name // ''));
-    # リンク書式の区切りと区別する。
-    $label =~ s/&/&#38;/g;
+  $recordLinkId = $linkId;
+  return unless $::in{id};
+
+  my $label = recordSheetLinkLabel($name);
+  if($::in{log}){
+    # 過去ログのURLにはログIDも含める。
     $label =~ s/>/&#62;/g;
-    $sheet->param(recordLinkTag => "[[$label>?id=$::in{id}$query]]");
+    my $url = sheetViewURL(includeRecord => 1, checkView => 0);
+    $sheet->param(recordLinkTag => "[[$label>$url]]");
+  }
+  else {
+    $sheet->param(recordLinkTag => "[$label#$::in{id}/$linkId]");
+  }
+}
+sub setRecordLogLinks {
+  my ($links, $dir, $file, $records, $linkId, $category) = @_;
+  return unless defined $linkId;
+
+  my $hasLinkId = sub {
+    my %snapshot;
+    foreach my $line (split /\n/, ($_[0] // '')){
+      my ($key, $value) = split /<>/, $line, 2;
+      $snapshot{$key} = $value if defined $value;
+    }
+    return 0 if defined($category) && ($snapshot{category} // '') ne $category;
+    return any { $_ eq $linkId } $records->order(\%snapshot);
+  };
+  my $query = "&record=$linkId";
+  my %otherLinks;
+  foreach my $link (@$links){
+    if($link->{SELECTED}){ $link->{URL} .= $query; }
+    else { $otherLinks{$link->{LOG_ID}} = $link; }
+  }
+  if(my $latest = delete $otherLinks{latest}){
+    $latest->{URL} = $query if $hasLinkId->(readSheetFile($dir, $file, 'data.cgi'));
+  }
+  return unless %otherLinks;
+
+  # ログを一度だけ読み、同じIDがある履歴では個別リンクを維持する。
+  my (undef, @logs) = split /^=([^=\n]+)=[^\n]*\n/m, (readSheetFile($dir, $file, 'logs.cgi') // '');
+  while(@logs){
+    my $logId = shift @logs;
+    my $data = shift @logs;
+    my $link = delete $otherLinks{$logId} or next;
+    $link->{URL} .= $query if $hasLinkId->($data);
   }
 }
 ### パートナーデータ共通処理 --------------------------------------------
@@ -354,6 +454,7 @@ sub loadSheetData {
       require $set::lib_calc_char;
       %pc = dataCalc(\%pc);
     }
+    delete $pc{yourAuthor};
   }
 
   ##
@@ -524,6 +625,14 @@ sub printFinalizedView {
     ogTitleName => CGI::unescapeHTML($template->param('titleName') // ''),
     ogDescript => CGI::unescapeHTML($template->param('ogDescript') // ''),
   );
+  my $viewURL = sheetViewURL(includeRecord => 1, checkView => 0);
+  $template->param(
+    ogUrl            => url().$viewURL,
+    jsonExportURL    => $viewURL.'&mode=json',
+  );
+  if($::pc{forbidden} && $::pc{yourAuthor}){
+    $template->param(checkViewURL => sheetViewURL(includeRecord => 1, checkView => 1));
+  }
 
   print "Content-Type: text/html; charset=utf-8\n\n";
   if($::pc{modeDownload}){
@@ -544,9 +653,9 @@ sub setSheetMenu {
   push(@menu, @_);
   if($::in{url}){ # コンバートビュー
     my $sourceURL = $::in{url};
-    if(my $magicNumber = $template->param('magicNumber')){
+    if(defined $recordLinkId){
       $sourceURL =~ s/#.*\z//;
-      $sourceURL .= "&magic=$magicNumber" unless $sourceURL =~ /[?&;]magic=/;
+      $sourceURL = sheetURLWithRecord($sourceURL, $recordLinkId);
     }
     push(@menu, { TEXT => 'コンバート', ICON => 'input', TYPE => "href", VALUE => './?mode=convert&url='.CGI::escape($sourceURL) });
   }

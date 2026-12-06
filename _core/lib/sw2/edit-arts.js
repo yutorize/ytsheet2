@@ -3,6 +3,7 @@ const gameSystem = 'sw2';
 const magicForms = document.getElementById('magic-forms');
 const sheetMagicClassSelect = document.querySelector('#magic-class select');
 const magicDataRowTemplate = document.getElementById('magic-data-row-template');
+let magicRecords;
 
 // チェックを外した状態も保存・出力する。
 form.addEventListener('formdata', ({formData}) => {
@@ -14,7 +15,7 @@ form.addEventListener('formdata', ({formData}) => {
 window.onload = function() {
   setupMagicDatalists();
   restoreMagicClass(sheetMagicClassSelect);
-  new RecordListEditor(document.getElementById('magic-records'), {
+  magicRecords = new RecordListEditor(document.getElementById('magic-records'), {
     setupRecord: setupMagicRecord,
     onChange: updateMagicPageTitle,
   });
@@ -42,6 +43,7 @@ function formCheck(){
       emptyName.focus();
       return false;
     }
+    if(!magicRecords.validateLinkIds()){ return false; }
   }
   else if(form.category.value === 'god' && form.godName.value === ''){
     alert('名称を入力してください。');
@@ -360,6 +362,11 @@ async function addSchoolItem(){
   if(!value){ return; }
   const url = normalizeSchoolItemUrl(value);
   if(!url){ alert('アイテムシートのURLを確認してください。'); return; }
+  const id = url.searchParams.get('id');
+  if((!id || id === '0') && url.searchParams.get('url')){
+    alert('コンバートビューのURLです。元のシートURLを入力してください。');
+    return;
+  }
   const href = url.href;
   if(schoolItems.some(item => normalizeSchoolItemUrl(item)?.href === href)){
     alert('そのデータは追加済みです');

@@ -962,7 +962,7 @@ sub normalizeListName {
 sub listTextPrefix {
   my ($text, $max) = @_;
   # escapePcDataで生成する文字参照は1文字分として数える。
-  my ($prefix) = ($text // '') =~ /\A((?:&(?:amp|quot|lt|gt);|.){0,$max})/s;
+  my ($prefix) = ($text // '') =~ /\A((?:&(?:amp|quot|lt|gt|#9246|#9247);|.){0,$max})/s;
   return $prefix;
 }
 
@@ -1008,9 +1008,21 @@ sub escapePcData {
   my $text = shift;
   $text =~ s/&/&amp;/g;
   $text =~ s/"/&quot;/g;
+  $text =~ tr/\r\n//d;
+  $text = escapeThanSign($text);
+  $text = escapeSeparator($text);
+  return $text;
+}
+sub escapeThanSign {
+  my $text = shift;
   $text =~ s/</&lt;/g;
   $text =~ s/>/&gt;/g;
-  $text =~ tr/\r\n//d;
+  return $text;
+}
+sub escapeSeparator {
+  my $text = shift;
+  $text =~ s/␞/&#9246;/g;
+  $text =~ s/␟/&#9247;/g;
   return $text;
 }
 sub normalizeHashtags {
@@ -1033,14 +1045,29 @@ sub formatListTags {
   }
   return ' '.join(' ', @kept).' ';
 }
-sub escapeThanSign {
+
+### アンスケープ --------------------------------------------------
+sub unescapeSeparator {
   my $text = shift;
-  $text =~ s/</&lt;/g;
-  $text =~ s/>/&gt;/g;
+  $text =~ s/&#9246;/␞/g;
+  $text =~ s/&#9247;/␟/g;
   return $text;
 }
 
+
 ### タグ変換 --------------------------------------------------
+sub sheetLinkPattern {
+  my $record = $set::game eq 'sw2' ? qr{(?:/(?<recordId>[A-Za-z0-9_-]+))?} : '';
+  # 表示名の角括弧は対応する組だけを含め、タグを閉じる括弧を越えない。
+  return qr{
+    \[
+      (?<label>(?:[^\[\]\n]|(?&brackets))+?)
+      \#(?<sheetId>[A-Za-z0-9-]+)$record
+    \]
+    (?(DEFINE)(?<brackets>\[(?:[^\[\]\n]++|(?&brackets))*\]))
+  }x;
+}
+
 sub unescapeTags {
   my $text = shift;
   $text =~ s/&amp;/&/g;
@@ -1088,7 +1115,13 @@ sub unescapeTags {
   our @linkPlaceholders;
   $text =~ s/((?:making|能力値作成(?:履歴)?)#([0-9]+(?:-[0-9]+)?))/ &generateLinkTag("?&mode=making&num=$2",$1) /egi if($set::game eq 'sw2'); # メイキングリンク
   $text =~ s/\[\[(.+?)&gt;((?:(?!<br>)[^"])+?)\]\]/ &generateLinkTag($2,$1) /egi; # リンク
-  $text =~ s/\[(.+?)#([a-zA-Z0-9\-]+?)\]/ &generateLinkTag("?id=$2",$1) /egi; # シート内リンク
+  my $sheetLink = sheetLinkPattern();
+  $text =~ s/$sheetLink/
+    generateLinkTag(
+      "?id=$+{sheetId}" . (defined($+{recordId}) ? "&amp;record=$+{recordId}" : ''),
+      $+{label},
+    )
+  /eg; # シート内リンク
   $text =~ s/(https?:\/\/[^\s\<]+)/ &generateLinkTag($1,$1) /egi; # 自動リンク
 
   $text =~ s/'''(.+?)'''/<span class="oblique">$1<\/span>/gi; # 斜体
@@ -1464,12 +1497,29 @@ sub fetchJson {
   return %{ $data };
 }
 
+### シートURL --------------------------------------------------
+sub splitSheetURL {
+  my ($url) = @_;
+  my ($source, $fragment) = split /#/, $url, 2;
+  my ($base, $query) = split /\?/, $source, 2;
+  return ($base, CGI->new($query // ''), $fragment);
+}
+
+sub sheetURLWithRecord {
+  my ($url, $linkId) = @_;
+  my ($base, $params, $fragment) = splitSheetURL($url);
+  if(defined $linkId){ $params->param(record => $linkId); }
+  else               { $params->delete('record'); }
+  local $CGI::USE_PARAM_SEMICOLONS = 0;
+  my $query = $params->query_string;
+  return $base.($query ne '' ? '?'.$query : '').(defined $fragment ? '#'.$fragment : '');
+}
+
 ### シートデータインポート --------------------------------------------------
 sub importSheetData {
   my $setUrl = shift;
   my %OPT = @_;
   my $softError = $OPT{softError};
-  my $file;
 
   my $returnError = sub {
     my $message = shift;
@@ -1527,16 +1577,25 @@ sub importSheetData {
       }
     }
   }
-  ## 同じゆとシートⅡ
+  ## ゆとシートⅡ
   my $self = CGI->new()->url;
-  my ($base, $query) = split /\?/, ($setUrl =~ s/#.*\z//r), 2;
-  my $params = CGI->new($query // '');
-  my $magicNumber = defined &selectMagicData ? scalar $params->param('magic') : undef;
-  my $sameMagicInstall = defined($magicNumber) &&
-    ($base =~ s{/index\.cgi\z}{/}r) eq ($self =~ s{/index\.cgi\z}{/}r);
+  $setUrl =~ s/#.*\z//;
+  my ($base, $params) = splitSheetURL($setUrl);
   my $id = $params->param('id');
-  if(defined($id) && $id ne '' && ($base eq $self || $sameMagicInstall)){
-    my ($file, $type, $author) = findSheet($id);
+  if(!$id && $params->param('url')){
+    return $returnError->('400:コンバートビューのURLです。元のシートURLを入力してください。');
+  }
+
+  ## 同じゆとシートⅡ
+  my $recordLinkId = $set::game eq 'sw2' ? $params->param('record') : undef;
+  my $log = $params->param('log');
+  my $sameInstall = ($base =~ s{/index\.cgi\z}{/}r) eq ($self =~ s{/index\.cgi\z}{/}r);
+  my $hasLocalId = $sameInstall && defined($id) && $id ne '';
+  my $localByUrl = $base eq $self || ($OPT{useLog} && $log) || defined($recordLinkId);
+  my ($file, $type, $author) = $hasLocalId && ($localByUrl || exists $set::lib_type{i} || exists $set::lib_type{a})
+    ? findSheet($id) : ();
+  my $isRecordSheet = ($type // '') eq 'i' || ($type // '') eq 'a';
+  if($hasLocalId && ($localByUrl || $isRecordSheet)){
     unless($file){
       return $returnError->('404:コンバート元のゆとシートⅡのデータが見つかりませんでした。URLに誤りがあるか、データが削除されている可能性があります。');
     }
@@ -1564,22 +1623,27 @@ sub importSheetData {
         return $returnError->('403:閲覧・編集に制限がかかっており、コンバートできないデータです。');
       }
     }
-    if($type eq 'a' && defined $magicNumber){
-      if(my $log = $params->param('log') || $params->param('backup')){
-        my @logLines = readSheetRecordLines($dataDir, $file, 'logs', $log, softError => 1);
-        return $returnError->('404:指定された過去ログが見つかりませんでした。') unless @logLines;
+    my $sheetURL = $self.'?id='.CGI::escape($id);
+    $log ||= $params->param('backup') if $type eq 'a' && defined $recordLinkId;
+    if($log && ($OPT{useLog} || $isRecordSheet)){
+      my @logLines = readSheetRecordLines($dataDir, $file, 'logs', $log, softError => 1);
+      return $returnError->('404:指定された過去ログが見つかりませんでした。') unless @logLines;
 
-        my @latestKeys = latestDataKeysForLog();
-        my @latestValues = @pc{@latestKeys};
-        %pc = $parseData->(@logLines);
-        @pc{@latestKeys} = @latestValues;
-      }
-      if($pc{category} eq 'magic'){
-        my ($magic, $message) = selectMagicData(\%pc, $magicNumber);
-        return $returnError->($message) unless $magic;
-        %pc = %$magic;
-      }
+      my @latestKeys = latestDataKeysForLog();
+      my @latestValues = @pc{@latestKeys};
+      %pc = $parseData->(@logLines);
+      @pc{@latestKeys} = @latestValues;
+      $sheetURL .= '&log='.CGI::escape($log);
     }
+    if($isRecordSheet && defined $recordLinkId){
+      my ($record, $message) = $type eq 'a'
+        ? selectMagicData(\%pc, $recordLinkId)
+        : selectItemData(\%pc, $recordLinkId);
+      return $returnError->($message) unless $record;
+      %pc = %$record;
+      $sheetURL = sheetURLWithRecord($sheetURL, $recordLinkId);
+    }
+    $pc{sheetURL} = $sheetURL;
     my $mainSuffix = imageSuffix($pc{mainImage});
     foreach my $imageNo (1 .. ($set::image_maxcount || 1)){
       my $suffix = imageSuffix($imageNo);
@@ -1595,6 +1659,8 @@ sub importSheetData {
       }
     }
     $pc{convertSource} = '同じゆとシートⅡ';
+    ${ $OPT{authorRef} } = $author if $OPT{authorRef};
+    ${ $OPT{isLocalRef} } = 1 if $OPT{isLocalRef};
     return %pc;
   }
   ## 別のゆとシートⅡ
