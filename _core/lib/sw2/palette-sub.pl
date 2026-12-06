@@ -11,8 +11,12 @@ foreach(@data::class_names){
   if($_ eq 'コンジャラー'){ push(@classNames, 'ウィザード'); }
 }
 my %classData; my @classCasterNames;
+my %equipmentClass;
 sub setupPaletteData {
   addFreeClassData(\%::pc, \%classData, \@classNames, \@classCasterNames);
+  # パレットの装飾処理後も、装備の技能は元の名前で参照する。
+  %equipmentClass = map { $_ => $::pc{$_} }
+    grep { /\A(?:weapon[0-9]+Class|evasionClass[0-9]+)\z/ } keys %::pc;
 }
 ### 魔法威力 #########################################################################################
 my %pows = (
@@ -216,11 +220,18 @@ sub appendPaletteInsert {
   return $text;
 }
 
-sub paletteCommonClassName {
+sub normalizePaletteClassName {
   my ($label) = @_;
   my $name = removeTags unescapeTags($label // '');
   $name =~ s/[(（].+?[）)]$//;
   return $name;
+}
+
+sub paletteClassName {
+  my $class = shift // '';
+  my $id = $classData{$class}{id} // '';
+  return normalizePaletteClassName($::pc{"freeClass${1}Name"}) if $id =~ /\AFC([0-9]+)\z/;
+  return $class;
 }
 
 sub normalizePaletteVariableReferences {
@@ -231,8 +242,22 @@ sub normalizePaletteVariableReferences {
   foreach my $num (1..($::pc{commonClassNum} || 10)){
     my $label = $::pc{"commonClass$num"} // '';
     next if $label eq '';
-    my $name = paletteCommonClassName($label);
+    my $name = normalizePaletteClassName($label);
     $aliases{$label} = $name if $name && $label ne $name;
+  }
+  foreach my $class (@classNames){
+    my $id = $classData{$class}{id} // '';
+    next unless $id =~ /\AFC([0-9]+)\z/;
+    my $label = $::pc{"freeClass${1}Name"};
+    my $name = paletteClassName($class);
+    next if $name eq '';
+    foreach my $original ($label, removeTags unescapeTags($label)){
+      next if $original eq $name;
+      $aliases{$original} = $name;
+      foreach my $judgment (values %{ $classData{$class}{package} // {} }){
+        $aliases{$original.$judgment->{name}} = $name.$judgment->{name};
+      }
+    }
   }
   return $text unless %aliases;
 
@@ -284,6 +309,7 @@ sub palettePreset {
     foreach my $class (@classNames){
       my $c_id = $classData{$class}{id};
       next if !$classData{$class}{package} || !$::pc{'lv'.$c_id};
+      my $className = paletteClassName($class);
       my %data = %{$classData{$class}{package}};
       foreach my $p_id (sort{$data{$a}{stt} cmp $data{$b}{stt} || $data{$a} cmp $data{$b}} keys %data){
         if ($data{$p_id}{unlockCraft}) {
@@ -294,7 +320,7 @@ sub palettePreset {
           next unless grep { $::pc{"craft@{[ucfirst($craftEName)]}${_}"} eq $data{$p_id}{unlockCraft} } (1 .. $craftNum);
         }
 
-        my $name = $class.$data{$p_id}{name};
+        my $name = $className.$data{$p_id}{name};
         $text .= "2d+{$name} $name\n";
         if($data{$p_id}{monsterLore} && $::pc{monsterLoreAdd}){ $text .= "2d+{$name}+$::pc{monsterLoreAdd} 魔物知識\n"; }
         if($data{$p_id}{initiative } && $::pc{initiativeAdd }){ $text .= "2d+{$name}+$::pc{initiativeAdd } 先制\n"; }
@@ -305,7 +331,7 @@ sub palettePreset {
 
     foreach (1 .. $::pc{commonClassNum}){
       next if !$::pc{"commonClass$_"};
-      my $name = paletteCommonClassName($::pc{"commonClass$_"});
+      my $name = normalizePaletteClassName($::pc{"commonClass$_"});
       $text .= "2d+{$name}+{器用B} ${name}＋器用\n" if $::pc{"paletteCommonClass${_}Dex"};
       $text .= "2d+{$name}+{敏捷B} ${name}＋敏捷\n" if $::pc{"paletteCommonClass${_}Agi"};
       $text .= "2d+{$name}+{筋力B} ${name}＋筋力\n" if $::pc{"paletteCommonClass${_}Str"};
@@ -661,7 +687,7 @@ sub palettePreset {
         $::pc{'weapon'.$_.'Rate'}  eq $::pc{'weapon'.($_-1).'Rate'}  &&
         $::pc{'weapon'.$_.'Crit'}  eq $::pc{'weapon'.($_-1).'Crit'}  &&
         $::pc{'weapon'.$_.'Dmg'}   eq $::pc{'weapon'.($_-1).'Dmg'}   &&
-        $::pc{'weapon'.$_.'Class'} eq $::pc{'weapon'.($_-1).'Class'} &&
+        $equipmentClass{'weapon'.$_.'Class'} eq $equipmentClass{'weapon'.($_-1).'Class'} &&
         $::pc{'weapon'.$_.'Category'} eq $::pc{'weapon'.($_-1).'Category'}
       );
       $::pc{'weapon'.$_.'Name'} ||= $::pc{'weapon'.($_-1).'Name'};
@@ -777,18 +803,19 @@ sub palettePreset {
     $text .= "2d+{生命抵抗}+{生命抵抗修正} 生命抵抗力\n";
     $text .= "2d+{精神抵抗}+{精神抵抗修正} 精神抵抗力\n";
     my %hasClass;
-    my @hasClass = grep { ! $hasClass{ $::pc{"evasionClass$_"} }++ } (1 .. $::pc{defenseTotalNum});
+    my @hasClass = grep { ! $hasClass{ $equipmentClass{"evasionClass$_"} }++ } (1 .. $::pc{defenseTotalNum});
     foreach my $i (1..$::pc{defenseTotalNum}){
+      my $class = $equipmentClass{"evasionClass${i}"};
       my $hasChecked = 0;
       foreach my $j (1..$::pc{armourNum}){
         $hasChecked++ if($::pc{"defTotal${i}CheckArmour${j}"});
       }
-      next if !$hasChecked && !$::pc{"evasionClass${i}"};
+      next if !$hasChecked && !$class;
 
       $text .= "2d+";
       $text .= $::pc{paletteUseVar} ? "{回避${i}}" : $::pc{"defenseTotal${i}Eva"};
       $text .= "+{回避修正} 回避力";
-      $text .= '（' . $::pc{"evasionClass${i}"} . '）' if @hasClass > 1;
+      $text .= '（' . paletteClassName($class) . '）' if @hasClass > 1;
       $text .= ($::pc{"defenseTotal${i}Note"}?"／$::pc{'defenseTotal'.$i.'Note'}":'')."\n";
     }
     $text .= appendPaletteInsert('defense');
@@ -983,14 +1010,15 @@ sub paletteProperties {
     push @propaties, "### ■技能レベル";
     push @propaties, "//冒険者レベル=$::pc{level}";
     my @classes_en;
-    foreach my $name (@classNames){
-      my $id = $classData{$name}{id};
+    foreach my $class (@classNames){
+      my $id = $classData{$class}{id};
       next if !$::pc{'lv'.$id};
+      my $name = paletteClassName($class);
       push @propaties, "//$name=$::pc{'lv'.$id}";
       push @classes_en, "//".uc($id)."={$name}";
     }
     foreach my $num (1..($::pc{commonClassNum}||10)){
-      my $name = paletteCommonClassName($::pc{"commonClass$num"});
+      my $name = normalizePaletteClassName($::pc{"commonClass$num"});
       push @propaties, "//$name=$::pc{'lvCommon'.$num}" if $name;
     }
     push @propaties, '';
@@ -1037,12 +1065,13 @@ sub paletteProperties {
     foreach my $class (@classNames){
       my $c_id = $classData{$class}{id};
       next if !$classData{$class}{package} || !$::pc{'lv'.$c_id};
+      my $className = paletteClassName($class);
       my %data = %{$classData{$class}{package}};
       foreach my $p_id (sort{$data{$a}{stt} cmp $data{$b}{stt} || $data{$a} cmp $data{$b}} keys %data){
-        my $name = $class.$data{$p_id}{name};
+        my $name = $className.$data{$p_id}{name};
         my $stt  = $stt_id_to_name{$data{$p_id}{stt}};
         my $add  = $::pc{'pack'.$c_id.$p_id.'Add'} + $::pc{'pack'.$c_id.$p_id.'Auto'};
-        push @propaties, "//$name=\{$class\}+\{${stt}B\}".addNum($add);
+        push @propaties, "//$name=\{$className\}+\{${stt}B\}".addNum($add);
       }
     }
     push @propaties, '';
@@ -1051,6 +1080,7 @@ sub paletteProperties {
       next if !($classData{$class}{magic}{jName} || $classData{$class}{craft}{stt});
       my $id = $classData{$class}{id};
       next if !$::pc{'lv'.$id};
+      my $className = paletteClassName($class);
       my $name = $classData{$class}{craft}{power} || $classData{$class}{magic}{jName} || $classData{$class}{craft}{jName};
       my $stt = $classData{$class}{craft}{stt} || '知力';
       my $own = $::pc{'magicPowerOwn'.$id} ? "+2" : "";
@@ -1065,7 +1095,7 @@ sub paletteProperties {
       elsif($id eq 'Alc') {
         $add .= addNum($::pc{alchemyEnhance});
       }
-      push @propaties, "//$name=({$class}+({$stt}+{$stt\増強}$own)/6)$add";
+      push @propaties, "//$name=({$className}+({$stt}+{$stt\増強}$own)/6)$add";
     }
     push @propaties, '';
 
@@ -1078,7 +1108,8 @@ sub paletteProperties {
 
       $::pc{'weapon'.$_.'Crit'} = normalizeCrit $::pc{'weapon'.$_.'Crit'};
 
-      my $class = $::pc{"weapon${_}Class"};
+      my $class = $equipmentClass{"weapon${_}Class"};
+      my $className = paletteClassName($class);
       my $category = $::pc{"weapon${_}Category"};
       my $partNum = $::pc{"weapon${_}Part"};
 
@@ -1086,7 +1117,7 @@ sub paletteProperties {
 
       # 命中
       my $note = $::pc{"weapon${_}Note"} =~ tr{＃＋－／}{#+\-/}r;
-      if(!$::pc{'weapon'.$_.'Class'} || $::pc{'weapon'.$_.'Class'} eq '自動計算しない'){ push @propaties, "//命中$_=$::pc{'weapon'.$_.'Acc'}"; }
+      if(!$class || $class eq '自動計算しない'){ push @propaties, "//命中$_=$::pc{'weapon'.$_.'Acc'}"; }
       else {
         my $dex = '{器用}';
         if($note =~ /#器(?:用度?)?(?:(?<mod>[+-][0-9]+)(?:\/(?<min>[0-9]+))?|(?<fixed>[0-9]+))/){
@@ -1116,7 +1147,7 @@ sub paletteProperties {
         }
         else {
           push @propaties,
-            "//命中$_=({$::pc{'weapon'.$_.'Class'}}+(${dex}+{器用増強}"
+            "//命中$_=({$className}+(${dex}+{器用増強}"
             .($::pc{'weapon'.$_.'Own'}?"+2":"")
             .")/6+"
             .( ($::pc{'weapon'.$_.'Acc'}||0) + $accMod )
@@ -1127,7 +1158,7 @@ sub paletteProperties {
       push @propaties, "//威力$_=$::pc{'weapon'.$_.'Rate'}";
       push @propaties, "//C値$_=$::pc{'weapon'.$_.'Crit'}";
       # ダメージ
-      if(!$::pc{'weapon'.$_.'Class'} || $::pc{'weapon'.$_.'Class'} eq '自動計算しない'){ push @propaties, "//追加D$_=$::pc{'weapon'.$_.'Dmg'}"; }
+      if(!$class || $class eq '自動計算しない'){ push @propaties, "//追加D$_=$::pc{'weapon'.$_.'Dmg'}"; }
       else {
         my $str = '{筋力}'; my $strValue = $::pc{sttStr};
         if($::pc{"weapon${_}Note"} =~ /［巨人化］/){ $str .= "+12"; $strValue += 12; }
@@ -1155,10 +1186,10 @@ sub paletteProperties {
           }
         }
         my $basetext;
-        if   ($category eq 'クロスボウ'){ $basetext = $::SW2_0 ? '' : "{$::pc{'weapon'.$_.'Class'}}"; }
+        if   ($category eq 'クロスボウ'){ $basetext = $::SW2_0 ? '' : "{$className}"; }
         elsif($category eq 'ガン'      ){ $basetext = "{魔動機術}"; }
         elsif($classData{$class}{accUnlock}{dmg} eq 'power'){ $basetext = '{'.($classData{$class}{magic}{jName} || $classData{$class}{craft}{power} || $classData{$class}{craft}{jName}).'}' }
-        else { $basetext = "{$::pc{'weapon'.$_.'Class'}}+(${str}+{筋力増強})/6"; }
+        else { $basetext = "{$className}+(${str}+{筋力増強})/6"; }
         $basetext .= addNum($dmgMod);
         push @propaties, "//追加D$_=(${basetext}+".($::pc{'weapon'.$_.'Dmg'}||0).")";
       }
@@ -1169,7 +1200,8 @@ sub paletteProperties {
     foreach my $i (1..$::pc{defenseTotalNum}){
       next if ($::pc{"defenseTotal${i}Eva"} eq '');
 
-      my $class = $::pc{"evasionClass${i}"};
+      my $class = $equipmentClass{"evasionClass${i}"};
+      my $className = paletteClassName($class);
       my $id = $classData{$class}{id};
       my $partNum = $::pc{"evasionPart$i"};
       my $partName = $::pc{"evasionPart${i}Name"} = $::pc{"part${partNum}Name"};
@@ -1211,7 +1243,7 @@ sub paletteProperties {
         else { $agi = $+{fixed}; }
       }
       push @propaties, "//回避${i}=("
-        .($class ? "{$class}+(${agi}+{敏捷増強}${ownAgi})/6+" : '')
+        .($class ? "{$className}+(${agi}+{敏捷増強}${ownAgi})/6+" : '')
         .$evaMod
         .")";
       push @propaties, "//防護${i}=".($::pc{"defenseTotal${i}Def"} || 0);

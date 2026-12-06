@@ -938,6 +938,7 @@ sub renderChatPaletteForm {
     buff => 1,
     @_,
   );
+  if (defined &setupPaletteData) { setupPaletteData(); }
   $palette .= "$_\n" foreach(paletteProperties('',$::in{type}));
   my $manualPaletteChange = $set::game eq 'sw2' ? ' onchange="setChatPalette()"' : '';
 

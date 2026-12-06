@@ -174,8 +174,10 @@ sub preparePalettePreset {
 
   my %urlIndex;
   my $removeTags = $pc->{paletteRemoveTags};
-  foreach (values %$pc){
-    $_ = formatPaletteText($_, $removeTags, %opt, urlMarker => $urlMarker, urlIndex => \%urlIndex);
+  foreach my $key (keys %$pc){
+    my $className = $set::game eq 'sw2' && $key =~ /\A(?:commonClass[0-9]+|freeClass[0-9]+Name)\z/;
+    $pc->{$key} = formatPaletteText($pc->{$key}, $removeTags, %opt,
+      urlMarker => $urlMarker, urlIndex => \%urlIndex, className => $className);
   }
 
   my $preset = buildPalettePreset($pc, $type);
@@ -292,8 +294,13 @@ sub formatPaletteText {
       )
     }{
       if(defined(my $url = $+{url})){
+        # 技能名末尾の括弧書きは、後から取り除けるよう URL の外に残す。
+        my $suffix = '';
+        if($opt{className} && $+[0] == length($text) && $url =~ s/([(（].+?[）)])\z//){
+          $suffix = $1;
+        }
         $urlIndex->{$url} //= scalar keys %$urlIndex;
-        $opt{urlMarker}.$urlIndex->{$url}.';';
+        $opt{urlMarker}.$urlIndex->{$url}.';'.$suffix;
       }
       else { $& }
     }egix;
