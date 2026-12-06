@@ -221,17 +221,28 @@ sub appendPaletteInsert {
 }
 
 sub normalizePaletteClassName {
-  my ($label) = @_;
-  my $name = removeTags unescapeTags($label // '');
+  my ($label, $linksFormatted) = @_;
+  my $name = normalizePaletteVariableName($label, $linksFormatted);
   $name =~ s/[(（].+?[）)]$//;
   return $name;
 }
 
 sub paletteClassName {
-  my $class = shift // '';
+  my ($class, $linksFormatted) = @_;
+  $class //= '';
   my $id = $classData{$class}{id} // '';
-  return normalizePaletteClassName($::pc{"freeClass${1}Name"}) if $id =~ /\AFC([0-9]+)\z/;
+  return normalizePaletteClassName($::pc{"freeClass${1}Name"}, $linksFormatted) if $id =~ /\AFC([0-9]+)\z/;
   return $class;
+}
+
+sub paletteMagicVariableName {
+  my ($class, $linksFormatted) = @_;
+  my $id = $classData{$class}{id} // '';
+  if($id =~ /\AFC[0-9]+\z/){
+    my $name = normalizePaletteVariableName($::pc{"magicPowerName$id"}, $linksFormatted);
+    return $name ne '' ? $name : '―';
+  }
+  return $classData{$class}{magic}{jName} || $classData{$class}{craft}{jName};
 }
 
 sub normalizePaletteVariableReferences {
@@ -242,16 +253,21 @@ sub normalizePaletteVariableReferences {
   foreach my $num (1..($::pc{commonClassNum} || 10)){
     my $label = $::pc{"commonClass$num"} // '';
     next if $label eq '';
-    my $name = normalizePaletteClassName($label);
+    my $name = normalizePaletteClassName($label, 1);
     $aliases{$label} = $name if $name && $label ne $name;
   }
   foreach my $class (@classNames){
     my $id = $classData{$class}{id} // '';
     next unless $id =~ /\AFC([0-9]+)\z/;
     my $label = $::pc{"freeClass${1}Name"};
-    my $name = paletteClassName($class);
+    if($classData{$class}{magic}){
+      my $magicLabel = $::pc{"magicPowerName$id"};
+      my $magicName = paletteMagicVariableName($class, 1);
+      $aliases{$magicLabel} = $magicName if $magicLabel && $magicLabel ne $magicName;
+    }
+    my $name = paletteClassName($class, 1);
     next if $name eq '';
-    foreach my $original ($label, removeTags unescapeTags($label)){
+    foreach my $original ($label, normalizePaletteVariableName($label, 1)){
       next if $original eq $name;
       $aliases{$original} = $name;
       foreach my $judgment (values %{ $classData{$class}{package} // {} }){
@@ -309,7 +325,7 @@ sub palettePreset {
     foreach my $class (@classNames){
       my $c_id = $classData{$class}{id};
       next if !$classData{$class}{package} || !$::pc{'lv'.$c_id};
-      my $className = paletteClassName($class);
+      my $className = paletteClassName($class, 1);
       my %data = %{$classData{$class}{package}};
       foreach my $p_id (sort{$data{$a}{stt} cmp $data{$b}{stt} || $data{$a} cmp $data{$b}} keys %data){
         if ($data{$p_id}{unlockCraft}) {
@@ -331,7 +347,7 @@ sub palettePreset {
 
     foreach (1 .. $::pc{commonClassNum}){
       next if !$::pc{"commonClass$_"};
-      my $name = normalizePaletteClassName($::pc{"commonClass$_"});
+      my $name = normalizePaletteClassName($::pc{"commonClass$_"}, 1);
       $text .= "2d+{$name}+{器用B} ${name}＋器用\n" if $::pc{"paletteCommonClass${_}Dex"};
       $text .= "2d+{$name}+{敏捷B} ${name}＋敏捷\n" if $::pc{"paletteCommonClass${_}Agi"};
       $text .= "2d+{$name}+{筋力B} ${name}＋筋力\n" if $::pc{"paletteCommonClass${_}Str"};
@@ -486,7 +502,8 @@ sub palettePreset {
     foreach my $class (@classNames){
       next if !($classData{$class}{magic}{jName} || $classData{$class}{craft}{stt});
       my $id   = $classData{$class}{id};
-      my $name = $classData{$class}{magic}{jName} || $classData{$class}{craft}{jName};
+      my $name = paletteMagicVariableName($class, 1);
+      my $label = $id =~ /\AFC[0-9]+\z/ ? ($::pc{"magicPowerName$id"} || $name) : $name;
       my $power = $classData{$class}{craft}{power} || $name;
       next if !$::pc{'lv'.$id};
 
@@ -641,9 +658,9 @@ sub palettePreset {
         my $castAdd = $::pc{'magicCastAdd'.$id} ? "+$::pc{'magicCastAdd'.$id}" : '';
 
         $magicText .= "2d+{$power}";
-        if   ($name =~ /魔/){ $magicText .= "$activePower+{行使修正}$castAdd$activeCast ${name}行使$activeName\n"; }
+        if   ($name =~ /魔/){ $magicText .= "$activePower+{行使修正}$castAdd$activeCast ${label}行使$activeName\n"; }
         elsif($name =~ /歌/){ $magicText .= "$castAdd @{[$::SW2_0 ? '呪歌' : '']}演奏\n"; }
-        else                { $magicText .= "$castAdd ${name}\n"; }
+        else                { $magicText .= "$castAdd $label\n"; }
 
         if($dmgTexts{$paNum + 1} && $dmgTexts{$paNum} eq $dmgTexts{$paNum + 1}){
           next;
@@ -651,7 +668,7 @@ sub palettePreset {
         if($dmgTexts{$paNum} eq $dmgTexts{$paNum - 1}){
           $activeName = $::pc{'paletteMagic'.($paNum - 1).'Name'} ? "＋$::pc{'paletteMagic'.($paNum - 1).'Name'}" : '';
         }
-        my $actionName = $name;
+        my $actionName = $label;
         $actionName = '終律' if !$::SW2_0 && $actionName eq '呪歌';
         $magicText .= $bot{BCD} ? ($dmgTexts{$paNum} =~ s/(ダメージ|半減)(\n|／)/$1／$actionName$activeName$2/gr) : $dmgTexts{$paNum};
         $magicText .= "\n";
@@ -815,7 +832,7 @@ sub palettePreset {
       $text .= "2d+";
       $text .= $::pc{paletteUseVar} ? "{回避${i}}" : $::pc{"defenseTotal${i}Eva"};
       $text .= "+{回避修正} 回避力";
-      $text .= '（' . paletteClassName($class) . '）' if @hasClass > 1;
+      $text .= '（' . paletteClassName($class, 1) . '）' if @hasClass > 1;
       $text .= ($::pc{"defenseTotal${i}Note"}?"／$::pc{'defenseTotal'.$i.'Note'}":'')."\n";
     }
     $text .= appendPaletteInsert('defense');
@@ -880,7 +897,10 @@ sub palettePreset {
       (?:魔力)
       ([0-9]+)
       [(（][0-9]+[）)]
-      /$text .= "2d+{$+{name}} $+{name}\n\n";/megix;
+      /
+        my $name = normalizePaletteVariableName($+{name}, 1);
+        $text .= "2d+{$name} $+{name}\n\n";
+      /megix;
 
     $skills =~ s/^
       (?<head>
@@ -904,9 +924,10 @@ sub palettePreset {
       )?
       (?=^$skillMarkRE|^●|\z)
       /
-      $text .= convertMark($+{mark})."$+{name}／$+{fix}$+{other}\n"
-            .($+{base} ne '' ?"2d+{$+{name}} ".convertMark($+{mark})."$+{name}$+{other}\n":'')
-            .skillNote($+{head},$+{name},$+{note})."\n";
+        my $name = normalizePaletteVariableName($+{name}, 1);
+        $text .= convertMark($+{mark})."$+{name}／$+{fix}$+{other}\n"
+              .($+{base} ne '' ?"2d+{$name} ".convertMark($+{mark})."$+{name}$+{other}\n":'')
+              .skillNote($+{head},$name,$+{note})."\n";
       /megix;
   }
 
@@ -958,7 +979,7 @@ sub palettePresetSimple {
 
   my $text = palettePreset($tool, $type, $manualPalette, $buffs);
   my %propaty;
-  foreach (paletteProperties($tool,$type)){
+  foreach (paletteProperties($tool,$type,linksFormatted => 1)){
     if($_ =~ /^\/\/(.+?)=(.*)$/){
       $propaty{$1} = $2;
     }
@@ -987,8 +1008,8 @@ my %stt_id_to_name = (
   F => '精神',
 );
 sub paletteProperties {
-  my $tool = shift;
-  my $type = shift;
+  my ($tool, $type, %opt) = @_;
+  my $linksFormatted = $opt{linksFormatted};
   my @propaties;
   ## PC
   if  (!$type){
@@ -1013,12 +1034,12 @@ sub paletteProperties {
     foreach my $class (@classNames){
       my $id = $classData{$class}{id};
       next if !$::pc{'lv'.$id};
-      my $name = paletteClassName($class);
+      my $name = paletteClassName($class, $linksFormatted);
       push @propaties, "//$name=$::pc{'lv'.$id}";
       push @classes_en, "//".uc($id)."={$name}";
     }
     foreach my $num (1..($::pc{commonClassNum}||10)){
-      my $name = normalizePaletteClassName($::pc{"commonClass$num"});
+      my $name = normalizePaletteClassName($::pc{"commonClass$num"}, $linksFormatted);
       push @propaties, "//$name=$::pc{'lvCommon'.$num}" if $name;
     }
     push @propaties, '';
@@ -1065,7 +1086,7 @@ sub paletteProperties {
     foreach my $class (@classNames){
       my $c_id = $classData{$class}{id};
       next if !$classData{$class}{package} || !$::pc{'lv'.$c_id};
-      my $className = paletteClassName($class);
+      my $className = paletteClassName($class, $linksFormatted);
       my %data = %{$classData{$class}{package}};
       foreach my $p_id (sort{$data{$a}{stt} cmp $data{$b}{stt} || $data{$a} cmp $data{$b}} keys %data){
         my $name = $className.$data{$p_id}{name};
@@ -1080,8 +1101,8 @@ sub paletteProperties {
       next if !($classData{$class}{magic}{jName} || $classData{$class}{craft}{stt});
       my $id = $classData{$class}{id};
       next if !$::pc{'lv'.$id};
-      my $className = paletteClassName($class);
-      my $name = $classData{$class}{craft}{power} || $classData{$class}{magic}{jName} || $classData{$class}{craft}{jName};
+      my $className = paletteClassName($class, $linksFormatted);
+      my $name = $classData{$class}{craft}{power} || paletteMagicVariableName($class, $linksFormatted);
       my $stt = $classData{$class}{craft}{stt} || '知力';
       my $own = $::pc{'magicPowerOwn'.$id} ? "+2" : "";
       my $add;
@@ -1109,7 +1130,7 @@ sub paletteProperties {
       $::pc{'weapon'.$_.'Crit'} = normalizeCrit $::pc{'weapon'.$_.'Crit'};
 
       my $class = $equipmentClass{"weapon${_}Class"};
-      my $className = paletteClassName($class);
+      my $className = paletteClassName($class, $linksFormatted);
       my $category = $::pc{"weapon${_}Category"};
       my $partNum = $::pc{"weapon${_}Part"};
 
@@ -1188,7 +1209,7 @@ sub paletteProperties {
         my $basetext;
         if   ($category eq 'クロスボウ'){ $basetext = $::SW2_0 ? '' : "{$className}"; }
         elsif($category eq 'ガン'      ){ $basetext = "{魔動機術}"; }
-        elsif($classData{$class}{accUnlock}{dmg} eq 'power'){ $basetext = '{'.($classData{$class}{magic}{jName} || $classData{$class}{craft}{power} || $classData{$class}{craft}{jName}).'}' }
+        elsif($classData{$class}{accUnlock}{dmg} eq 'power'){ $basetext = '{'.($classData{$class}{craft}{power} || paletteMagicVariableName($class, $linksFormatted)).'}' }
         else { $basetext = "{$className}+(${str}+{筋力増強})/6"; }
         $basetext .= addNum($dmgMod);
         push @propaties, "//追加D$_=(${basetext}+".($::pc{'weapon'.$_.'Dmg'}||0).")";
@@ -1201,7 +1222,7 @@ sub paletteProperties {
       next if ($::pc{"defenseTotal${i}Eva"} eq '');
 
       my $class = $equipmentClass{"evasionClass${i}"};
-      my $className = paletteClassName($class);
+      my $className = paletteClassName($class, $linksFormatted);
       my $id = $classData{$class}{id};
       my $partNum = $::pc{"evasionPart$i"};
       my $partName = $::pc{"evasionPart${i}Name"} = $::pc{"part${partNum}Name"};
@@ -1288,7 +1309,10 @@ sub paletteProperties {
     $skills =~ s/\|/｜/g;
     $skills =~ s/<br>/\n/g;
     $skills = convertFairyAttribute($skills) if $::pc{taxa} eq '妖精';
-    $skills =~ s/^(?:$skillMarkRE)+(.+?)(?:限定)?(?:[0-9]+(?:レベル|LV)|\(.+\))*[\/／](?:魔力)([0-9]+)[(（][0-9]+[）)]/push @propaties, "\/\/$1=$2";/megi;
+    $skills =~ s/^(?:$skillMarkRE)+(.+?)(?:限定)?(?:[0-9]+(?:レベル|LV)|\(.+\))*[\/／](?:魔力)([0-9]+)[(（][0-9]+[）)]/
+      my $name = normalizePaletteVariableName($1, $linksFormatted);
+      push @propaties, "\/\/$name=$2";
+    /megi;
 
     $skills =~ s/^
       (?<head>
@@ -1311,7 +1335,10 @@ sub paletteProperties {
         (?<note>[\s\S]*?)
       )?
       (?=^$skillMarkRE|^●|\z)
-      /push @propaties, "\/\/$+{name}=$+{value}";push @propaties, skillNoteP($+{name},$+{note});/megix;
+      /
+        my $name = normalizePaletteVariableName($+{name}, $linksFormatted);
+        push @propaties, "\/\/$name=$+{value}", skillNoteP($name, $+{note});
+      /megix;
   }
 
   return @propaties;

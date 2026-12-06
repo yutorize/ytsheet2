@@ -70,7 +70,7 @@ sub outputChatPalette {
   else { $pc{chatPalette} =~ s/\\n/<br>/gi; }
 
   my $properties;
-  $properties .= $_."\n" foreach( $pc{chatPalettePropertiesAll} ? paletteProperties($tool,$type) : filterByUsedOnly($pc{chatPalette},$tool,$type) );
+  $properties .= $_."\n" foreach( $pc{chatPalettePropertiesAll} ? paletteProperties($tool,$type,linksFormatted => 1) : filterByUsedOnly($pc{chatPalette},$tool,$type) );
 
   $properties =~ s/\n+$//g;
 
@@ -158,7 +158,7 @@ sub outputChatPaletteTemplate {
   $json{preset} = preparePalettePreset(\%pc, $type, preview => 1);
   $json{preset} =~ s/<br>/\\n/gi if $pc{paletteTool};
   if(!$pc{paletteTool}){ $json{preset} = swapWordAndCommand($json{preset}); }
-  $json{properties} .= "$_\n" foreach( paletteProperties($tool,$type) );
+  $json{properties} .= "$_\n" foreach( paletteProperties($tool,$type,linksFormatted => 1) );
 
   $json{unitStatus} = createUnitStatus(\%pc);
   print "Content-type: application/json; charset=UTF-8\n\n";
@@ -174,10 +174,17 @@ sub preparePalettePreset {
 
   my %urlIndex;
   my $removeTags = $pc->{paletteRemoveTags};
+  my %variableNameFields = (
+    sw2 => qr/\A(?:magicPowerNameFC[0-9]+|skills)\z/,
+    dx3 => qr/\A(?:skill(?:Ride|Art|Know|Info)[0-9]+Name|weapon[0-9]+Skill)\z/,
+    gc  => qr/\A(?:skill[A-Za-z]+[0-9]+LabelBranch|weaponTotalSkill|(?:action|reaction)Set[0-9]+Skill)\z/,
+  );
+  my $variableNameFields = $variableNameFields{$set::game};
   foreach my $key (keys %$pc){
     my $className = $set::game eq 'sw2' && $key =~ /\A(?:commonClass[0-9]+|freeClass[0-9]+Name)\z/;
     $pc->{$key} = formatPaletteText($pc->{$key}, $removeTags, %opt,
-      urlMarker => $urlMarker, urlIndex => \%urlIndex, className => $className);
+      urlMarker => $urlMarker, urlIndex => \%urlIndex, className => $className,
+      omitRuby => $className || ($variableNameFields && $key =~ $variableNameFields));
   }
 
   my $preset = buildPalettePreset($pc, $type);
@@ -247,7 +254,7 @@ sub filterByUsedOnly {
   my $tool = shift;
   my $type = shift;
   my %used;
-  my @propaties_in = paletteProperties($tool,$type);
+  my @propaties_in = paletteProperties($tool,$type,linksFormatted => 1);
   my @propaties_out;
   my $hit = 1;
   foreach (0 .. 100){
@@ -309,6 +316,7 @@ sub formatPaletteText {
   if($removeTags){
     my $lineBreak = $opt{preview} ? '<br>' : '&lt;br&gt;';
     $text = unescapeTags($text =~ s/\Q$lineBreak\E/{BREAKTAG}/gr);
+    $text = removeRuby($text) if $opt{omitRuby};
     my @parts = split /<a href="([^"]*)"(?: target="_blank")?>(.*?)<\/a>/s, $text, -1;
     my $plainText = removeTags(shift(@parts) // '');
     while(@parts){
