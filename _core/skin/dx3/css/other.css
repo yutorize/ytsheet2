@@ -1,49 +1,5 @@
 @charset "utf-8";
 
-/* 編集 */
-body[data-sheet-type="other"] #name-form:has(#other-page-title[hidden]) {
-  grid-template-columns: 1fr;
-  #player-name { border: 0; }
-}
-#other-classification dl,
-.other-form dl:not(.record-link-id, .other-effect) {
-  display: grid;
-  grid-template-columns: 8em minmax(0, 1fr);
-  align-items: center;
-}
-#other-classification fieldset {
-  min-inline-size: 0;
-}
-#other-classification .other-effect-flags {
-  padding: .25em 0 .25em 8em;
-}
-.other-form .other-form-name dd,
-.other-field :is(dt, dd) {
-  display: flex;
-  align-items: center;
-}
-.other-field .handle:not([hidden]) {
-  padding: 0 .25em;
-  cursor: grab;
-}
-.other-form .other-field input:read-only {
-  text-align: left;
-}
-.other-form .other-effect {
-  margin-top: .5em;
-}
-.other-form .other-effect textarea {
-  min-height: 6em;
-}
-.other-form button[data-other-add-field]:not([hidden]) {
-  margin: .3em 0;
-}
-@media screen and (width <= 735px){
-  #other-classification .other-effect-flags {
-    padding-left: 0;
-  }
-}
-
 /* 閲覧 */
 #other #other-author {
   margin: .5em;

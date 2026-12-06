@@ -1163,3 +1163,123 @@ body[data-sheet-type="unit"] {
     }
   }
 }
+
+
+
+/* // その他データ
+---------------------------------------------------------------------------------------------------- */
+body[data-sheet-type="other"] {
+  div.box {
+    margin: var(--box-v-gap) 0;
+    overflow-x: auto;
+  }
+  [hidden] + #player-name {
+    border-left: none;
+  }
+  #other-classification {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    grid-gap: .5rem;
+
+    padding: 0 .5rem;
+
+    dl {
+      display: grid;
+      grid-template-columns: max-content 12em;
+      grid-gap: .5rem;
+      align-items: start;
+      > dt {
+        padding-top: 2px;
+      }
+    }
+  }
+  div.input-data {
+    padding: 1rem;
+    
+    &.other-form > h2 {
+      margin: -1rem -1rem .5em;
+    }
+    &.other-form > h3 {
+      margin-top: 1em;
+    }
+  }
+  div.input-data dl {
+    display: flex;
+
+    >  dt {
+      position: relative;
+      width: 6em;
+      margin-right: 1em;
+      text-align-last: justify;
+    }
+    > dt::after {
+      content: ':';
+      position: absolute;
+      display: inline-block;
+      width: 1em;
+      text-align: center;
+      font-weight: normal;
+    }
+    > dd {
+      flex-grow: 1;
+      text-align: left;
+    }
+    > dd input {
+      max-width: 14em;
+    }
+    &.other-form-name dd input {
+      max-width: 26em;
+    }
+  }
+  .other-field-list {
+    dl.other-field {
+      display: grid;
+      grid-template-columns: 9em minmax(0,1fr);
+      align-items: center;
+      > dt {
+        width: auto;
+        padding-top: 0;
+        white-space: nowrap;
+        .handle {
+          cursor: ns-resize;
+          align-self: center;
+          flex-shrink: 0;
+          touch-action: none;
+          user-select: none;
+          &:not([hidden]) {
+            display: inline-block;
+            width: 1.5em;
+            text-align: center;
+            text-align-last: center;
+          }
+        }
+      }
+      > dt input {
+        min-width: 0;
+        text-align: left;
+        text-align-last: left;
+        .handle:not([hidden]) + & {
+          width: calc(100% - 1.5em - 4px);
+        }
+      }
+      > dd {
+        display: flex;
+        > input {
+          flex: 1;
+        }
+      }
+      & [data-other-remove-field] {
+        font-size: 80%;
+        padding: 3px;
+        margin: 2px;
+      }
+    }
+  }
+  button[data-other-add-field] {
+    margin: .5em var(--box-h-gap);
+  }
+  textarea {
+    height: 6em;
+    padding: 2px;
+  }
+}

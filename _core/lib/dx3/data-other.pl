@@ -19,8 +19,8 @@ my @categories = (
   [special   => 'スペシャルアイテム'],
   [customize => 'アイテムカスタマイズ'],
   [effect    => 'エフェクト'],
-  [elois     => 'Eロイス'],
   [dlois     => 'Dロイス'],
+  [elois     => 'Eロイス'],
 );
 my %categoryNames = map { @$_ } @categories;
 my @itemCategories = qw/general unique special customize/;

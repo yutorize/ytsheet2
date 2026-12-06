@@ -4,9 +4,11 @@ use utf8;
 use open ":utf8";
 use JSON::PP ();
 
+### ライブラリ読み込み ###############################################################################
 require $set::data_syndrome;
 require $::core_dir . '/lib/dx3/data-other.pl';
 
+### データ読み込み ###################################################################################
 my $records = data::dx3_other::recordList();
 my ($data, undef, $message, $latest) = loadSheetData(
   $::mode eq 'edit' ? $records->lastNumberKey() : (),
@@ -14,6 +16,8 @@ my ($data, undef, $message, $latest) = loadSheetData(
 our %pc = %$data;
 our $isNewSheet = isNewSheet();
 if(my $formError = $records->normalizeForm(\%pc, allowInvalidIds => 1)){ error($formError); }
+
+### 初期設定 --------------------------------------------------
 if($isNewSheet){
   $pc{author} = (getPlayerName($::LOGIN_ID))[0];
   $pc{protect} ||= $::LOGIN_ID ? 'account' : 'password';
@@ -29,6 +33,7 @@ $pc{$_} = escapeThanSign($pc{$_}) foreach grep { defined $pc{$_} } @effectKeys;
 setDefaultColors(\%pc);
 $message = applyMessageName($message, $sheetName);
 
+### フォーム表示 #####################################################################################
 print renderEditPageStart(
   title => (removeTags removeRuby unescapeTags $sheetName),
   extraJsTop => qq|<script src="$::core_dir/lib/edit-record-list.js?$::ver" defer></script>|,
@@ -54,7 +59,7 @@ print <<"HTML";
       <div id="other-page-title" @{[ $single ? 'hidden' : '' ]}>
         <dl><dt>ページタイトル<dd>@{[ input 'otherPageTitle', 'text', 'setOtherName', ($single ? 'disabled' : '') ]}</dl>
       </div>
-      <dl id="player-name"><dt>製作者<dd>@{[ input 'author' ]}</dl>
+      <dl id="player-name"><dt>データ製作者<dd>@{[ input 'author' ]}</dl>
     </div>
     <div class="box in-toc" id="other-classification" data-content-title="分類">
       <dl><dt><label for="other-category">大分類</label>
@@ -89,7 +94,7 @@ sub renderOtherFields {
   local $pc{"${prefix}otherDataNum"} = scalar @rows;
   return <<~"HTML";
     <dl class="other-form-name">
-      <dt>名称<dd>【@{[ input "${prefix}otherName", 'text', 'setOtherName', 'aria-label="名称" required' ]}】
+      <dt>名称<dd>@{[ input "${prefix}otherName", 'text', 'setOtherName', 'aria-label="名称" required' ]}
     </dl>
     <dl><dt>項目ラベル
       <dd>@{[ checkbox "${prefix}otherDataCustom", '自由記入', '', 'data-other-custom' ]}
@@ -112,7 +117,7 @@ sub renderOtherFieldRow {
   return <<~"HTML";
     <dl class="other-field">
       <dt>
-        <span class="handle" aria-hidden="true" title="ドラッグして並べ替え" hidden>≡</span>
+        <span class="handle" aria-hidden="true" title="ドラッグして並べ替え" hidden></span>
         <input type="text"$label aria-label="項目ラベル" data-other-label readonly>
       <dd>
         <input type="text"$value aria-label="項目の値" data-other-value>
