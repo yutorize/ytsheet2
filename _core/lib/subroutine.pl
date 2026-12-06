@@ -959,6 +959,37 @@ sub normalizeListName {
   return truncateListText($text, $max);
 }
 
+my $recordListDisplaySeparator = '␞';
+my $recordListSeparator = '␟';
+sub joinRecordListValues {
+  return join $recordListSeparator, map { escapeThanSign(escapeSeparator($_)) } @_;
+}
+sub limitRecordListCount {
+  my @values = deduplicate(grep { length } @_);
+  splice @values, 100 if @values > 100;
+  return @values;
+}
+sub splitRecordListValues {
+  my $field = shift // '';
+  return map { unescapeSeparator($_) }
+    split /\Q$recordListSeparator\E/, $field, -1;
+}
+sub formatRecordListNames {
+  my ($displayName, $hasPageTitle, @names) = @_;
+  $displayName = normalizeListName($displayName, undef, 108);
+  @names = map { normalizeListName($_, undef, 108) } @names;
+
+  # 検索用の名前と山括弧の表記をそろえてから重複を除く。
+  unshift @names, escapeThanSign($displayName) unless $hasPageTitle;
+  @names = limitRecordListCount(@names);
+
+  my $field = joinRecordListValues(@names);
+  # 先頭の名称が空欄のときも、空の表示名を検索用の名称と分ける。
+  return joinRecordListValues($displayName).$recordListDisplaySeparator.$field
+    if $hasPageTitle || ($displayName eq '' && @names);
+  return $field;
+}
+
 sub listTextPrefix {
   my ($text, $max) = @_;
   # escapePcDataで生成する文字参照は1文字分として数える。
@@ -1056,8 +1087,16 @@ sub unescapeSeparator {
 
 
 ### タグ変換 --------------------------------------------------
+sub sheetRecordSelector {
+  my ($type) = @_;
+  return $set::lib_type{$type}{selectRecord} if defined($type) && exists $set::lib_type{$type};
+  return;
+}
+sub hasRecordSheets {
+  return any { $_->{selectRecord} } values %set::lib_type;
+}
 sub sheetLinkPattern {
-  my $record = $set::game eq 'sw2' ? qr{(?:/(?<recordId>[A-Za-z0-9_-]+))?} : '';
+  my $record = hasRecordSheets() ? qr{(?:/(?<recordId>[A-Za-z0-9_-]+))?} : '';
   # 表示名の角括弧は対応する組だけを含め、タグを閉じる括弧を越えない。
   return qr{
     \[
@@ -1596,15 +1635,16 @@ sub importSheetData {
   }
 
   ## 同じゆとシートⅡ
-  my $recordLinkId = $set::game eq 'sw2' ? $params->param('record') : undef;
+  my $hasRecordSheets = hasRecordSheets();
+  my $recordLinkId = $hasRecordSheets ? $params->param('record') : undef;
   my $log = $params->param('log');
   my $sameInstall = ($base =~ s{/index\.cgi\z}{/}r) eq ($self =~ s{/index\.cgi\z}{/}r);
   my $hasLocalId = $sameInstall && defined($id) && $id ne '';
   my $localByUrl = $base eq $self || ($OPT{useLog} && $log) || defined($recordLinkId);
-  my ($file, $type, $author) = $hasLocalId && ($localByUrl || exists $set::lib_type{i} || exists $set::lib_type{a})
+  my ($file, $type, $author) = $hasLocalId && ($localByUrl || $hasRecordSheets)
     ? findSheet($id) : ();
-  my $isRecordSheet = ($type // '') eq 'i' || ($type // '') eq 'a';
-  if($hasLocalId && ($localByUrl || $isRecordSheet)){
+  my $selectRecord = sheetRecordSelector($type);
+  if($hasLocalId && ($localByUrl || $selectRecord)){
     unless($file){
       return $returnError->('404:コンバート元のゆとシートⅡのデータが見つかりませんでした。URLに誤りがあるか、データが削除されている可能性があります。');
     }
@@ -1633,8 +1673,8 @@ sub importSheetData {
       }
     }
     my $sheetURL = $self.'?id='.CGI::escape($id);
-    $log ||= $params->param('backup') if $type eq 'a' && defined $recordLinkId;
-    if($log && ($OPT{useLog} || $isRecordSheet)){
+    $log ||= $params->param('backup') if ($type eq 'a' || $type eq 'd') && defined $recordLinkId;
+    if($log && ($OPT{useLog} || $selectRecord)){
       my @logLines = readSheetRecordLines($dataDir, $file, 'logs', $log, softError => 1);
       return $returnError->('404:指定された過去ログが見つかりませんでした。') unless @logLines;
 
@@ -1644,10 +1684,8 @@ sub importSheetData {
       @pc{@latestKeys} = @latestValues;
       $sheetURL .= '&log='.CGI::escape($log);
     }
-    if($isRecordSheet && defined $recordLinkId){
-      my ($record, $message) = $type eq 'a'
-        ? selectMagicData(\%pc, $recordLinkId)
-        : selectItemData(\%pc, $recordLinkId);
+    if($selectRecord && defined $recordLinkId){
+      my ($record, $message) = $selectRecord->(\%pc, $recordLinkId);
       return $returnError->($message) unless $record;
       %pc = %$record;
       $sheetURL = sheetURLWithRecord($sheetURL, $recordLinkId);

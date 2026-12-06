@@ -1,0 +1,69 @@
+################## その他データ表示 ##################
+use strict;
+use utf8;
+use open ":utf8";
+
+require $::core_dir . '/lib/dx3/data-other.pl';
+
+my $records = data::dx3_other::recordList();
+my $recordLinkId;
+my ($data, $SHEET) = setupViewBase(
+  groups => [],
+  unescapeLinesRe => qr/\A(?:other[0-9]+_)?otherEffect\z/,
+  unescapeSkipKeys => [$records->orderKey()],
+  nameSub => sub {
+    my ($pc) = @_;
+    $recordLinkId = selectViewRecord($pc, $records, sheetRecordSelector('d'));
+    $pc->{titleName} = $records->sheetName($pc);
+    $pc->{encodedNameLetter} = join '', ($pc->{otherPageTitle} // ''),
+      map { $pc->{"${_}otherName"} // '' } $records->prefixes($pc);
+  },
+  logListSub => sub { setRecordLogLinks(@_, $records, $recordLinkId); },
+);
+our %pc = %$data;
+setRecordViewParams($SHEET, $recordLinkId, $pc{otherName});
+
+my $fullyHidden = $pc{forbiddenMode} && $pc{forbidden} eq 'all';
+my $sheetUrl = $pc{modeDownload} || $fullyHidden ? undef : sheetViewURL();
+my @prefixes = $records->prefixes(\%pc);
+my @linkIds = $records->order(\%pc);
+my $multiple = @prefixes > 1;
+my @entries;
+unless($fullyHidden){
+  foreach my $index (0 .. $#prefixes){
+    my $prefix = $prefixes[$index];
+    my $linkId = $linkIds[$index];
+    my $name = $pc{"${prefix}otherName"} // '';
+    push @entries, {
+      NAME => renderCharacterName($name),
+      TOC_NAME => removeTags(removeRuby($name)),
+      ANCHOR => $linkId // 'row-'.($index + 1),
+      SINGLE_VIEW_URL => $multiple && defined($sheetUrl) && defined($linkId) ? "$sheetUrl&record=$linkId" : undef,
+      EFFECT => $pc{"${prefix}otherEffect"},
+      EFFECT_HEADING => $pc{"head_${prefix}otherEffect"} // '効果',
+      Fields => $pc{forbiddenMode} ? [] : [data::dx3_other::rows(\%pc, $prefix)],
+    };
+  }
+}
+my $category = $pc{category} // '';
+my $title = $fullyHidden ? '非公開データ' : $records->sheetName(\%pc) // '';
+$SHEET->param(
+  RecordEntries => \@entries,
+  otherTitle => renderCharacterName($title),
+  multipleRecords => $multiple,
+  categoryName => data::dx3_other::categoryName($category),
+  itemSubcategory => data::dx3_other::isItemCategory($category) ? $pc{subcategory} : '',
+  effectClassification => $category eq 'effect' ? join('／', data::dx3_other::effectClassification(\%pc, 0)) : '',
+  fullSheetUrl => defined($recordLinkId) ? $sheetUrl : undef,
+);
+
+setSheetMenu();
+printFinalizedView();
+
+sub maskPcData {
+  my ($pc, $forbidden) = @_;
+  return if $forbidden eq 'all';
+  delete @$pc{grep { /\A(?:other[0-9]+_)?other(?:Effect|Data[0-9]+(?:Label|Value))\z/ } keys %$pc};
+}
+
+1;

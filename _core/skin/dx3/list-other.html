@@ -1,0 +1,46 @@
+    <article>
+      <h1>その他データ一覧</h1>
+      <a class="search-button" onclick="toggleHide('form-search')"></a>
+      <form method="get" action="./" name="search" id="form-search" class="hide">
+        <h3>検索条件</h3>
+        <input type="hidden" name="type" value="d">
+        <TMPL_IF LOGIN_ID><label class="mylist"><input type="checkbox" name="mode" value="mylist" <TMPL_IF modeMylist>checked</TMPL_IF>>マイリスト内を検索</label></TMPL_IF>
+        <dl>
+          <dt>タグ<dd><input type="text" name="tag" value="<TMPL_VAR tagInput ESCAPE=HTML>">
+          <dt>名称<dd><input type="text" name="name" value="<TMPL_VAR nameInput ESCAPE=HTML>">
+          <dt>製作者<dd><input type="text" name="author" value="<TMPL_VAR authorInput ESCAPE=HTML>">
+          <dt>大分類<dd><select name="category"><option value="">すべて<TMPL_LOOP Categories><option value="<TMPL_VAR ID>" <TMPL_VAR SELECTED>><TMPL_VAR NAME></TMPL_LOOP></select>
+          <dt>小分類<dd><input type="text" name="sub" value="<TMPL_VAR subInput ESCAPE=HTML>">
+        </dl>
+        <p class="right"><input type="submit" value="検索"></p>
+      </form>
+      <script src="<TMPL_VAR coreDir>/skin/_common/js/list.js?<TMPL_VAR ver>" defer></script>
+      <TMPL_IF searchSummary><dl class="search-summary"><dt>検索結果<dd><TMPL_VAR searchSummary></dl></TMPL_IF>
+      <TMPL_INCLUDE NAME="../_common/list-empty.html">
+      <TMPL_LOOP Lists>
+      <section class="list other">
+        <TMPL_VAR PAGER>
+        <table>
+          <thead><tr>
+            <th class="name"><a href="./?type=d<TMPL_VAR qLinks ESCAPE=HTML>&amp;sort=name">名称</a>
+            <th class="author"><a href="./?type=d<TMPL_VAR qLinks ESCAPE=HTML>&amp;sort=author">製作者</a>
+            <th class="category"><span>大分類</span>
+            <th class="sub"><span>小分類</span>
+            <th class="date"><a href="./?type=d<TMPL_VAR qLinks ESCAPE=HTML>&amp;sort=date">更新日時</a>
+          </thead>
+          <tbody>
+          <TMPL_LOOP Lines><tr<TMPL_IF HIDE> class="hide"</TMPL_IF>>
+            <td class="name"><a href="./?id=<TMPL_VAR ID>"><TMPL_VAR NAME></a>
+            <td class="author"><TMPL_VAR AUTHOR>
+            <td class="category"><TMPL_VAR CATEGORY>
+            <td class="sub"><TMPL_VAR SUB>
+            <td class="tags"><TMPL_VAR TAGS></td>
+            <td class="date"><div><TMPL_VAR DATE></div>
+          </TMPL_LOOP>
+          </tbody>
+        </table>
+        <TMPL_VAR PAGER>
+      </section>
+      </TMPL_LOOP>
+    </article>
+    <div id="page-top-button"><a href="#"></a></div>

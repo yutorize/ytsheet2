@@ -1,0 +1,158 @@
+"use strict";
+
+const gameSystem = 'dx3';
+const classification = document.getElementById('other-classification');
+const itemOptions = document.getElementById('other-item-options');
+const effectOptions = document.getElementById('other-effect-options');
+const subcategorySelect = itemOptions.querySelector('select');
+const otherForms = document.getElementById('other-forms');
+const otherFieldTemplate = document.getElementById('other-field-template');
+const otherSchema = JSON.parse(document.getElementById('other-data-presets').textContent);
+const otherFieldUpdates = new WeakMap();
+const emptyPreset = [];
+let otherRecords;
+
+window.addEventListener('load', () => {
+  restoreFreeSelection(subcategorySelect);
+  restoreFreeSelection(effectOptions.querySelector('select'));
+  otherRecords = new RecordListEditor(document.getElementById('other-records'), {
+    setupRecord: setupOtherRecord,
+    onChange: count => {
+      document.getElementById('other-page-title').hidden = count <= 1;
+      form.otherPageTitle.disabled = count <= 1;
+      setOtherName();
+    },
+  });
+  classification.addEventListener('input', updateOtherClassification);
+  updateOtherClassification();
+  changeColor();
+  deleteLoadingArea();
+});
+
+function restoreFreeSelection(select) {
+  if(select.selectedOptions[0]?.dataset.free !== 'fixed'){ return; }
+  select.nextElementSibling.value = select.value;
+  select.querySelector('option[data-free="input"]').selected = true;
+  selectInputCheck(select);
+}
+
+function formCheck() {
+  if(!form.category.value){
+    alert('大分類を選択してください。');
+    form.category.focus();
+    return false;
+  }
+  const names = Array.from(otherForms.children, record => form.elements[record.dataset.recordName]);
+  const emptyName = names.find(input => input.value.trim() === '');
+  if(emptyName){
+    alert('名称を入力してください。');
+    emptyName.focus();
+    return false;
+  }
+  return otherRecords.validateLinkIds() && formPasswordCheck();
+}
+
+function setOtherName() {
+  const pageTitle = form.otherPageTitle;
+  const useTitle = !pageTitle.disabled && pageTitle.value.trim() !== '';
+  setName(useTitle ? pageTitle.name : otherForms.firstElementChild.dataset.recordName);
+}
+
+function updateOtherClassification() {
+  const category = form.category.value;
+  itemOptions.hidden = itemOptions.disabled = !otherSchema.itemCategories.includes(category);
+  effectOptions.hidden = effectOptions.disabled = category !== 'effect';
+  for(const record of otherForms.children){ otherFieldUpdates.get(record)(); }
+}
+
+function otherPreset() {
+  const choices = otherSchema.presets[form.category.value];
+  if(!choices){ return emptyPreset; }
+  const subcategory = subcategorySelect.selectedOptions[0]?.dataset.free === 'input'
+    ? subcategorySelect.nextElementSibling.value : subcategorySelect.value;
+  return Object.hasOwn(choices, subcategory) ? choices[subcategory] : choices[''];
+}
+
+function createOtherField(label = '', value = '') {
+  const row = otherFieldTemplate.content.firstElementChild.cloneNode(true);
+  row.querySelector('[data-other-label]').value = label;
+  row.querySelector('[data-other-value]').value = value;
+  return row;
+}
+
+function setupOtherRecord(record) {
+  const prefix = record.dataset.recordName.slice(0, -4);
+  const list = record.querySelector('[data-other-fields]');
+  const count = record.querySelector('[data-other-count]');
+  const custom = record.querySelector('[data-other-custom]');
+  const add = record.querySelector('[data-other-add-field]');
+  const previousValues = new Map();
+  let activePreset;
+
+  function describeValue(row) {
+    const label = row.querySelector('[data-other-label]').value;
+    row.querySelector('[data-other-value]').setAttribute('aria-label', `${label || '項目'}の値`);
+  }
+
+  function syncFields() {
+    Array.from(list.children).forEach((row, index) => {
+      const field = `${prefix}Data${index + 1}`;
+      const label = row.querySelector('[data-other-label]');
+      label.name = field + 'Label';
+      label.readOnly = !custom.checked;
+      row.querySelector('[data-other-value]').name = field + 'Value';
+      row.querySelector('.handle').hidden = !custom.checked;
+      row.querySelector('[data-other-remove-field]').hidden = !custom.checked;
+      describeValue(row);
+    });
+    count.value = list.children.length;
+  }
+
+  function fieldsChanged() {
+    syncFields();
+    count.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  const sortable = Sortable.create(list, {
+    animation: 150,
+    handle: '.handle',
+    onUpdate: fieldsChanged,
+  });
+  function updateFields() {
+    const preset = custom.checked ? null : otherPreset();
+    if(preset === activePreset){ return; }
+    if(preset){
+      // プリセット変更で一時的に消えた値も、編集中に元の分類に戻せる。
+      for(const row of Array.from(list.children).reverse()){
+        previousValues.set(row.querySelector('[data-other-label]').value, row.querySelector('[data-other-value]').value);
+      }
+      list.replaceChildren(...preset.map(label => createOtherField(label, previousValues.get(label))));
+    }
+    activePreset = preset;
+    add.hidden = !custom.checked;
+    sortable.option('disabled', !custom.checked);
+    syncFields();
+  }
+  otherFieldUpdates.set(record, updateFields);
+  updateFields();
+
+  custom.addEventListener('change', updateFields);
+  add.addEventListener('click', () => {
+    const row = createOtherField();
+    list.append(row);
+    fieldsChanged();
+    row.querySelector('[data-other-label]').focus();
+  });
+  list.addEventListener('input', event => {
+    if(event.target.matches('[data-other-label]')){ describeValue(event.target.closest('.other-field')); }
+  });
+  list.addEventListener('click', event => {
+    if(!event.target.matches('[data-other-remove-field]')){ return; }
+    const row = event.target.closest('.other-field');
+    if(Array.from(row.querySelectorAll('input')).some(input => input.value !== '') && !confirm(delConfirmText)){ return; }
+    const nextRow = row.nextElementSibling ?? row.previousElementSibling;
+    row.remove();
+    fieldsChanged();
+    (nextRow?.querySelector('[data-other-remove-field]') ?? add).focus();
+  });
+}

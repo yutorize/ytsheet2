@@ -1,0 +1,87 @@
+@charset "utf-8";
+
+/* 編集 */
+body[data-sheet-type="other"] #name-form:has(#other-page-title[hidden]) {
+  grid-template-columns: 1fr;
+  #player-name { border: 0; }
+}
+#other-classification dl,
+.other-form dl:not(.record-link-id, .other-effect) {
+  display: grid;
+  grid-template-columns: 8em minmax(0, 1fr);
+  align-items: center;
+}
+#other-classification fieldset {
+  min-inline-size: 0;
+}
+#other-classification .other-effect-flags {
+  padding: .25em 0 .25em 8em;
+}
+.other-form .other-form-name dd,
+.other-field :is(dt, dd) {
+  display: flex;
+  align-items: center;
+}
+.other-field .handle:not([hidden]) {
+  padding: 0 .25em;
+  cursor: grab;
+}
+.other-form .other-field input:read-only {
+  text-align: left;
+}
+.other-form .other-effect {
+  margin-top: .5em;
+}
+.other-form .other-effect textarea {
+  min-height: 6em;
+}
+.other-form button[data-other-add-field]:not([hidden]) {
+  margin: .3em 0;
+}
+@media screen and (width <= 735px){
+  #other-classification .other-effect-flags {
+    padding-left: 0;
+  }
+}
+
+/* 閲覧 */
+#other #other-author {
+  margin: .5em;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.other-view-classification,
+.other-view-fields {
+  display: grid;
+  grid-template-columns: minmax(7em, .8fr) minmax(0, 3fr);
+  margin: var(--box-v-gap) 0;
+  border: 1px solid var(--box-outside-border-color);
+  > dt,
+  > dd {
+    padding: .25em .6em;
+    overflow-wrap: anywhere;
+  }
+  > dt {
+    font-weight: bold;
+    background: var(--box-head-bg-color);
+  }
+  > dd {
+    background: var(--box-base-bg-color);
+  }
+}
+.other-record {
+  margin-top: var(--box-v-gap);
+  scroll-margin-top: 5rem;
+  > h2 {
+    padding: .25em .5em;
+    background: var(--box-head-bg-color);
+  }
+}
+.other-record-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3em 1em;
+}
+.other-view-effect > dd {
+  overflow-wrap: anywhere;
+}

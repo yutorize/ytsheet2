@@ -46,6 +46,7 @@ sub createUnitStatus {
 our %multilineTargets = (
   ''  => '「容姿・経歴・その他メモ」「履歴（自由記入）」',
   'u' => '「メモ」',
+  'd' => '「効果」',
 );
 
 ### バージョンアップデート --------------------------------------------------
@@ -53,7 +54,8 @@ sub upgradeData {
   my $data = $_[0];
   my $type = $_[1];
   if   ($type eq 'e'){ return upgradeEnemyData($data) }
-  if   ($type eq 'u'){ return upgradeUnitData($data) }
+  elsif($type eq 'u'){ return upgradeUnitData($data) }
+  elsif($type eq 'd'){ return %$data }
   else               { return upgradeCharaData($data) }
 }
 sub upgradeCharaData {

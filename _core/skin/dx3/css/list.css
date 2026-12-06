@@ -25,6 +25,13 @@ main nav {
     white-space: nowrap;
   }
 }
+header nav li.head.other .icon::before,
+main nav li.other a::before {
+  content: "▤" / "";
+  display: grid;
+  place-items: center;
+  background: none;
+}
 /* // List
 ---------------------------------------------------------------------------------------------------- */
 .list table tr {
@@ -130,6 +137,26 @@ main nav {
 @media screen and (width <= 735px){
   .list.unit table tr {
     grid-template-columns: 18rem 1fr 7em 2fr 7em;
+  }
+}
+/* // List-Other
+---------------------------------------------------------------------------------------------------- */
+.list.other table tr {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, .65fr) minmax(0, 1fr) minmax(0, 1fr) 8rem;
+  grid-template-areas: "NAME AUTHOR CATEGORY SUB DATE";
+  &:has(.tags:not(:empty)) {
+    grid-template-areas:
+      "NAME AUTHOR CATEGORY SUB DATE"
+      "NAME TAGS TAGS TAGS DATE";
+  }
+  .author   { grid-area: AUTHOR; }
+  .category { grid-area: CATEGORY; }
+  .sub      { grid-area: SUB; }
+  :is(.category, .sub, .author) { overflow-wrap: anywhere; }
+}
+@media screen and (width <= 735px){
+  .list.other table tr {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, .6fr) minmax(0, 1fr) minmax(0, 1fr) 5em;
   }
 }
 /* // List-Simple

@@ -22,6 +22,8 @@
           <a href="./?<TMPL_IF mode>mode=<TMPL_VAR mode ESCAPE=URL>&</TMPL_IF><TMPL_IF tag>tag=<TMPL_VAR tagQuery>&</TMPL_IF>type=e">エネミー</a>
         <li class="unit<TMPL_IF modeListU> current</TMPL_IF>">
           <a href="./?<TMPL_IF mode>mode=<TMPL_VAR mode ESCAPE=URL>&</TMPL_IF><TMPL_IF tag>tag=<TMPL_VAR tagQuery>&</TMPL_IF>type=u"><span class="thin">ユニット／<wbr>カンパニー</span></a>
+        <li class="other<TMPL_IF modeListD> current</TMPL_IF>">
+          <a href="./?<TMPL_IF mode>mode=<TMPL_VAR mode ESCAPE=URL>&</TMPL_IF><TMPL_IF tag>tag=<TMPL_VAR tagQuery>&</TMPL_IF>type=d">その他データ</a>
       </ul>
     </nav>
     <TMPL_IF modeIndex><TMPL_INCLUDE NAME="skin-add/index-message.html"></TMPL_IF>
@@ -29,6 +31,7 @@
     <TMPL_IF modeList><TMPL_INCLUDE NAME="list-chara.html"></TMPL_IF>
     <TMPL_IF modeListE><TMPL_INCLUDE NAME="list-enemy.html"></TMPL_IF>
     <TMPL_IF modeListU><TMPL_INCLUDE NAME="list-unit.html"></TMPL_IF>
+    <TMPL_IF modeListD><TMPL_INCLUDE NAME="list-other.html"></TMPL_IF>
     <TMPL_INCLUDE NAME="../_common/form.html">
     <TMPL_IF modeInfo>
     <article>

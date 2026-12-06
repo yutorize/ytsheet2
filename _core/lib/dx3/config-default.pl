@@ -65,7 +65,7 @@ our $game = 'dx3';
   our $skin_tmpl  = $::core_dir . '/skin/dx3/index.html';      # 一覧／登録フォーム等の大枠
   our $skin_sheet = $::core_dir . '/skin/dx3/sheet-chara.html';   # キャラクターシート
 
-  # 魔物・アイテム・魔法/流派などの設定
+  # エネミー・ユニット・その他データの設定
   our %lib_type = (
     'e' => {
       listFile => $data_dir . 'enemylist.cgi',
@@ -86,6 +86,20 @@ our $game = 'dx3';
       list => $::core_dir . '/lib/dx3/list-unit.pl',
       skin => $::core_dir . '/skin/dx3/sheet-unit.html',
       sheetType => 'unit',
+    },
+    'd' => {
+      listFile => $data_dir . 'otherlist.cgi',
+      dataDir => $data_dir . 'other/',
+      edit => $::core_dir . '/lib/dx3/edit-other.pl',
+      calc => $::core_dir . '/lib/dx3/calc-other.pl',
+      view => $::core_dir . '/lib/dx3/view-other.pl',
+      list => $::core_dir . '/lib/dx3/list-other.pl',
+      skin => $::core_dir . '/skin/dx3/sheet-other.html',
+      sheetType => 'other',
+      selectRecord => sub {
+        require $::core_dir . '/lib/dx3/data-other.pl';
+        return data::dx3_other::recordList()->select(@_);
+      },
     },
   );
 

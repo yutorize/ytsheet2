@@ -1,0 +1,124 @@
+############# フォーム・その他データ #############
+use strict;
+use utf8;
+use open ":utf8";
+use JSON::PP ();
+
+require $set::data_syndrome;
+require $::core_dir . '/lib/dx3/data-other.pl';
+
+my $records = data::dx3_other::recordList();
+my ($data, undef, $message, $latest) = loadSheetData(
+  $::mode eq 'edit' ? $records->lastNumberKey() : (),
+);
+our %pc = %$data;
+our $isNewSheet = isNewSheet();
+if(my $formError = $records->normalizeForm(\%pc, allowInvalidIds => 1)){ error($formError); }
+if($isNewSheet){
+  $pc{author} = (getPlayerName($::LOGIN_ID))[0];
+  $pc{protect} ||= $::LOGIN_ID ? 'account' : 'password';
+}
+%pc = applyCustomizedInitialValues(\%pc, 'd') if $::mode eq 'blanksheet';
+
+my $sheetName = $records->sheetName(\%pc);
+my @order = $records->prepareForm(\%pc, $latest);
+my $single = @order <= 1;
+my @effectKeys = map { "${_}otherEffect" } $records->prefixes(\%pc);
+convertEscapedBrToNewlines(\%pc, @effectKeys) unless $::in{backupJSON};
+$pc{$_} = escapeThanSign($pc{$_}) foreach grep { defined $pc{$_} } @effectKeys;
+setDefaultColors(\%pc);
+$message = applyMessageName($message, $sheetName);
+
+print renderEditPageStart(
+  title => (removeTags removeRuby unescapeTags $sheetName),
+  extraJsTop => qq|<script src="$::core_dir/lib/edit-record-list.js?$::ver" defer></script>|,
+);
+print renderEditHeaderMenu(
+  tabsHtml => <<~'HTML',
+    <li onclick="sectionSelect('common');" class="sheet-main"><span>その他データ</span>
+  HTML
+);
+print qq|<aside class="message">$message</aside>| if $message;
+
+my @categoryOptions = map { $_ . '=>' . data::dx3_other::categoryName($_) } data::dx3_other::categories();
+my $itemHidden = data::dx3_other::isItemCategory($pc{category}) ? '' : 'hidden disabled';
+my $effectHidden = ($pc{category} // '') eq 'effect' ? '' : 'hidden disabled';
+print <<"HTML";
+  <section id="section-common">
+    @{[ renderProtectBlock() ]}
+    @{[ renderVisibilityBlock() ]}
+    <div class="box" id="group">
+      <dl><dt>タグ<dd>@{[ input 'tags' ]}</dl>
+    </div>
+    <div class="box in-toc" id="name-form" data-content-title="ページ情報">
+      <div id="other-page-title" @{[ $single ? 'hidden' : '' ]}>
+        <dl><dt>ページタイトル<dd>@{[ input 'otherPageTitle', 'text', 'setOtherName', ($single ? 'disabled' : '') ]}</dl>
+      </div>
+      <dl id="player-name"><dt>製作者<dd>@{[ input 'author' ]}</dl>
+    </div>
+    <div class="box in-toc" id="other-classification" data-content-title="分類">
+      <dl><dt><label for="other-category">大分類</label>
+        <dd><select id="other-category" name="category" required>@{[ option 'category', @categoryOptions ]}</select>
+      </dl>
+      <fieldset id="other-item-options" $itemHidden>
+        <dl><dt>小分類<dd>@{[ selectInput 'subcategory', '', data::dx3_other::itemSubcategories() ]}</dl>
+      </fieldset>
+      <fieldset id="other-effect-options" $effectHidden>
+        <dl><dt>シンドローム<dd>@{[ selectInput 'syndrome', '', @data::syndromes, '一般', 'レネゲイドビーイング' ]}</dl>
+        <div class="other-effect-flags">
+          @{[ checkbox 'easyEffect', 'イージーエフェクト' ]}
+          @{[ checkbox 'enemyEffect', 'エネミーエフェクト' ]}
+        </div>
+      </fieldset>
+    </div>
+    @{[ renderRecordList($records, \@order, \&renderOtherFields) ]}
+  </section>
+HTML
+
+my $schema = JSON::PP->new->canonical->encode(data::dx3_other::editorSchema());
+$schema =~ s/</\\u003c/g;
+print renderEditPageEnd(
+  notes => '©FarEast Amusement Research Co.,Ltd.「ダブルクロスThe 3rd Edition」',
+  extraHtml => qq|<script type="application/json" id="other-data-presets">$schema</script>|
+    . '<template id="other-field-template">'.renderOtherFieldRow().'</template>',
+);
+
+sub renderOtherFields {
+  my ($prefix) = @_;
+  my @rows = data::dx3_other::rows(\%pc, $prefix);
+  local $pc{"${prefix}otherDataNum"} = scalar @rows;
+  return <<~"HTML";
+    <dl class="other-form-name">
+      <dt>名称<dd>【@{[ input "${prefix}otherName", 'text', 'setOtherName', 'aria-label="名称" required' ]}】
+    </dl>
+    <dl><dt>項目ラベル
+      <dd>@{[ checkbox "${prefix}otherDataCustom", '自由記入', '', 'data-other-custom' ]}
+    </dl>
+    @{[ input "${prefix}otherDataNum", 'hidden', '', 'data-other-count' ]}
+    <div class="other-field-list" data-other-fields>
+      @{[ map { renderOtherFieldRow("${prefix}otherData".($_ + 1), $rows[$_]) } 0 .. $#rows ]}
+    </div>
+    <button type="button" data-other-add-field hidden>項目を追加</button>
+    <dl class="other-effect">
+      <dt>効果<dd>@{[ textarea "${prefix}otherEffect", '', 'aria-label="効果"' ]}
+    </dl>
+  HTML
+}
+
+sub renderOtherFieldRow {
+  my ($field, $row) = @_;
+  my $label = $row ? qq| name="${field}Label" value="$row->{LABEL}"| : '';
+  my $value = $row ? qq| name="${field}Value" value="$row->{VALUE}"| : '';
+  return <<~"HTML";
+    <dl class="other-field">
+      <dt>
+        <span class="handle" aria-hidden="true" title="ドラッグして並べ替え" hidden>≡</span>
+        <input type="text"$label aria-label="項目ラベル" data-other-label readonly>
+      <dd>
+        <input type="text"$value aria-label="項目の値" data-other-value>
+        <button type="button" data-other-remove-field hidden>削除</button>
+    </dl>
+  HTML
+}
+
+1;
