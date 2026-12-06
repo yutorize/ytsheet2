@@ -197,6 +197,20 @@ my @gunHeals = (
 
 my $skillMarkRE = "\\[[常準主補宣]\\]|[○◯〇△＞▶〆☆≫»□☑🗨]|&gt;&gt;";
 
+sub splitPaletteMonsterSkillURL {
+  my ($url, $before) = @_;
+  my $check = qr/(?:魔力)?[0-9０-９]+[(（][0-9０-９]+[)）]|必中/;
+  my $fullwidth = qr{／(?=$check|[0-9０-９])};
+  my $ascii = qr{/(?=$check)};
+  my $lineBreak = qr/<br>|&lt;br&gt;/i;
+  my ($heading) = $before =~ /(?:^|$lineBreak)(?:$skillMarkRE)+((?:(?!$lineBreak)[^\n])*)\z/m;
+  return ($url, '') if !defined($heading) || $heading =~ /$fullwidth|$ascii/;
+
+  # 能力の判定値を区切るスラッシュ以降は、URL の保護から外す。
+  return ($url, $1) if $url =~ s{($fullwidth.*)\z}{} || $url =~ s{($ascii.*)\z}{};
+  return ($url, '');
+}
+
 sub normalizeCrit {
   my $crit = shift;
   $crit =~ s/⑦|➆/7/;

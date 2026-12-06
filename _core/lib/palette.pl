@@ -182,6 +182,7 @@ sub prepareChatPalette {
     my $className = $set::game eq 'sw2' && $key =~ /\A(?:commonClass[0-9]+|freeClass[0-9]+Name)\z/;
     $pc->{$key} = formatPaletteText($pc->{$key}, $removeTags, %opt,
       urlMarker => $urlMarker, urlIndex => \%urlIndex, className => $className,
+      monsterSkills => $set::game eq 'sw2' && $type eq 'm' && $key eq 'skills',
       omitRuby => $className || ($variableNameFields && $key =~ $variableNameFields));
   }
 
@@ -323,6 +324,9 @@ sub formatPaletteText {
         my $suffix = '';
         if($opt{className} && $+[0] == length($text) && $url =~ s/([(（].+?[）)])\z//){
           $suffix = $1;
+        }
+        elsif($opt{monsterSkills}){
+          ($url, $suffix) = splitPaletteMonsterSkillURL($url, substr($text, 0, $-[0]));
         }
         $urlIndex->{$url} //= scalar keys %$urlIndex;
         $opt{urlMarker}.$urlIndex->{$url}.';'.$suffix;
