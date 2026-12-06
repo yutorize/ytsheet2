@@ -1069,9 +1069,11 @@ sub sheetLinkPattern {
 }
 
 sub unescapeTags {
-  my $text = shift;
-  $text =~ s/&amp;/&/g;
-  $text =~ s/&quot;/"/g;
+  my ($text, %opt) = @_;
+  unless($opt{linksFormatted}){
+    $text =~ s/&amp;/&/g;
+    $text =~ s/&quot;/"/g;
+  }
   $text =~ s/&lt;br&gt;/\n/gi;
 
   #$text =~ s/\{\{([0-9\+\-\*\/\%\(\) ]+?)\}\}/s_eval($1);/eg;
@@ -1113,16 +1115,18 @@ sub unescapeTags {
 
 
   our @linkPlaceholders;
-  $text =~ s/((?:making|能力値作成(?:履歴)?)#([0-9]+(?:-[0-9]+)?))/ &generateLinkTag("?&mode=making&num=$2",$1) /egi if($set::game eq 'sw2'); # メイキングリンク
-  $text =~ s/\[\[(.+?)&gt;((?:(?!<br>)[^"])+?)\]\]/ &generateLinkTag($2,$1) /egi; # リンク
-  my $sheetLink = sheetLinkPattern();
-  $text =~ s/$sheetLink/
-    generateLinkTag(
-      "?id=$+{sheetId}" . (defined($+{recordId}) ? "&amp;record=$+{recordId}" : ''),
-      $+{label},
-    )
-  /eg; # シート内リンク
-  $text =~ s/(https?:\/\/[^\s\<]+)/ &generateLinkTag($1,$1) /egi; # 自動リンク
+  unless($opt{linksFormatted}){
+    $text =~ s/((?:making|能力値作成(?:履歴)?)#([0-9]+(?:-[0-9]+)?))/ &generateLinkTag("?&mode=making&num=$2",$1) /egi if($set::game eq 'sw2'); # メイキングリンク
+    $text =~ s/\[\[(.+?)&gt;((?:(?!<br>)[^"])+?)\]\]/ &generateLinkTag($2,$1) /egi; # リンク
+    my $sheetLink = sheetLinkPattern();
+    $text =~ s/$sheetLink/
+      generateLinkTag(
+        "?id=$+{sheetId}" . (defined($+{recordId}) ? "&amp;record=$+{recordId}" : ''),
+        $+{label},
+      )
+    /eg; # シート内リンク
+    $text =~ s/(https?:\/\/[^\s\<]+)/ &generateLinkTag($1,$1) /egi; # 自動リンク
+  }
 
   $text =~ s/'''(.+?)'''/<span class="oblique">$1<\/span>/gi; # 斜体
   $text =~ s/''(.+?)''/<b>$1<\/b>/gi;  # 太字
@@ -1132,7 +1136,7 @@ sub unescapeTags {
   $text =~ s/[|｜]([^|｜\n]+?)《(.+?)》/<ruby><rp>｜<\/rp>$1<rp>《<\/rp><rt>$2<\/rt><rp>》<\/rp><\/ruby>/gi; # なろう式ルビ
   $text =~ s/《《(.+?)》》/<span class="text-em">$1<\/span>/gi; # カクヨム式傍点
 
-  $text =~ s/\x{FFFC}(\d+)\x{FFFC}/$linkPlaceholders[$1-1]/g; # リンク後処理
+  $text =~ s/\x{FFFC}(\d+)\x{FFFC}/$linkPlaceholders[$1-1]/g unless $opt{linksFormatted}; # リンク後処理
 
   $text =~ s/\n/<br>/gi;
 
@@ -1338,6 +1342,11 @@ sub removeRuby {
   my $text = shift;
   $text =~ s#<rt>.*?</rt>|<rp>.*?</rp>##g;
   return $text;
+}
+
+sub normalizePaletteVariableName {
+  my ($text, $linksFormatted) = @_;
+  return trim(removeTags(removeRuby(unescapeTags($text // '', linksFormatted => $linksFormatted))));
 }
 
 ### 性別 --------------------------------------------------

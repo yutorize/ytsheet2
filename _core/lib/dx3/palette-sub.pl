@@ -46,17 +46,13 @@ sub palettePreset {
     $text .= "{精神}+{DB}dx(10+{CB})+{意志}+{AB} 〈意志〉判定\n";
     $text .= "{社会}+{DB}dx(10+{CB})+{交渉}+{AB} 〈交渉〉判定\n";
     $text .= "{社会}+{DB}dx(10+{CB})+{調達}+{AB} 〈調達〉判定\n";
-    foreach my $num (1 .. $::pc{skillRideNum}){
-      $text .= "{肉体}+{DB}dx(10+{CB})+{$::pc{'skillRide'.$num.'Name'}}+{AB} 〈$::pc{'skillRide'.$num.'Name'}〉判定\n" if $::pc{'skillRide'.$num.'Name'};
-    }
-    foreach my $num (1 .. $::pc{skillArtNum}){
-      $text .= "{感覚}+{DB}dx(10+{CB})+{$::pc{'skillArt'.$num.'Name'}}+{AB} 〈$::pc{'skillArt'.$num.'Name'}〉判定\n"  if $::pc{'skillArt'.$num.'Name'};
-    }
-    foreach my $num (1 .. $::pc{skillKnowNum}){
-      $text .= "{精神}+{DB}dx(10+{CB})+{$::pc{'skillKnow'.$num.'Name'}}+{AB} 〈$::pc{'skillKnow'.$num.'Name'}〉判定\n" if $::pc{'skillKnow'.$num.'Name'};
-    }
-    foreach my $num (1 .. $::pc{skillInfoNum}){
-      $text .= "{社会}+{DB}dx(10+{CB})+{$::pc{'skillInfo'.$num.'Name'}}+{AB} 〈$::pc{'skillInfo'.$num.'Name'}〉判定\n" if $::pc{'skillInfo'.$num.'Name'};
+    foreach my $skill (['Ride', '肉体'], ['Art', '感覚'], ['Know', '精神'], ['Info', '社会']){
+      my ($kind, $stt) = @$skill;
+      foreach my $num (1 .. $::pc{"skill${kind}Num"}){
+        my $label = $::pc{"skill${kind}${num}Name"};
+        my $name = normalizePaletteVariableName($label, 1);
+        $text .= "{$stt}+{DB}dx(10+{CB})+{$name}+{AB} 〈$label〉判定\n" if $name ne '';
+      }
     }
     $text .= "\n";
     if($type eq 'e'){
@@ -77,12 +73,13 @@ sub palettePreset {
       }
       foreach my $num (1 .. $::pc{weaponNum}){
         next if !$::pc{'weapon'.$num.'Name'};
-        if   ($::pc{"weapon${num}Skill"} =~ /^(白兵|回避|運転)/){ $text .= '{肉体}+';  }
-        elsif($::pc{"weapon${num}Skill"} =~ /^(射撃|知覚|芸術)/){ $text .= '{感覚}+';  }
-        elsif($::pc{"weapon${num}Skill"} =~ /^(RC|意志|知識)/)  { $text .= '{精神}+';  }
-        elsif($::pc{"weapon${num}Skill"} =~ /^(交渉|調達|情報)/){ $text .= '{社会}+';  }
+        my $skill = normalizePaletteVariableName($::pc{"weapon${num}Skill"}, 1);
+        if   ($skill =~ /^(白兵|回避|運転)/){ $text .= '{肉体}+';  }
+        elsif($skill =~ /^(射撃|知覚|芸術)/){ $text .= '{感覚}+';  }
+        elsif($skill =~ /^(RC|意志|知識)/)  { $text .= '{精神}+';  }
+        elsif($skill =~ /^(交渉|調達|情報)/){ $text .= '{社会}+';  }
         my $acc = addNum($::pc{"weapon${num}Acc"});
-        $text .= "{DB}dx(10+{CB})+{$::pc{'weapon'.$num.'Skill'}}$acc+{AB} 命中／$::pc{'weapon'.$num.'Name'}\n";
+        $text .= "{DB}dx(10+{CB})+{$skill}$acc+{AB} 命中／$::pc{'weapon'.$num.'Name'}\n";
         $text .= "d10+$::pc{'weapon'.$num.'Atk'}+{AtkB} ダメージ／$::pc{'weapon'.$num.'Name'}\n" if $::pc{'weapon'.$num.'Atk'} ne '';
       }
 
@@ -145,12 +142,9 @@ sub palettePreset {
 
 ### プリセット（シンプル） ###########################################################################
 sub palettePresetSimple {
-  my $tool = shift;
-  my $type = shift;
-  
-  my $text = palettePreset($tool,$type);
+  my ($text, $properties) = @_;
   my %propaty;
-  foreach (paletteProperties($tool,$type)){
+  foreach (@$properties){
     if($_ =~ /^\/\/(.+?)=(.*)$/){
       $propaty{$1} = $2;
     }
@@ -159,7 +153,7 @@ sub palettePresetSimple {
   while ($hit){
     $hit = 0;
     foreach(keys %propaty){
-      if($text =~ s/\{$_\}/$propaty{$_}/i){ $hit = 1 }
+      if($text =~ s/\Q{$_}\E/$propaty{$_}/i){ $hit = 1 }
     }
   }
   1 while $text =~ s/\([+\-*0-9]+\)/s_eval($&)/egi;
@@ -169,8 +163,7 @@ sub palettePresetSimple {
 
 ### デフォルト変数 ###################################################################################
 sub paletteProperties {
-  my $tool = shift;
-  my $type = shift;
+  my ($tool, $type, %opt) = @_;
   my @propaties;
   push @propaties, "### ■能力値";
   push @propaties, "//肉体=$::pc{sttTotalBody}"  ;
@@ -187,10 +180,11 @@ sub paletteProperties {
   push @propaties, "//意志=".($::pc{skillTotalWill}     ||0);
   push @propaties, "//交渉=".($::pc{skillTotalNegotiate}||0);
   push @propaties, "//調達=".($::pc{skillTotalProcure}  ||0);
-  foreach my $name ('Ride','Art','Know','Info'){
-    foreach my $num (1 .. $::pc{'skill'.$name.'Num'}){
-      next if !$::pc{'skill'.$name.$num.'Name'};
-      push @propaties, "//$::pc{'skill'.$name.$num.'Name'}=".($::pc{'skillTotal'.$name.$num}||0);
+  foreach my $kind ('Ride','Art','Know','Info'){
+    foreach my $num (1 .. $::pc{"skill${kind}Num"}){
+      my $name = normalizePaletteVariableName($::pc{"skill${kind}${num}Name"}, $opt{linksFormatted});
+      next if $name eq '';
+      push @propaties, "//$name=".($::pc{"skillTotal${kind}$num"}||0);
     }
   }
   return @propaties;

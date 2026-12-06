@@ -3,13 +3,6 @@ use strict;
 #use warnings;
 use utf8;
 
-my %skill2Stt;
-foreach my $stt (keys %set::skill){
-  foreach my $label (@{$set::skill{$stt}}){
-    $skill2Stt{$label} = $set::sttE2J{$stt};
-  }
-}
-
 ### プリセット #######################################################################################
 sub palettePreset {
   my $tool = shift;
@@ -23,22 +16,22 @@ sub palettePreset {
   if(!$type){
     # 基本判定
     $text .= "### ■判定\n";
-    my %added; my %skill2stt;
+    my %skill2stt;
     foreach my $stt ('Str','Ref','Per','Int','Mnd','Emp'){
-      my $i = 1;
+      my $i = 0;
       foreach my $label (@{$set::skill{$stt}}){
-        next if $label =~ /:$/ && !$::pc{"skill${stt}${i}LabelBranch"};
-        $label .= $::pc{"skill${stt}${i}LabelBranch"};
-        $text .= "{$label}D+{$set::sttE2J{$stt}} ${label}判定\n";
-        $added{$label} = 1;
-        $skill2stt{$label} = $set::sttE2J{$stt};
-        $i++;
+        ++$i;
+        my $branch = $::pc{"skill${stt}${i}LabelBranch"};
+        my $name = normalizePaletteVariableName($label.$branch, 1);
+        $skill2stt{$name} = $set::sttE2J{$stt};
+        next if $label =~ /:$/ && !$branch;
+        $text .= "{$name}D+{$set::sttE2J{$stt}} $label${branch}判定\n";
       }
     }
+    my $weaponSkill = normalizePaletteVariableName(($::pc{weaponTotalSkill} // '') =~ s/^〈(.+?)〉$/$1/r, 1);
     if($::pc{weaponTotalSkill}){
-    $text .= "\n";
-      my $skillLabel = $::pc{weaponTotalSkill} =~ s/^〈(.+?)〉$/$1/r;
-      $text .= "{$skillLabel}D+{$skill2stt{$skillLabel}} 命中判定\n";
+      $text .= "\n";
+      $text .= "{$weaponSkill}D+{$skill2stt{$weaponSkill}} 命中判定\n";
       $text .= "$::pc{weaponTotalAtk} ダメージ\n";
     }
     $text .= "###\n" if $bot{YTC} || $bot{TKY};
@@ -48,22 +41,20 @@ sub palettePreset {
     if($::pc{"force${f}Type"}){
       $text .= "\n";
       $text .= "### ■判定（部隊修正込み）\n";
-      my %added; my %skill2stt;
+      my %added;
       foreach my $stt ('Str','Ref','Per','Int','Mnd','Emp'){
-        my $i = 1;
+        my $i = 0;
         foreach my $label (@{$set::skill{$stt}}){
-          $label .= $::pc{"skill${stt}${i}LabelBranch"};
-          next if $added{$label};
-          $text .= "{$label}D+{$set::sttE2J{$stt}}+{部隊$set::sttE2J{$stt}} ${label}判定\n";
-          $added{$label} = 1;
-          $skill2stt{$label} = $set::sttE2J{$stt};
-          $i++;
+          ++$i;
+          my $branch = $::pc{"skill${stt}${i}LabelBranch"};
+          my $name = normalizePaletteVariableName($label.$branch, 1);
+          next if $added{$name}++;
+          $text .= "{$name}D+{$set::sttE2J{$stt}}+{部隊$set::sttE2J{$stt}} $label${branch}判定\n";
         }
       }
       if($::pc{weaponTotalSkill}){
         $text .= "\n";
-        my $skillLabel = $::pc{weaponTotalSkill} =~ s/^〈(.+?)〉$/$1/r;
-        $text .= "{$skillLabel}D+{$skill2stt{$skillLabel}}+{部隊$skill2stt{$skillLabel}} 命中判定\n";
+        $text .= "{$weaponSkill}D+{$skill2stt{$weaponSkill}}+{部隊$skill2stt{$weaponSkill}} 命中判定\n";
         $text .= "$::pc{weaponTotalAtk}+{部隊攻撃} ダメージ\n";
       }
       $text .= "###\n" if $bot{YTC} || $bot{TKY};
@@ -73,8 +64,9 @@ sub palettePreset {
     $text .= "### ■アクションセット\n";
     foreach (1..$::pc{actionSetNum}){
       next if !$::pc{"actionSet${_}Skill"};
-      my $stt = $::pc{"actionSet${_}Check"} || $skill2Stt{$::pc{"actionSet${_}Skill"}};
-      my $acc = "({".$::pc{"actionSet${_}Skill"}."}"
+      my $skill = normalizePaletteVariableName($::pc{"actionSet${_}Skill"}, 1);
+      my $stt = $::pc{"actionSet${_}Check"} || $skill2stt{$skill};
+      my $acc = "({$skill}"
         .addNum($::pc{"actionSet${_}Dice"})
         .")D+"
         ."{$stt}"
@@ -101,10 +93,11 @@ sub palettePreset {
     $text .= "### ■リアクションセット:\n";
     foreach (1..$::pc{actionSetNum}){
       next if !$::pc{"reactionSet${_}Skill"};
-      $text .= "({".$::pc{"reactionSet${_}Skill"}."}"
+      my $skill = normalizePaletteVariableName($::pc{"reactionSet${_}Skill"}, 1);
+      $text .= "({$skill}"
         .addNum($::pc{"reactionSet${_}Dice"})
         .")D+"
-        ."{".($::pc{"reactionSet${_}Check"} || $skill2Stt{$::pc{"reactionSet${_}Skill"}})."}"
+        ."{".($::pc{"reactionSet${_}Check"} || $skill2stt{$skill})."}"
         .addNum($::pc{"reactionSet${_}Mod"})
         ." 【". $::pc{"reactionSet${_}Name"} . "】:"
         . join("＋", grep { !/^\s*$/ } ($::pc{"reactionSet${_}Reaction"},$::pc{"actionSet${_}Other"}))
@@ -118,12 +111,9 @@ sub palettePreset {
 
 ### プリセット（シンプル） ###########################################################################
 sub palettePresetSimple {
-  my $tool = shift;
-  my $type = shift;
-  
-  my $text = palettePreset($tool,$type);
+  my ($text, $properties) = @_;
   my %propaty;
-  foreach (paletteProperties($tool,$type)){
+  foreach (@$properties){
     if($_ =~ /^\/\/(.+?)=(.*)$/){
       $propaty{$1} = $2;
     }
@@ -132,7 +122,7 @@ sub palettePresetSimple {
   while ($hit){
     $hit = 0;
     foreach(keys %propaty){
-      if($text =~ s/\{$_\}/$propaty{$_}/i){ $hit = 1 }
+      if($text =~ s/\Q{$_}\E/$propaty{$_}/i){ $hit = 1 }
     }
   }
   1 while $text =~ s/\([+\-*0-9]+\)/s_eval($&)/egi;
@@ -142,8 +132,7 @@ sub palettePresetSimple {
 
 ### デフォルト変数 ###################################################################################
 sub paletteProperties {
-  my $tool = shift;
-  my $type = shift;
+  my ($tool, $type, %opt) = @_;
   my @propaties;
   
   if  (!$type){
@@ -167,14 +156,13 @@ sub paletteProperties {
     }
     my %added;
     foreach my $stt ('Str','Ref','Per','Int','Mnd','Emp'){
-      my $i = 1;
+      my $i = 0;
       foreach my $label (@{$set::skill{$stt}}){
-        $label .= $::pc{"skill${stt}${i}LabelBranch"};
+        ++$i;
+        my $name = normalizePaletteVariableName($label.$::pc{"skill${stt}${i}LabelBranch"}, $opt{linksFormatted});
         my $lv = $::pc{"skill${stt}${i}Lv"};
-        next if $added{$label};
-        push(@propaties, "//$label=$lv");
-        $added{$label} = 1;
-        $i++;
+        next if $added{$name}++;
+        push(@propaties, "//$name=$lv");
       }
     }
     #push @propaties, "### ■代入パラメータ";
