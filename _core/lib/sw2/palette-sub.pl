@@ -245,9 +245,9 @@ sub paletteMagicVariableName {
   return $classData{$class}{magic}{jName} || $classData{$class}{craft}{jName};
 }
 
-sub normalizePaletteVariableReferences {
-  my ($text, $type, $otherPalette) = @_;
-  return $text if $type || !defined($text);
+sub paletteVariableAliases {
+  my ($type) = @_;
+  return {} if $type;
 
   my %aliases;
   foreach my $num (1..($::pc{commonClassNum} || 10)){
@@ -275,14 +275,7 @@ sub normalizePaletteVariableReferences {
       }
     }
   }
-  return $text unless %aliases;
-
-  # 結合するパレットに手書きの変数定義があれば、その参照を優先する。
-  foreach my $source ($text, $otherPalette // ''){
-    delete $aliases{$_} foreach $source =~ m{^//([^=\r\n]+)=}gm;
-  }
-  $text =~ s{(?<!\{)\{([^{}\r\n]+)\}(?!\})}{'{'.($aliases{$1} // $1).'}'}ge if %aliases;
-  return $text;
+  return \%aliases;
 }
 
 ### プリセット #######################################################################################
@@ -296,7 +289,7 @@ sub paletteBuffDefinition {
 }
 
 sub palettePreset {
-  my ($tool, $type, $manualPalette, $buffs) = @_;
+  my ($tool, $type, $buffs) = @_;
   my $text;
   my %bot;
   if   (!$tool)           { $bot{YTC} = 1; }
@@ -931,7 +924,7 @@ sub palettePreset {
       /megix;
   }
 
-  return normalizePaletteVariableReferences($text, $type, $manualPalette);
+  return $text;
 
   sub skillNote {
     my $head = shift;
@@ -975,11 +968,10 @@ sub extractWeaponMarks {
 }
 ### プリセット（シンプル） ###########################################################################
 sub palettePresetSimple {
-  my ($tool, $type, $manualPalette, $buffs) = @_;
+  my ($text, $properties) = @_;
 
-  my $text = palettePreset($tool, $type, $manualPalette, $buffs);
   my %propaty;
-  foreach (paletteProperties($tool,$type,linksFormatted => 1)){
+  foreach (@$properties){
     if($_ =~ /^\/\/(.+?)=(.*)$/){
       $propaty{$1} = $2;
     }

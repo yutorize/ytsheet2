@@ -52,15 +52,13 @@ sub outputChatPalette {
   $pc{ver} =~ s/^([0-9]+)\.([0-9]+)\.([0-9]+)$/$1.$2$3/;
   if($pc{ver} < 1.11001){ $pc{paletteUseBuff} = 1; }
 
-  my $preset = preparePalettePreset(\%pc, $type, literalAmpersand => $literalAmpersand);
+  my ($preset, $defaultProperties, $aliases) = prepareChatPalette(\%pc, $type, literalAmpersand => $literalAmpersand);
   $pc{chatPalette} =~ s/<br>/\n/gi;
   if(!$tool){ $preset = swapWordAndCommand($preset); }
 
   my $insertType = $pc{paletteInsertType} // '';
-  if(defined &normalizePaletteVariableReferences){
-    my $otherPalette = $insertType eq 'begin' || $insertType eq 'end' ? $preset : undef;
-    $pc{chatPalette} = normalizePaletteVariableReferences($pc{chatPalette}, $type, $otherPalette);
-  }
+  my $otherPalette = $insertType eq 'begin' || $insertType eq 'end' ? $preset : undef;
+  $pc{chatPalette} = normalizePaletteVariableReferences($pc{chatPalette}, $aliases, $otherPalette);
   if ($insertType eq 'begin'){ $pc{chatPalette} = $pc{chatPalette}."\n".$preset; }
   elsif($insertType eq 'end'){ $pc{chatPalette} = $preset."\n".$pc{chatPalette}; }
   else {
@@ -70,7 +68,7 @@ sub outputChatPalette {
   else { $pc{chatPalette} =~ s/\\n/<br>/gi; }
 
   my $properties;
-  $properties .= $_."\n" foreach( $pc{chatPalettePropertiesAll} ? paletteProperties($tool,$type,linksFormatted => 1) : filterByUsedOnly($pc{chatPalette},$tool,$type) );
+  $properties .= $_."\n" foreach( $pc{chatPalettePropertiesAll} ? @$defaultProperties : filterByUsedOnly($pc{chatPalette}, $defaultProperties) );
 
   $properties =~ s/\n+$//g;
 
@@ -154,18 +152,18 @@ sub outputChatPaletteTemplate {
   for (param()){ $pc{$_} = decode('utf8', param($_)) }
   %pc = dataCalc(\%pc);
   if (defined &setupPaletteData) { setupPaletteData(); }
-  my %json;
-  $json{preset} = preparePalettePreset(\%pc, $type, preview => 1);
+  my ($preset, $properties) = prepareChatPalette(\%pc, $type, preview => 1);
+  my %json = (preset => $preset);
   $json{preset} =~ s/<br>/\\n/gi if $pc{paletteTool};
   if(!$pc{paletteTool}){ $json{preset} = swapWordAndCommand($json{preset}); }
-  $json{properties} .= "$_\n" foreach( paletteProperties($tool,$type,linksFormatted => 1) );
+  $json{properties} .= "$_\n" foreach @$properties;
 
   $json{unitStatus} = createUnitStatus(\%pc);
   print "Content-type: application/json; charset=UTF-8\n\n";
   print JSON::PP->new->canonical(1)->encode( \%json );
 }
 
-sub preparePalettePreset {
+sub prepareChatPalette {
   my ($pc, $type, %opt) = @_;
   my $urlMarker;
   do {
@@ -187,9 +185,9 @@ sub preparePalettePreset {
       omitRuby => $className || ($variableNameFields && $key =~ $variableNameFields));
   }
 
-  my $preset = buildPalettePreset($pc, $type);
+  my ($preset, $properties, $aliases) = buildPalette($pc, $type);
   if(%urlIndex){
-    # URL は変数の展開や数式の処理を終えてから戻す。
+    # プリセットと既定変数の組み立てに同じ保護済みの値を使う。
     my @urls;
     while(my ($url, $index) = each %urlIndex){
       if(defined(my $literalAmpersand = $opt{literalAmpersand})){
@@ -198,21 +196,45 @@ sub preparePalettePreset {
       }
       $urls[$index] = $url;
     }
-    s/\Q$urlMarker\E([0-9]+);/$urls[$1]/g foreach ($preset, values %$pc);
+    s/\Q$urlMarker\E([0-9]+);/$urls[$1]/g foreach ($preset, @$properties, values %$pc);
+    my %restoredAliases;
+    foreach my $name (keys %$aliases){
+      my ($oldName, $newName) = ($name, $aliases->{$name});
+      s/\Q$urlMarker\E([0-9]+);/$urls[$1]/g foreach ($oldName, $newName);
+      $restoredAliases{$oldName} = $newName;
+    }
+    $aliases = \%restoredAliases;
   }
-  return $preset;
+  return ($preset, $properties, $aliases);
 }
 
-sub buildPalettePreset {
+sub buildPalette {
   my ($pc, $type) = @_;
   my $manualPalette;
   if(($pc->{paletteInsertType} // '') =~ /\A(?:begin|end)\z/){
     $manualPalette = ($pc->{chatPalette} // '') =~ s/<br>/\n/gir;
   }
   my $buffs = $set::game eq 'sw2' && !$pc->{paletteUseBuff} ? {} : undef;
-  my $preset = $pc->{paletteUseVar} ? palettePreset($tool, $type, $manualPalette, $buffs)
-                                  : palettePresetSimple($tool, $type, $manualPalette, $buffs);
-  return $pc->{paletteUseBuff} ? $preset : deletePalettePresetBuff($preset, $buffs, $manualPalette);
+  my $preset = palettePreset($tool, $type, $buffs);
+  my $aliases = defined &paletteVariableAliases ? paletteVariableAliases($type) : {};
+  $preset = normalizePaletteVariableReferences($preset, $aliases, $manualPalette);
+  my @properties = paletteProperties($tool, $type, linksFormatted => 1);
+  $preset = palettePresetSimple($preset, \@properties) if !$pc->{paletteUseVar} && defined &palettePresetSimple;
+  $preset = deletePalettePresetBuff($preset, $buffs, $manualPalette) if !$pc->{paletteUseBuff};
+  return ($preset, \@properties, $aliases);
+}
+
+sub normalizePaletteVariableReferences {
+  my ($text, $aliases, $otherPalette) = @_;
+  return $text if !defined($text) || !%$aliases;
+
+  # 結合するパレットに手書きの変数定義があれば、その参照を優先する。
+  my %aliases = %$aliases;
+  foreach my $source ($text, $otherPalette // ''){
+    delete $aliases{$_} foreach $source =~ m{^//([^=\r\n]+)=}gm;
+  }
+  $text =~ s{(?<!\{)\{([^{}\r\n]+)\}(?!\})}{'{'.($aliases{$1} // $1).'}'}ge if %aliases;
+  return $text;
 }
 
 sub deletePalettePresetBuff {
@@ -250,16 +272,12 @@ sub deletePalettePresetBuff {
 }
 
 sub filterByUsedOnly {
-  my $palette = shift;
-  my $tool = shift;
-  my $type = shift;
-  my %used;
-  my @propaties_in = paletteProperties($tool,$type,linksFormatted => 1);
-  my @propaties_out;
+  my ($palette, $properties) = @_;
+  my @usedProperties;
   my $hit = 1;
   foreach (0 .. 100){
     $hit = 0;
-    foreach my $line (@propaties_in){
+    foreach my $line (@$properties){
       if($line =~ "^//(.+?)="){
         my $var = $1;
         if   ($palette =~ "^//\Q$var\E="){ ; }
@@ -268,16 +286,16 @@ sub filterByUsedOnly {
     }
     last if !$hit;
   }
-  foreach (@propaties_in){
+  foreach (@$properties){
     if($_ =~ "^//(.+?)="){
       my $var = $1;
-      if($palette =~ /\{\Q$var\E\}/){ push @propaties_out, $_; }
+      if($palette =~ /\{\Q$var\E\}/){ push @usedProperties, $_; }
     }
     else {
-      push @propaties_out, $_;
+      push @usedProperties, $_;
     }
   }
-  return @propaties_out;
+  return @usedProperties;
 }
 
 sub formatPaletteText {

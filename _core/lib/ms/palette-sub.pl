@@ -31,12 +31,7 @@ sub palettePreset {
 
 ### プリセット（シンプル） ###########################################################################
 sub palettePresetSimple {
-  my $tool = shift;
-  my $type = shift;
   my $text;
-  my %bot;
-  if   (!$tool)           { $bot{YTC} = 1; }
-  elsif($tool eq 'bcdice'){ $bot{BCD} = 1; }
 
   $text .= "1MS<=$::pc{statusPhysical} 【身体】判定（ダイス1個）\n";
   $text .= "2MS<=$::pc{statusPhysical} 【身体】判定（ダイス2個）\n";
