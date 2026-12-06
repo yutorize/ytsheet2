@@ -12,13 +12,11 @@ sub prepareItemReferences {
   my @references;
   foreach my $sourceUrl (@_){
     my $url = CGI::unescapeHTML($sourceUrl);
-    my ($source) = split /#/, $url, 2;
-    my ($base, $query) = split /\?/, $source, 2;
-    my $params = CGI->new($query // '');
-    my $num = $params->param('item');
-    # 固定番号を指定した場合も、選択前にシート全体を取得する。
+    my ($base, $params) = splitSheetURL($url);
+    my $linkId = $params->param('record');
+    # リンクIDを指定した場合も、選択前にシート全体を取得する。
     my $id = $params->param('id');
-    $params->delete(qw/id item mode/);
+    $params->delete(qw/id record mode/);
     my $idQuery = defined $id ? CGI->new({ id => $id })->query_string : '';
     my $dataUrl = $base.'?'.join('&', grep { length } ($idQuery, $params->query_string));
 
@@ -30,7 +28,7 @@ sub prepareItemReferences {
     push @references, {
       sourceUrl => $sourceUrl,
       itemUrl => $url,
-      number => $num,
+      linkId => $linkId,
       sheet => $sheet,
     };
   }
@@ -45,17 +43,21 @@ sub loadItemData {
   my $data = $sheet->{data};
   delete $sheet->{data} unless $hasLaterReference;
   if(!$data){
+    my $isLocal;
     $data = { importSheetData(
       $sheet->{url},
       softError => 1,
       dataDir => $set::lib_type{i}{dataDir},
+      useLog => 1,
+      isLocalRef => \$isLocal,
     ) };
     return %$data if $data->{_error};
     return (_error => 'アイテムデータではありません。') if ($data->{type} // '') ne 'i';
+    $data = { upgradeItemData($data) } if $isLocal && $data->{ver};
     $sheet->{data} = $data if $hasLaterReference;
   }
-  return (%$data, _itemUrl => $reference->{itemUrl}) unless defined $reference->{number};
-  my ($item, $message) = selectItemData($data, $reference->{number});
+  return (%$data, _itemUrl => $reference->{itemUrl}) unless defined $reference->{linkId};
+  my ($item, $message) = selectItemData($data, $reference->{linkId});
   return (_error => $message =~ s/\A[0-9]{3}://r) if !$item;
   return (%$item, _itemUrl => $reference->{itemUrl});
 }

@@ -10,22 +10,12 @@ sub addJsonData {
   my %pc = %{ $_[0] };
   my $type = $_[1];
   my $target = $_[2];
-  my ($recordParam, $selectRecord);
-  if($type eq 'i'){
-    ($recordParam, $selectRecord) = ('item', \&selectItemData);
-  }
-  elsif($type eq 'a' && $pc{category} eq 'magic'){
-    ($recordParam, $selectRecord) = ('magic', \&selectMagicData);
-  }
-  if(defined $recordParam && defined $::in{$recordParam}){
-    my $number = $::in{$recordParam};
-    my ($record, $message) = $selectRecord->(\%pc, $number);
+  my $linkId = $::in{record};
+  if(defined($linkId) && ($type eq 'i' || $type eq 'a')){
+    my ($record, $message) = $type eq 'i' ? selectItemData(\%pc, $linkId) : selectMagicData(\%pc, $linkId);
     error($message) if !$record;
     %pc = %$record;
-    if($::in{id} && $pc{sheetURL}){
-      $pc{sheetURL} .= "&$recordParam=$number";
-      $pc{sheetURL} .= '&log='.CGI::escape($::in{log}) if $recordParam eq 'magic' && $::in{log};
-    }
+    $pc{sheetURL} = sheetURLWithRecord($pc{sheetURL}, $linkId) if $pc{sheetURL};
   }
   $pc{'gameVersion'} = $::SW2_0 ? '2.0' : '2.5';
   ### 魔物 --------------------------------------------------

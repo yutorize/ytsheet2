@@ -67,7 +67,7 @@ elsif($::in{url}){
     %pc = dataCalc(\%pc);
   }
   foreach(keys %pc){
-    $pc{$_} = escapePcData($pc{$_});
+    $pc{$_} = escapePcData($pc{$_}) unless $_ eq 'sheetURL';
     delete $pc{$_} if($pc{$_} eq '');
   }
 }
@@ -86,6 +86,7 @@ if($pc{ver} ne '') {
     require $set::lib_json_sub;
     %pc = %{ addJsonData(\%pc , $type , $::in{target} || '') };
   }
+  $pc{sheetURL} .= '&log='.CGI::escape($log) if $id && $log;
   $pc{name} //= $pc{characterName} // $pc{aka};
   delete $pc{IP};
 }

@@ -1584,6 +1584,36 @@ input[type="number"] {
   }
 }
 
+/* // 複数レコード
+---------------------------------------------------------------------------------------------------- */
+.box.input-data {
+  .record-link-id {
+    width: max-content;
+    margin-left: auto !important;
+    > dt {
+      width: max-content;
+      text-align: right;
+      text-align-last: right !important;
+    }
+    > dd {
+      width: 8em;
+      text-align: left;
+      text-align-last: left !important;
+    }
+  }
+}
+@media screen and (width > 735px){
+  .record-link-id-help {
+    float: right;
+  }
+  :has(> .record-link-id-help) {
+    display: flow-root;
+  }
+}
+.record-list-buttons {
+  margin-top: var(--box-v-gap);
+}
+
 /* // ユニット設定／チャットパレット
 ---------------------------------------------------------------------------------------------------- */
 #unit-setting {

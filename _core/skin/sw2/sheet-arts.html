@@ -75,7 +75,7 @@
   <main>
     <TMPL_IF forbidden><aside class="information attention">
       閲覧が制限されているデータです。<br>
-      <TMPL_IF yourAuthor>あなた以外には一部または全てのデータが伏せられます。(<a href="./?id=<TMPL_VAR id>&checkView=1<TMPL_VAR recordViewQuery ESCAPE=HTML>">⇒確認</a>)</TMPL_IF>
+      <TMPL_IF yourAuthor>あなた以外には一部または全てのデータが伏せられます。(<a href="<TMPL_VAR checkViewURL ESCAPE=HTML>">⇒確認</a>)</TMPL_IF>
     </aside></TMPL_IF>
     
     <TMPL_IF logId><aside class="information log">
@@ -100,11 +100,11 @@
         </div>
         <TMPL_IF magicSheetURL><p class="small"><a href="<TMPL_VAR magicSheetURL ESCAPE=HTML>">シート全体を表示</a></p></TMPL_IF>
         <TMPL_IF multipleMagics><ul class="magic-list">
-          <TMPL_LOOP Magics><li><a href="#magic-<TMPL_VAR RecordNumber>"><TMPL_VAR Icon><TMPL_VAR DivineMark><TMPL_VAR TocName></a></li></TMPL_LOOP>
+          <TMPL_LOOP Magics><li><a href="#magic-<TMPL_VAR RecordAnchor>"><TMPL_VAR Icon><TMPL_VAR DivineMark><TMPL_VAR TocName></a></li></TMPL_LOOP>
         </ul></TMPL_IF>
         <h2><TMPL_VAR magicClass DEFAULT="未分類"><TMPL_IF magicMinor> (小魔法)</TMPL_IF></h2>
         <TMPL_LOOP Magics>
-          <div class="magic-entry"<TMPL_IF RecordNumber> id="magic-<TMPL_VAR RecordNumber>"</TMPL_IF>>
+          <div class="magic-entry"<TMPL_IF multipleMagics> id="magic-<TMPL_VAR RecordAnchor>"</TMPL_IF>>
             <div class="data-magic <TMPL_VAR ClassEn>">
               <dl class="name color-set"><dt><TMPL_VAR Level><dd><div><TMPL_VAR Icon><TMPL_VAR DivineMark>【<TMPL_VAR Name>】</div><TMPL_IF Alias><span class="alias"><TMPL_VAR Alias></span></TMPL_IF><small class="sphere"><TMPL_VAR NameNotes></small></dl>
               <TMPL_LOOP DataRows>

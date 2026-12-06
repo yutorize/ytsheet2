@@ -18,6 +18,11 @@ sub capField {
   return ($line =~ /^(?:[^<]*<>){$fields{$key}}([^<]*)/o)[0] // '';
 }
 
+sub capRecordListField {
+  my ($line, $key) = @_;
+  return unescapeSeparator(($line =~ /^(?:[^<]*<>){$fields{$key}}([^<␞␟]*)/o)[0]) // '';
+}
+
 # PL集計はソート用のcapFieldと/oのキャッシュを分ける。
 sub capPlayerField {
   return ($_[0] =~ /^(?:[^<]*<>){$fields{player}}([^<]*)/o)[0] // '';
@@ -28,6 +33,17 @@ sub splitField {
   my %hash;
   $hash{$_} = $array[ $fields{$_} ] foreach keys %fields;
   return \%hash;
+}
+
+sub parseRecordListDisplay {
+  my $field = shift // '';
+  my ($display, $separator, $values) = split /([␞␟])/, $field, 2;
+  $display //= '';
+
+  my $hasTitle = ($separator // '') eq '␞'
+    && ($display ne '' || ($values // '') eq '');
+
+  return (unescapeSeparator($display), $hasTitle);
 }
 
 sub renderListInteger {
@@ -176,7 +192,7 @@ sub listQueryInfo {
     $::in{$key} = decode('utf8', $::in{$key});
     $template->param(kebabToCamel($key).'Input' => $::in{$key});
     $template->param(tagQuery => uri_escape_utf8($::in{$key})) if $key eq 'tag';
-    $::in{$key} = escapeThanSign($::in{$key});
+    $::in{$key} = escapeThanSign(escapeSeparator($::in{$key}));
     $template->param(kebabToCamel($key) => $::in{$key});
 
     if (exists $excludeFromQLinks{$key}){

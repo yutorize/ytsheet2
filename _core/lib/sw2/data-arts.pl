@@ -133,10 +133,9 @@ sub legacyValue {
 }
 
 sub upgradePrefix {
-  my ($pc,$prefix,$classPrefix) = @_;
-  $classPrefix //= $prefix;
-  my $class = $pc->{"${classPrefix}Class"} // '';
-  my $customKey = "${classPrefix}DataCustom";
+  my ($pc,$prefix) = @_;
+  my $class = $pc->{"${prefix}Class"} // '';
+  my $customKey = "${prefix}DataCustom";
   if(!exists $pc->{$customKey}){
     my %known = map { $_ => 1 } classOptions();
     $pc->{$customKey} = ($class ne '' && !$known{baseClass($class)}) ? 1 : 0;
@@ -157,8 +156,7 @@ sub upgradePrefix {
   $pc->{"${prefix}DataNum"} = $num;
 }
 sub rows {
-  my ($pc,$prefix,$classPrefix) = @_;
-  upgradePrefix($pc,$prefix,$classPrefix);
+  my ($pc,$prefix) = @_;
   return [map { +{ Label => $pc->{"${prefix}Data${_}Label"} // '', Value => $pc->{"${prefix}Data${_}Value"} // '' } }
     1..($pc->{"${prefix}DataNum"} || 0)];
 }
