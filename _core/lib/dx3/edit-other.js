@@ -12,6 +12,7 @@ const otherFieldUpdates = new WeakMap();
 const emptyPreset = [];
 let otherRecords;
 
+// 初期表示 ----------------------------------------
 window.addEventListener('load', () => {
   restoreFreeSelection(subcategorySelect);
   restoreFreeSelection(effectOptions.querySelector('select'));
@@ -29,6 +30,7 @@ window.addEventListener('load', () => {
   deleteLoadingArea();
 });
 
+// 選択肢にない保存値を、selectInputの自由入力欄に戻す。
 function restoreFreeSelection(select) {
   if(select.selectedOptions[0]?.dataset.free !== 'fixed'){ return; }
   select.nextElementSibling.value = select.value;
@@ -36,6 +38,7 @@ function restoreFreeSelection(select) {
   selectInputCheck(select);
 }
 
+// 送信前チェック ----------------------------------------
 function formCheck() {
   if(!form.category.value){
     alert('大分類を選択してください。');
@@ -52,14 +55,17 @@ function formCheck() {
   return otherRecords.validateLinkIds() && formPasswordCheck();
 }
 
+// 名前 ----------------------------------------
 function setOtherName() {
   const pageTitle = form.otherPageTitle;
   const useTitle = !pageTitle.disabled && pageTitle.value.trim() !== '';
   setName(useTitle ? pageTitle.name : otherForms.firstElementChild.dataset.recordName);
 }
 
+// 分類 ----------------------------------------
 function updateOtherClassification() {
   const category = form.category.value;
+  // 非表示の分類の入力欄は送信対象からも外す。
   itemOptions.hidden = itemOptions.disabled = !otherSchema.itemCategories.includes(category);
   effectOptions.hidden = effectOptions.disabled = category !== 'effect';
   for(const record of otherForms.children){ otherFieldUpdates.get(record)(); }
@@ -73,6 +79,7 @@ function otherPreset() {
   return Object.hasOwn(choices, subcategory) ? choices[subcategory] : choices[''];
 }
 
+// レコードごとの可変項目 ----------------------------------------
 function createOtherField(label = '', value = '') {
   const row = otherFieldTemplate.content.firstElementChild.cloneNode(true);
   row.querySelector('[data-other-label]').value = label;
@@ -95,6 +102,7 @@ function setupOtherRecord(record) {
   }
 
   function syncFields() {
+    // サーバーが読み込む項目番号を、並べ替えや削除の後も画面の順番に揃える。
     Array.from(list.children).forEach((row, index) => {
       const field = `${prefix}Data${index + 1}`;
       const label = row.querySelector('[data-other-label]');
@@ -110,6 +118,7 @@ function setupOtherRecord(record) {
 
   function fieldsChanged() {
     syncFields();
+    // 共通のフォーム変更処理へ、項目の追加・削除・並べ替えを通知する。
     count.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
@@ -122,7 +131,7 @@ function setupOtherRecord(record) {
     const preset = custom.checked ? null : otherPreset();
     if(preset === activePreset){ return; }
     if(preset){
-      // プリセット変更で一時的に消えた値も、編集中に元の分類に戻せる。
+      // 分類を戻したときに値を復元できるよう、ラベルごとに控えておく。
       for(const row of Array.from(list.children).reverse()){
         previousValues.set(row.querySelector('[data-other-label]').value, row.querySelector('[data-other-value]').value);
       }

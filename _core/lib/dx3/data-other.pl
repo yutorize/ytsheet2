@@ -1,3 +1,4 @@
+################## その他データ定義 ##################
 use strict;
 use utf8;
 
@@ -5,6 +6,8 @@ package data::dx3_other;
 
 require $::core_dir . '/lib/data-record-list.pl';
 
+### 複数レコードの保存項目 --------------------------------------------------
+# 並べ替えや個別表示のときに、レコードと一緒に移すキーを指定する。
 my $records = data::record_list->new(
   key => 'other',
   label => 'データ',
@@ -13,6 +16,7 @@ my $records = data::record_list->new(
   fields => qr/\Aother(?:Name|Effect|Data(?:Custom|Num|[0-9]+(?:Label|Value)))\z/,
 );
 
+### 分類 --------------------------------------------------
 my @categories = (
   [general   => 'ジェネラルアイテム'],
   [unique    => 'ユニークアイテム'],
@@ -27,6 +31,8 @@ my @itemCategories = qw/general unique special customize/;
 my %isItemCategory = map { $_ => 1 } @itemCategories;
 my @itemSubcategories = qw/武器 防具 ヴィークル コネ 一般アイテム/;
 
+### 可変項目の定義 --------------------------------------------------
+# 編集画面の初期表示、ブラウザーでの切り替え、閲覧で同じラベル定義を使う。
 my %itemFields = (
   '武器'       => [qw/種別 技能 命中 攻撃力 ガード値 射程/],
   '防具'       => [qw/種別 ドッジ 行動 装甲値/],
@@ -42,6 +48,7 @@ my %presets = (
   dlois     => { '' => [] },
 );
 foreach my $category (qw/general unique special/){
+  # アイテムの基本項目を共有し、大分類ごとにコストの欄を選ぶ。
   my $cost = $category eq 'general' ? '購入／常備化' : '必要経験点';
   $presets{$category} = { map { $_ => [@{ $itemFields{$_} }, $cost] } keys %itemFields };
 }
@@ -56,9 +63,11 @@ sub editorSchema { return { itemCategories => \@itemCategories, presets => \%pre
 sub preset {
   my ($category, $subcategory) = @_;
   my $choices = $presets{$category // ''} // {};
+  # 小分類が空欄または独自の値なら、大分類の既定項目を使う。
   return $choices->{$subcategory // ''} // $choices->{''} // [];
 }
 
+### 保存済みの可変項目 --------------------------------------------------
 sub rows {
   my ($pc, $prefix) = @_;
   my $field = "${prefix}otherData";
@@ -84,11 +93,14 @@ sub rows {
   } } @positions;
   return @rows if $pc->{"${field}Custom"};
 
+  # 固定ラベルのときは名前で値を対応させ、現在の分類の項目順に揃える。
   my %values = map { $_->{LABEL} => $_->{VALUE} } reverse @rows;
   return map { +{ LABEL => $_, VALUE => $values{$_} // '' } }
     @{ preset($pc->{category}, $pc->{subcategory}) };
 }
 
+### エフェクトの分類表示 --------------------------------------------------
+# 一覧用にはチェック欄の名称を短くする。
 sub effectClassification {
   my ($pc, $short) = @_;
   return grep { defined($_) && length($_) } (

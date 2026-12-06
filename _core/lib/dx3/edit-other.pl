@@ -10,6 +10,7 @@ require $::core_dir . '/lib/dx3/data-other.pl';
 
 ### データ読み込み ###################################################################################
 my $records = data::dx3_other::recordList();
+# 過去ログを編集するときも、リンクIDの採番には最新シートの情報を使う。
 my ($data, undef, $message, $latest) = loadSheetData(
   $::mode eq 'edit' ? $records->lastNumberKey() : (),
 );
@@ -27,6 +28,9 @@ if($isNewSheet){
 my $sheetName = $records->sheetName(\%pc);
 my @order = $records->prepareForm(\%pc, $latest);
 my $single = @order <= 1;
+
+### 改行処理 --------------------------------------------------
+# 入力途中のバックアップには入力時の改行が残っている。
 my @effectKeys = map { "${_}otherEffect" } $records->prefixes(\%pc);
 convertEscapedBrToNewlines(\%pc, @effectKeys) unless $::in{backupJSON};
 $pc{$_} = escapeThanSign($pc{$_}) foreach grep { defined $pc{$_} } @effectKeys;
@@ -80,6 +84,7 @@ print <<"HTML";
   </section>
 HTML
 
+### 可変項目の定義とひな形 --------------------------------------------------
 my $schema = JSON::PP->new->canonical->encode(data::dx3_other::editorSchema());
 $schema =~ s/</\\u003c/g;
 print renderEditPageEnd(
@@ -88,6 +93,7 @@ print renderEditPageEnd(
     . '<template id="other-field-template">'.renderOtherFieldRow().'</template>',
 );
 
+### レコードごとの入力欄 --------------------------------------------------
 sub renderOtherFields {
   my ($prefix) = @_;
   my @rows = data::dx3_other::rows(\%pc, $prefix);
@@ -110,6 +116,7 @@ sub renderOtherFields {
   HTML
 }
 
+# 保存済みの行と、JavaScriptで追加する空の行に同じHTMLを使う。
 sub renderOtherFieldRow {
   my ($field, $row) = @_;
   my $label = $row ? qq| name="${field}Label" value="$row->{LABEL}"| : '';
