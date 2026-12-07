@@ -745,7 +745,7 @@ body:not(.mode-crc) .crc-only {
   }
 }
 
-.combo-condition-utility-menu {
+:is(.combo-condition-utility-menu, .other-label-set-menu:where(:popover-open)) {
   display: block;
   position: absolute;
   width: auto;
@@ -774,6 +774,31 @@ body:not(.mode-crc) .crc-only {
     }
     &::before {
       content: "▸";
+    }
+  }
+}
+
+.other-label-set-menu:popover-open {
+  position: fixed;
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  max-height: calc(100% - 1rem);
+  overflow: auto;
+  @supports (top: anchor(bottom)) {
+    position-anchor: auto;
+    inset: anchor(bottom) auto auto anchor(left);
+    margin: 0;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+  .item {
+    width: 100%;
+    border-width: 0 0 1px;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    &::before {
+      content: "▸" / "";
     }
   }
 }
@@ -1286,6 +1311,11 @@ body[data-sheet-type="other"] {
   button[data-other-add-field] {
     margin: .5em var(--box-h-gap);
   }
+  button[data-other-label-set] {
+    margin-left: .25em;
+    padding: .1em .35em;
+  }
+  [data-other-label-set][hidden],
   [data-other-add-field][hidden],
   [data-other-remove-field][hidden] {
     display: none;

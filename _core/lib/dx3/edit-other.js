@@ -78,14 +78,12 @@ function otherSubcategory() {
     ? subcategorySelect.nextElementSibling.value : subcategorySelect.value;
 }
 
-function otherPreset() {
-  const category = form.category.value;
+function otherPreset(category = form.category.value, subcategory = otherSubcategory()) {
   if(category !== 'item'){ return otherSchema.presets[category] ?? emptyPreset; }
 
   const presets = otherSchema.itemPresets;
-  const subcategory = otherSubcategory();
   const choices = Object.hasOwn(presets, subcategory) ? presets[subcategory] : presets[''];
-  const kind = form.uniqueItem.checked ? 'experience' : 'standard';
+  const kind = !itemOptions.disabled && form.uniqueItem.checked ? 'experience' : 'standard';
   return choices[kind] ?? choices.standard;
 }
 
@@ -113,6 +111,8 @@ function setupOtherRecord(record) {
   const count = record.querySelector('[data-other-count]');
   const custom = record.querySelector('[data-other-custom]');
   const add = record.querySelector('[data-other-add-field]');
+  const labelSetButton = record.querySelector('[data-other-label-set]');
+  const labelSetMenu = record.querySelector('.other-label-set-menu');
   const previousValues = new Map();
   let activePreset;
 
@@ -146,6 +146,14 @@ function setupOtherRecord(record) {
     count.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
+  function setFieldLabels(labels) {
+    // ラベルが一致する値を引き継ぎ、別のセットに切り替えても編集中は復元できるようにする。
+    for(const row of Array.from(list.children).reverse()){
+      previousValues.set(row.querySelector('[data-other-label]').value, row.querySelector('[data-other-value]').value);
+    }
+    list.replaceChildren(...labels.map(label => createOtherField(label, previousValues.get(label))));
+  }
+
   const sortable = Sortable.create(list, {
     animation: 150,
     handle: '.handle',
@@ -154,14 +162,12 @@ function setupOtherRecord(record) {
   function updateFields() {
     const preset = custom.checked ? null : otherPreset();
     if(preset && preset !== activePreset){
-      // 分類を戻したときに値を復元できるよう、ラベルごとに控えておく。
-      for(const row of Array.from(list.children).reverse()){
-        previousValues.set(row.querySelector('[data-other-label]').value, row.querySelector('[data-other-value]').value);
-      }
-      list.replaceChildren(...preset.map(label => createOtherField(label, previousValues.get(label))));
+      setFieldLabels(preset);
     }
     activePreset = preset;
     add.hidden = !custom.checked;
+    labelSetButton.hidden = !custom.checked;
+    if(!custom.checked){ labelSetMenu.hidePopover?.(); }
     sortable.option('disabled', !custom.checked);
     syncFields();
   }
@@ -169,6 +175,13 @@ function setupOtherRecord(record) {
   updateFields();
 
   custom.addEventListener('change', updateFields);
+  labelSetMenu.addEventListener('click', event => {
+    const option = event.target.closest('button[data-category]');
+    if(!custom.checked || !option){ return; }
+    setFieldLabels(otherPreset(option.dataset.category, option.dataset.subcategory));
+    labelSetMenu.hidePopover();
+    fieldsChanged();
+  });
   add.addEventListener('click', () => {
     const row = createOtherField();
     list.append(row);

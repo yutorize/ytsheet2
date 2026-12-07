@@ -54,6 +54,15 @@ my @categoryOptions = map { $_ . '=>' . data::dx3_other::categoryName($_) } data
 my $itemHidden = ($pc{category} // '') eq 'item' ? '' : 'hidden disabled';
 my $itemNoteHidden = ($itemHidden || !($pc{uniqueItem} || $pc{specialItem})) ? 'hidden disabled' : '';
 my $effectHidden = ($pc{category} // '') eq 'effect' ? '' : 'hidden disabled';
+my @labelSets = (
+  (map { [item => $_, $_] } data::dx3_other::itemSubcategories()),
+  (map { [$_, '', data::dx3_other::categoryName($_)] }
+    grep { $_ ne 'item' && @{ data::dx3_other::preset({ category => $_ }) } } data::dx3_other::categories()),
+);
+my $labelSetOptions = join '', map {
+  my ($category, $subcategory, $name) = @$_;
+  qq|<button type="button" class="item" data-category="$category" data-subcategory="$subcategory">$name</button>|
+} @labelSets;
 print <<"HTML";
   <section id="section-common">
     @{[ renderProtectBlock() ]}
@@ -117,7 +126,11 @@ sub renderOtherFields {
       <dt>名称<dd>@{[ input "${prefix}dataName", 'text', 'setOtherName', 'aria-label="名称" required' ]}
     </dl>
     <dl><dt>項目ラベル
-      <dd>@{[ checkbox "${prefix}dataCustom", '自由記入', '', 'data-other-custom' ]}
+      <dd>
+        @{[ checkbox "${prefix}dataCustom", '自由記入', '', 'data-other-custom' ]}
+        <button type="button" data-other-label-set popovertarget="${prefix}label-set"
+          aria-label="ラベルセットを選択" title="ラベルセットを選択" hidden>⋯</button>
+        <div id="${prefix}label-set" class="other-label-set-menu" popover>$labelSetOptions</div>
     </dl>
     @{[ input "${prefix}dataNum", 'hidden', '', 'data-other-count' ]}
     <div class="other-field-list" data-other-fields>
