@@ -12,7 +12,7 @@ my $recordLinkId;
 my ($data, $SHEET) = setupViewBase(
   groups => [],
   unescapeLinesRe => qr/\A(?:other[0-9]+_)?note\z/,
-  unescapeSkipKeys => [$records->orderKey()],
+  unescapeSkipKeys => [$records->orderKey(), 'itemClassificationNote'],
   nameSub => sub {
     my ($pc) = @_;
     # 個別表示では、対象レコードのデータに絞ってからタイトルを決める。
@@ -57,7 +57,7 @@ unless($fullyHidden){
 my $category = $pc{category} // '';
 my $subcategory = (
   $category eq 'effect' ? join('／', data::dx3_other::effectClassification(\%pc, 0))
-    : $category eq 'item' ? join('／', grep { length } (data::dx3_other::itemFlags(\%pc), $pc{subcategory} // ''))
+    : $category eq 'item' ? join('／', grep { length } (data::dx3_other::itemClassification(\%pc), $pc{subcategory} // ''))
     : ''
 );
 my $title = $fullyHidden ? '非公開データ' : $records->sheetName(\%pc) // '';

@@ -24,6 +24,8 @@ sub dataCalc {
   # selectInputの補助欄を取り除き、選択中の分類に対応する入力値を保存する。
   delete @pc{qw/subcategoryFree subcategorySelect syndromeFree syndromeSelect/};
   delete @pc{qw/subcategory uniqueItem specialItem/} unless $category eq 'item';
+  delete $pc{itemClassificationNote} unless $pc{uniqueItem} || $pc{specialItem};
+  $pc{itemClassificationNote} = trim($pc{itemClassificationNote}) if defined $pc{itemClassificationNote};
   delete @pc{qw/syndrome easyEffect enemyEffect/} unless $category eq 'effect';
 
   ### 改行を<br>に変換 --------------------------------------------------
@@ -60,13 +62,13 @@ sub otherListSubcategories {
 
   my $isItem = $category eq 'item';
   return () unless $isItem || $category eq 'elois';
-  my @flags = $isItem ? data::dx3_other::itemFlags($pc) : ();
+  my @classification = $isItem ? (data::dx3_other::itemClassification($pc)) : ();
   my $fallback = $isItem ? ($pc->{subcategory} // '') : '';
   # データ秘匿時は、シート共通の小分類を使う。
-  return (@flags, $fallback) if $forbidden eq 'battle';
+  return (@classification, $fallback) if $forbidden eq 'battle';
   # 自由記入では行の位置が変わるため、各レコードから項目名で探す。
   my $label = $isItem ? '種別' : '衝動';
-  return (@flags, map {
+  return (@classification, map {
     my ($row) = grep { trim($_->{LABEL}) eq $label && trim($_->{VALUE}) ne '' } data::dx3_other::rows($pc, $_);
     $row ? $row->{VALUE} : $fallback;
   } @$prefixes);

@@ -173,12 +173,14 @@ sub rows {
 }
 
 ### アイテムの分類表示 --------------------------------------------------
-sub itemFlags {
+# 両方にチェックがある場合はスペシャルアイテムとして表示する。
+sub itemClassification {
   my ($pc) = @_;
-  return (
-    ($pc->{uniqueItem} ? 'ユニークアイテム' : ()),
-    ($pc->{specialItem} ? 'スペシャルアイテム' : ()),
-  );
+  return 'ジェネラルアイテム' unless $pc->{uniqueItem} || $pc->{specialItem};
+
+  my $name = $pc->{specialItem} ? 'スペシャルアイテム' : 'ユニークアイテム';
+  my $note = $pc->{itemClassificationNote} // '';
+  return length($note) ? "$name：$note" : $name;
 }
 
 ### エフェクトの分類表示 --------------------------------------------------

@@ -1197,6 +1197,20 @@ body[data-sheet-type="other"] {
         padding-top: 2px;
       }
     }
+    #other-item-options > dl {
+      grid-template-columns: max-content minmax(12em, max-content);
+    }
+    .other-item-flags {
+      display: flex;
+      gap: .25rem;
+      white-space: nowrap;
+    }
+    input[name="itemClassificationNote"] {
+      width: 100%;
+    }
+    @media screen and (width <= 35rem) {
+      grid-template-columns: auto;
+    }
   }
   div.input-data {
     padding: 1rem;

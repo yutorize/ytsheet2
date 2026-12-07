@@ -52,6 +52,7 @@ print qq|<aside class="message">$message</aside>| if $message;
 
 my @categoryOptions = map { $_ . '=>' . data::dx3_other::categoryName($_) } data::dx3_other::categories();
 my $itemHidden = ($pc{category} // '') eq 'item' ? '' : 'hidden disabled';
+my $itemNoteHidden = ($itemHidden || !($pc{uniqueItem} || $pc{specialItem})) ? 'hidden disabled' : '';
 my $effectHidden = ($pc{category} // '') eq 'effect' ? '' : 'hidden disabled';
 print <<"HTML";
   <section id="section-common">
@@ -73,8 +74,11 @@ print <<"HTML";
       <fieldset id="other-item-options" $itemHidden>
         <dl><dt>小分類<dd>
           @{[ selectInput 'subcategory', '', data::dx3_other::itemSubcategories() ]}
-          @{[ checkbox 'uniqueItem', 'ユニークアイテム' ]}
-          @{[ checkbox 'specialItem', 'スペシャルアイテム' ]}
+          <div class="other-item-flags">
+            @{[ checkbox 'uniqueItem', 'ユニークアイテム' ]}
+            @{[ checkbox 'specialItem', 'スペシャルアイテム' ]}
+          </div>
+          @{[ input 'itemClassificationNote', 'text', '', qq|$itemNoteHidden aria-label="小分類の補足" placeholder="小分類の補足"| ]}
         </dl>
       </fieldset>
       <fieldset id="other-effect-options" $effectHidden>

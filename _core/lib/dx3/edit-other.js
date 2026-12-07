@@ -67,6 +67,8 @@ function updateOtherClassification() {
   const category = form.category.value;
   // 非表示の分類の入力欄は送信対象からも外す。
   itemOptions.hidden = itemOptions.disabled = category !== 'item';
+  const itemNote = form.itemClassificationNote;
+  itemNote.hidden = itemNote.disabled = itemOptions.disabled || !(form.uniqueItem.checked || form.specialItem.checked);
   effectOptions.hidden = effectOptions.disabled = category !== 'effect';
   for(const record of otherForms.children){ otherFieldUpdates.get(record)(); }
 }
