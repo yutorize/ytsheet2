@@ -215,14 +215,6 @@ $SHEET->param(SimpleEffects => \@simpleEffects);
 $SHEET->param(SimpleDLoises => \@simpleDLoises);
 $SHEET->param(SimpleELoises => \@simpleELoises);
 $SHEET->param(SimplePerks => \@simplePerks);
-sub renderTiming {
-  my $text = shift;
-  $text =~ s#([^<])[／\/]#$1<hr class="dotted">#g;
-  $text =~ s#(オート|メジャー|マイナー)(アクション)?#<span class="thin">$1<span class="shorten">アクション</span></span>#g;
-  $text =~ s#リアク?(ション)?#<span class="thin">リア<span class="shorten">クション</span></span>#g;
-  $text =~ s#(セットアップ|クリンナップ)(プロセス)?#<span class="thiner">$1<span class="shorten">プロセス</span></span>#g;
-  return $text;
-}
 sub renderSkill {
   my $text = shift;
   $text =~ s#(〈.*?〉|【.*?】)#<span>$1</span>#g;

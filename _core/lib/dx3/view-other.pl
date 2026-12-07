@@ -47,7 +47,12 @@ unless($fullyHidden){
       EFFECT => $pc{"${prefix}note"},
       EFFECT_HEADING => $pc{"head_${prefix}note"} // '効果',
       Fields => $pc{forbiddenMode} ? [] : [map {
-        +{ %$_, CSS_CLASS => data::dx3_other::fieldClass($_->{LABEL}) }
+        my $label = $_->{LABEL};
+        +{
+          LABEL => $label,
+          VALUE => $label eq 'タイミング' ? renderTiming($_->{VALUE}) : $_->{VALUE},
+          CSS_CLASS => data::dx3_other::fieldClass($label),
+        }
       } data::dx3_other::rows(\%pc, $prefix)],
     };
   }
