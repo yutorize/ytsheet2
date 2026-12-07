@@ -77,13 +77,54 @@ my %fieldClasses = (
   '衝動'         => 'impulse',
 );
 
+### 可変項目の入力候補 --------------------------------------------------
+my %valueLists = (
+  '技能'       => 'list-effect-skill',
+  'タイミング' => 'list-timing',
+  '難易度'     => 'list-dfclty',
+  '対象'       => 'list-target',
+  '射程'       => 'list-range',
+  '視界'       => 'list-range',
+  '侵蝕値'     => 'list-encroach',
+  '制限'       => 'list-restrict',
+  '衝動'       => 'list-impulse',
+);
+# アイテムの種別と技能は小分類ごとの候補を使う。空のキーは共通の候補。
+my %itemValueLists = (
+  '種別' => {
+    '武器'       => 'list-weapon-type',
+    '防具'       => 'list-armor-type',
+    'ヴィークル' => 'list-vehicle-type',
+    ''           => 'list-item-type',
+  },
+  '技能' => {
+    '武器'       => 'list-weapon-skill',
+    'ヴィークル' => 'list-vehicle-skill',
+    ''           => 'list-item-skill',
+  },
+);
+
 sub recordList { return $records; }
 sub categories { return map { $_->[0] } @categories; }
 sub categoryName { return $categoryNames{$_[0] // ''} // ''; }
 sub isItemCategory { return $isItemCategory{$_[0] // ''}; }
 sub itemSubcategories { return @itemSubcategories; }
-sub editorSchema { return { itemCategories => \@itemCategories, presets => \%presets }; }
 sub fieldClass { return $fieldClasses{$_[0] // ''}; }
+
+sub editorSchema {
+  return {
+    itemCategories => \@itemCategories,
+    presets => \%presets,
+    valueLists => \%valueLists,
+    itemValueLists => \%itemValueLists,
+  };
+}
+
+sub valueListIds {
+  my @itemLists = map { values %$_ } values %itemValueLists;
+  my %ids = map { $_ => 1 } (values %valueLists, @itemLists);
+  return sort keys %ids;
+}
 
 sub preset {
   my ($category, $subcategory) = @_;

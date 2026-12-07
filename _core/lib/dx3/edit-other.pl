@@ -6,6 +6,7 @@ use JSON::PP ();
 
 ### ライブラリ読み込み ###############################################################################
 require $set::data_syndrome;
+require $::core_dir . '/lib/dx3/edit-datalist.pl';
 require $::core_dir . '/lib/dx3/data-other.pl';
 
 ### データ読み込み ###################################################################################
@@ -91,6 +92,7 @@ $schema =~ s/</\\u003c/g;
 print renderEditPageEnd(
   notes => '©FarEast Amusement Research Co.,Ltd.「ダブルクロスThe 3rd Edition」',
   extraHtml => qq|<script type="application/json" id="other-data-presets">$schema</script>|
+    . data::dx3_datalist::render(data::dx3_other::valueListIds())
     . '<template id="other-field-template">'.renderOtherFieldRow().'</template>',
 );
 

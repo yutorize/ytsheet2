@@ -71,12 +71,26 @@ function updateOtherClassification() {
   for(const record of otherForms.children){ otherFieldUpdates.get(record)(); }
 }
 
+function otherSubcategory() {
+  return subcategorySelect.selectedOptions[0]?.dataset.free === 'input'
+    ? subcategorySelect.nextElementSibling.value : subcategorySelect.value;
+}
+
 function otherPreset() {
   const choices = otherSchema.presets[form.category.value];
   if(!choices){ return emptyPreset; }
-  const subcategory = subcategorySelect.selectedOptions[0]?.dataset.free === 'input'
-    ? subcategorySelect.nextElementSibling.value : subcategorySelect.value;
+  const subcategory = otherSubcategory();
   return Object.hasOwn(choices, subcategory) ? choices[subcategory] : choices[''];
+}
+
+// 自由記入のラベルも、標準ラベルと一致するときは候補を出す。
+function otherValueListId(label) {
+  if(!itemOptions.disabled && Object.hasOwn(otherSchema.itemValueLists, label)){
+    const choices = otherSchema.itemValueLists[label];
+    const subcategory = otherSubcategory();
+    return Object.hasOwn(choices, subcategory) ? choices[subcategory] : choices[''];
+  }
+  return Object.hasOwn(otherSchema.valueLists, label) ? otherSchema.valueLists[label] : undefined;
 }
 
 // レコードごとの可変項目 ----------------------------------------
@@ -96,9 +110,13 @@ function setupOtherRecord(record) {
   const previousValues = new Map();
   let activePreset;
 
-  function describeValue(row) {
+  function updateValueHints(row) {
     const label = row.querySelector('[data-other-label]').value;
-    row.querySelector('[data-other-value]').setAttribute('aria-label', `${label || '項目'}の値`);
+    const value = row.querySelector('[data-other-value]');
+    value.setAttribute('aria-label', `${label || '項目'}の値`);
+    const listId = otherValueListId(label);
+    if(listId){ value.setAttribute('list', listId); }
+    else { value.removeAttribute('list'); }
   }
 
   function syncFields() {
@@ -111,7 +129,7 @@ function setupOtherRecord(record) {
       row.querySelector('[data-other-value]').name = field + 'Value';
       row.querySelector('.handle').hidden = !custom.checked;
       row.querySelector('[data-other-remove-field]').hidden = !custom.checked;
-      describeValue(row);
+      updateValueHints(row);
     });
     count.value = list.children.length;
   }
@@ -129,8 +147,7 @@ function setupOtherRecord(record) {
   });
   function updateFields() {
     const preset = custom.checked ? null : otherPreset();
-    if(preset === activePreset){ return; }
-    if(preset){
+    if(preset && preset !== activePreset){
       // 分類を戻したときに値を復元できるよう、ラベルごとに控えておく。
       for(const row of Array.from(list.children).reverse()){
         previousValues.set(row.querySelector('[data-other-label]').value, row.querySelector('[data-other-value]').value);
@@ -153,7 +170,7 @@ function setupOtherRecord(record) {
     row.querySelector('[data-other-label]').focus();
   });
   list.addEventListener('input', event => {
-    if(event.target.matches('[data-other-label]')){ describeValue(event.target.closest('.other-field')); }
+    if(event.target.matches('[data-other-label]')){ updateValueHints(event.target.closest('.other-field')); }
   });
   list.addEventListener('click', event => {
     if(!event.target.matches('[data-other-remove-field]')){ return; }
