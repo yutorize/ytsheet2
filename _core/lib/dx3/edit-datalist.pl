@@ -171,6 +171,10 @@ my %options = (
 );
 
 $options{'list-impulse'} = join '', map { qq|<option value="$_->[0]">\n| } @data::impulses;
+$options{'list-item-classification-note'} = join '', map { qq|<option value="$_">\n| } (
+  @data::syndromes,
+  qw/エフェクトアイテム 専用アイテム エンブレムアイテム トレイルアイテム リレーションアイテム/,
+);
 
 sub render {
   return join '', map { qq|<datalist id="$_">\n$options{$_}</datalist>\n| } @_;

@@ -78,7 +78,7 @@ print <<"HTML";
             @{[ checkbox 'uniqueItem', 'ユニークアイテム' ]}
             @{[ checkbox 'specialItem', 'スペシャルアイテム' ]}
           </div>
-          @{[ input 'itemClassificationNote', 'text', '', qq|$itemNoteHidden aria-label="小分類の補足" placeholder="小分類の補足"| ]}
+          @{[ input 'itemClassificationNote', 'text', '', qq|$itemNoteHidden list="list-item-classification-note" aria-label="小分類の補足" placeholder="小分類の補足"| ]}
         </dl>
       </fieldset>
       <fieldset id="other-effect-options" $effectHidden>
@@ -101,7 +101,7 @@ print renderEditPageEnd(
   notes => '©FarEast Amusement Research Co.,Ltd.「ダブルクロスThe 3rd Edition」',
   extraHtml => qq|<script type="application/json" id="other-data-presets">$schema</script>|
     . qq|<datalist id="list-other-data-label">$labelOptions</datalist>|
-    . data::dx3_datalist::render(data::dx3_other::valueListIds())
+    . data::dx3_datalist::render('list-item-classification-note', data::dx3_other::valueListIds())
     . '<template id="other-field-template">'.renderOtherFieldRow().'</template>',
 );
 
