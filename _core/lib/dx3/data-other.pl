@@ -28,8 +28,7 @@ my @categories = (
 my %categoryNames = map { @$_ } @categories;
 my @itemCategories = qw/general unique special/;
 my %isItemCategory = map { $_ => 1 } @itemCategories;
-my $customizationSubcategory = 'アイテムカスタマイズ';
-my @itemSubcategories = (qw/武器 防具 ヴィークル コネ 一般アイテム/, $customizationSubcategory);
+my @itemSubcategories = qw/武器 防具 ヴィークル コネ 一般アイテム アイテムカスタマイズ/;
 
 ### 可変項目の定義 --------------------------------------------------
 # 編集画面の初期表示、ブラウザーでの切り替え、閲覧で同じラベル定義を使う。
@@ -50,7 +49,7 @@ foreach my $category (@itemCategories){
   # アイテムの基本項目を共有し、大分類ごとにコストの欄を選ぶ。
   my $cost = $category eq 'general' ? '購入／常備化' : '必要経験点';
   $presets{$category} = { map { $_ => [@{ $itemFields{$_} }, $cost] } keys %itemFields };
-  $presets{$category}{$customizationSubcategory} = [qw/種別 必要経験点/];
+  $presets{$category}{'アイテムカスタマイズ'} = [qw/種別 必要経験点/];
 }
 
 # 標準ラベルに対応する閲覧用のクラス。自由記入のラベルも、この対応表で照合する。
