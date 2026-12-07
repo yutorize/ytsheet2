@@ -1181,35 +1181,24 @@ body[data-sheet-type="other"] {
   [hidden] + #player-name {
     border-left: none;
   }
-  #other-classification {
-    display: grid;
-    grid-template-columns: max-content max-content;
-    grid-gap: .5rem;
-
+  #data-classification {
     padding: 0 .5rem;
 
     dl {
       display: grid;
-      grid-template-columns: max-content 12em;
+      grid-template-columns: max-content 1fr;
       grid-gap: .5rem;
       align-items: start;
       > dt {
         padding-top: 2px;
       }
-    }
-    #other-item-options > dl {
-      grid-template-columns: max-content minmax(12em, max-content);
-    }
-    .other-item-flags {
-      display: flex;
-      gap: .25rem;
-      white-space: nowrap;
-    }
-    input[name="itemClassificationNote"] {
-      width: 100%;
-    }
-    @media screen and (width <= 35rem) {
-      grid-template-columns: auto;
+      > dd {
+        display: flex;
+        align-items: center;
+        > :is(input, select) {
+          width: max-content;
+        }
+      }
     }
   }
   div.input-data {

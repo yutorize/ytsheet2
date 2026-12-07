@@ -68,7 +68,7 @@
 
     <article>
       <div id="area-name" class="color-set">
-        <h1><TMPL_VAR pageTitle></h1>
+        <TMPL_IF multipleRecords><h1><TMPL_VAR pageTitle></h1></TMPL_IF>
         <p id="category"><TMPL_VAR categoryName><TMPL_IF subcategory>／<TMPL_VAR subcategory></TMPL_IF></p>
       </div>
       <div id="tags">
@@ -85,7 +85,7 @@
       <div class="other-records"><TMPL_LOOP RecordEntries>
         <section class="other-record" id="other-record-<TMPL_VAR ANCHOR>">
           <div class="other-record-content">
-            <h2><TMPL_VAR NAME></h2>
+            <h2 class="name-font"><TMPL_VAR NAME></h2>
             <TMPL_IF Fields><div class="other-view-fields">
               <TMPL_LOOP Fields>
                 <dl<TMPL_IF CSS_CLASS> class="<TMPL_VAR CSS_CLASS ESCAPE=HTML>"</TMPL_IF>>

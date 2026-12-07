@@ -67,26 +67,28 @@ print <<"HTML";
       </div>
       <dl id="player-name"><dt>データ製作者<dd>@{[ input 'author' ]}</dl>
     </div>
-    <div class="box in-toc" id="other-classification" data-content-title="分類">
-      <dl><dt><label for="other-category">大分類</label>
-        <dd><select id="other-category" name="category" required>@{[ option 'category', @categoryOptions ]}</select>
+    <div class="box in-toc" id="data-classification" data-content-title="分類">
+      <dl><dt>大分類
+        <dd><select name="category" required>@{[ option 'category', @categoryOptions ]}</select>
       </dl>
-      <fieldset id="other-item-options" $itemHidden>
+      <fieldset id="item-options" $itemHidden>
         <dl><dt>小分類<dd>
           @{[ selectInput 'subcategory', '', data::dx3_other::itemSubcategories() ]}
-          <div class="other-item-flags">
+          <div class="item-flags">
             @{[ checkbox 'uniqueItem', 'ユニークアイテム' ]}
             @{[ checkbox 'specialItem', 'スペシャルアイテム' ]}
           </div>
           @{[ input 'itemClassificationNote', 'text', '', qq|$itemNoteHidden list="list-item-classification-note" aria-label="小分類の補足" placeholder="小分類の補足"| ]}
         </dl>
       </fieldset>
-      <fieldset id="other-effect-options" $effectHidden>
-        <dl><dt>シンドローム<dd>@{[ selectInput 'syndrome', '', @data::syndromes, '一般', 'レネゲイドビーイング' ]}</dl>
-        <div class="other-effect-flags">
-          @{[ checkbox 'easyEffect', 'イージーエフェクト' ]}
-          @{[ checkbox 'enemyEffect', 'エネミーエフェクト' ]}
-        </div>
+      <fieldset id="effect-options" $effectHidden>
+        <dl><dt>シンドローム<dd>
+          @{[ selectInput 'syndrome', '', @data::syndromes, '一般', 'レネゲイドビーイング' ]}
+          <div class="other-effect-flags">
+            @{[ checkbox 'easyEffect', 'イージーエフェクト' ]}
+            @{[ checkbox 'enemyEffect', 'エネミーエフェクト' ]}
+          </div>
+        </dl>
       </fieldset>
     </div>
     @{[ renderRecordList($records, \@order, \&renderOtherFields) ]}

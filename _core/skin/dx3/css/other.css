@@ -1,10 +1,13 @@
 @charset "utf-8";
 
 /* 閲覧 */
-#other #other-author {
-  margin: .5em;
-  text-align: right;
-  overflow-wrap: anywhere;
+.name-font {
+  font-family: var(--base-font-family-min);
+}
+
+#area-name:not(:has(h1)) {
+  padding: .5em;
+  text-shadow: 0 0 3px var(--bg-color);
 }
 
 .record-links {

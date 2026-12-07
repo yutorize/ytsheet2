@@ -1,9 +1,9 @@
 "use strict";
 
 const gameSystem = 'dx3';
-const classification = document.getElementById('other-classification');
-const itemOptions = document.getElementById('other-item-options');
-const effectOptions = document.getElementById('other-effect-options');
+const classification = document.getElementById('data-classification');
+const itemOptions = document.getElementById('item-options');
+const effectOptions = document.getElementById('effect-options');
 const subcategorySelect = itemOptions.querySelector('select');
 const otherForms = document.getElementById('other-forms');
 const otherFieldTemplate = document.getElementById('other-field-template');
