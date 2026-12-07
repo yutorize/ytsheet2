@@ -51,7 +51,7 @@ print renderEditHeaderMenu(
 print qq|<aside class="message">$message</aside>| if $message;
 
 my @categoryOptions = map { $_ . '=>' . data::dx3_other::categoryName($_) } data::dx3_other::categories();
-my $itemHidden = data::dx3_other::isItemCategory($pc{category}) ? '' : 'hidden disabled';
+my $itemHidden = ($pc{category} // '') eq 'item' ? '' : 'hidden disabled';
 my $effectHidden = ($pc{category} // '') eq 'effect' ? '' : 'hidden disabled';
 print <<"HTML";
   <section id="section-common">
@@ -71,7 +71,11 @@ print <<"HTML";
         <dd><select id="other-category" name="category" required>@{[ option 'category', @categoryOptions ]}</select>
       </dl>
       <fieldset id="other-item-options" $itemHidden>
-        <dl><dt>小分類<dd>@{[ selectInput 'subcategory', '', data::dx3_other::itemSubcategories() ]}</dl>
+        <dl><dt>小分類<dd>
+          @{[ selectInput 'subcategory', '', data::dx3_other::itemSubcategories() ]}
+          @{[ checkbox 'uniqueItem', 'ユニークアイテム' ]}
+          @{[ checkbox 'specialItem', 'スペシャルアイテム' ]}
+        </dl>
       </fieldset>
       <fieldset id="other-effect-options" $effectHidden>
         <dl><dt>シンドローム<dd>@{[ selectInput 'syndrome', '', @data::syndromes, '一般', 'レネゲイドビーイング' ]}</dl>

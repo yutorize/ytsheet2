@@ -18,16 +18,12 @@ my $records = data::record_list->new(
 
 ### 分類 --------------------------------------------------
 my @categories = (
-  [general   => 'ジェネラルアイテム'],
-  [unique    => 'ユニークアイテム'],
-  [special   => 'スペシャルアイテム'],
+  [item      => 'アイテム'],
   [effect    => 'エフェクト'],
   [dlois     => 'Dロイス'],
   [elois     => 'Eロイス'],
 );
 my %categoryNames = map { @$_ } @categories;
-my @itemCategories = qw/general unique special/;
-my %isItemCategory = map { $_ => 1 } @itemCategories;
 my @itemSubcategories = qw/武器 防具 ヴィークル コネ 一般アイテム アイテムカスタマイズ/;
 
 ### 可変項目の定義 --------------------------------------------------
@@ -40,17 +36,19 @@ my %itemFields = (
   '一般アイテム' => ['種別'],
   ''           => ['種別'],
 );
+# アイテムの基本項目を共有し、ユニーク／スペシャルの指定でコストの欄を切り替える。
+my %itemPresets = map {
+  $_ => {
+    standard   => [@{ $itemFields{$_} }, '購入／常備化'],
+    experience => [@{ $itemFields{$_} }, '必要経験点'],
+  }
+} keys %itemFields;
+$itemPresets{'アイテムカスタマイズ'} = { standard => [qw/種別 必要経験点/] };
 my %presets = (
-  effect    => { '' => [qw/最大レベル タイミング 技能 難易度 対象 視界 侵蝕値 制限/] },
-  elois     => { '' => [qw/タイミング 技能 難易度 対象 視界 衝動/] },
-  dlois     => { '' => [] },
+  effect => [qw/最大レベル タイミング 技能 難易度 対象 視界 侵蝕値 制限/],
+  elois  => [qw/タイミング 技能 難易度 対象 視界 衝動/],
+  dlois  => [],
 );
-foreach my $category (@itemCategories){
-  # アイテムの基本項目を共有し、大分類ごとにコストの欄を選ぶ。
-  my $cost = $category eq 'general' ? '購入／常備化' : '必要経験点';
-  $presets{$category} = { map { $_ => [@{ $itemFields{$_} }, $cost] } keys %itemFields };
-  $presets{$category}{'アイテムカスタマイズ'} = [qw/種別 必要経験点/];
-}
 
 # 標準ラベルに対応する閲覧用のクラス。自由記入のラベルも、この対応表で照合する。
 my %fieldClasses = (
@@ -106,13 +104,12 @@ my %itemValueLists = (
 sub recordList { return $records; }
 sub categories { return map { $_->[0] } @categories; }
 sub categoryName { return $categoryNames{$_[0] // ''} // ''; }
-sub isItemCategory { return $isItemCategory{$_[0] // ''}; }
 sub itemSubcategories { return @itemSubcategories; }
 sub fieldClass { return $fieldClasses{$_[0] // ''}; }
 
 sub editorSchema {
   return {
-    itemCategories => \@itemCategories,
+    itemPresets => \%itemPresets,
     presets => \%presets,
     valueLists => \%valueLists,
     itemValueLists => \%itemValueLists,
@@ -126,10 +123,14 @@ sub valueListIds {
 }
 
 sub preset {
-  my ($category, $subcategory) = @_;
-  my $choices = $presets{$category // ''} // {};
-  # 小分類が空欄または独自の値なら、大分類の既定項目を使う。
-  return $choices->{$subcategory // ''} // $choices->{''} // [];
+  my ($pc) = @_;
+  my $category = $pc->{category} // '';
+  return $presets{$category} // [] unless $category eq 'item';
+
+  # 独自の小分類にはアイテム共通の項目を使う。
+  my $choices = $itemPresets{$pc->{subcategory} // ''} // $itemPresets{''};
+  my $kind = ($pc->{uniqueItem} || $pc->{specialItem}) ? 'experience' : 'standard';
+  return $choices->{$kind} // $choices->{standard};
 }
 
 ### 保存済みの可変項目 --------------------------------------------------
@@ -161,7 +162,16 @@ sub rows {
   # 固定ラベルのときは名前で値を対応させ、現在の分類の項目順に揃える。
   my %values = map { $_->{LABEL} => $_->{VALUE} } reverse @rows;
   return map { +{ LABEL => $_, VALUE => $values{$_} // '' } }
-    @{ preset($pc->{category}, $pc->{subcategory}) };
+    @{ preset($pc) };
+}
+
+### アイテムの分類表示 --------------------------------------------------
+sub itemFlags {
+  my ($pc) = @_;
+  return (
+    ($pc->{uniqueItem} ? 'ユニークアイテム' : ()),
+    ($pc->{specialItem} ? 'スペシャルアイテム' : ()),
+  );
 }
 
 ### エフェクトの分類表示 --------------------------------------------------

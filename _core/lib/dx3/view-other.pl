@@ -57,7 +57,7 @@ unless($fullyHidden){
 my $category = $pc{category} // '';
 my $subcategory = (
   $category eq 'effect' ? join('／', data::dx3_other::effectClassification(\%pc, 0))
-    : data::dx3_other::isItemCategory($category) ? $pc{subcategory}
+    : $category eq 'item' ? join('／', grep { length } (data::dx3_other::itemFlags(\%pc), $pc{subcategory} // ''))
     : ''
 );
 my $title = $fullyHidden ? '非公開データ' : $records->sheetName(\%pc) // '';

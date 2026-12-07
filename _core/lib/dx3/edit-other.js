@@ -66,7 +66,7 @@ function setOtherName() {
 function updateOtherClassification() {
   const category = form.category.value;
   // 非表示の分類の入力欄は送信対象からも外す。
-  itemOptions.hidden = itemOptions.disabled = !otherSchema.itemCategories.includes(category);
+  itemOptions.hidden = itemOptions.disabled = category !== 'item';
   effectOptions.hidden = effectOptions.disabled = category !== 'effect';
   for(const record of otherForms.children){ otherFieldUpdates.get(record)(); }
 }
@@ -77,10 +77,14 @@ function otherSubcategory() {
 }
 
 function otherPreset() {
-  const choices = otherSchema.presets[form.category.value];
-  if(!choices){ return emptyPreset; }
+  const category = form.category.value;
+  if(category !== 'item'){ return otherSchema.presets[category] ?? emptyPreset; }
+
+  const presets = otherSchema.itemPresets;
   const subcategory = otherSubcategory();
-  return Object.hasOwn(choices, subcategory) ? choices[subcategory] : choices[''];
+  const choices = Object.hasOwn(presets, subcategory) ? presets[subcategory] : presets[''];
+  const kind = form.uniqueItem.checked || form.specialItem.checked ? 'experience' : 'standard';
+  return choices[kind] ?? choices.standard;
 }
 
 // 自由記入のラベルも、標準ラベルと一致するときは候補を出す。
