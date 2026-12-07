@@ -106,8 +106,7 @@ my %itemValueLists = (
 
 sub recordList { return $records; }
 sub categories { return map { $_->[0] } @categories; }
-sub canonicalCategory { return ($_[0] // '') eq 'customize' ? 'unique' : ($_[0] // ''); }
-sub categoryName { return $categoryNames{canonicalCategory($_[0])} // ''; }
+sub categoryName { return $categoryNames{$_[0] // ''} // ''; }
 sub isItemCategory { return $isItemCategory{$_[0] // ''}; }
 sub itemSubcategories { return @itemSubcategories; }
 sub fieldClass { return $fieldClasses{$_[0] // ''}; }
@@ -132,25 +131,6 @@ sub preset {
   my $choices = $presets{$category // ''} // {};
   # 小分類が空欄または独自の値なら、大分類の既定項目を使う。
   return $choices->{$subcategory // ''} // $choices->{''} // [];
-}
-
-### 旧形式の変換 --------------------------------------------------
-sub upgrade {
-  my %pc = %{$_[0]};
-  if(($pc{category} // '') eq 'customize'){
-    $pc{category} = canonicalCategory($pc{category});
-    $pc{subcategory} = $customizationSubcategory;
-  }
-  # レコード番号を保ったまま旧形式のキーを書き換える。新形式の値があれば優先する。
-  my %renamed = (Name => 'dataName', Effect => 'note');
-  foreach my $key (keys %pc){
-    my ($prefix, $field) = $key =~ /\A(other[0-9]+_)?other(Name|Effect|Data(?:Custom|Num|[0-9]+(?:Label|Value)))\z/;
-    next unless defined $field;
-    my $name = ($prefix // '').($renamed{$field} // lcfirst($field));
-    my $value = delete $pc{$key};
-    $pc{$name} = $value unless exists $pc{$name};
-  }
-  return %pc;
 }
 
 ### 保存済みの可変項目 --------------------------------------------------

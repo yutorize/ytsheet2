@@ -98,9 +98,7 @@ our $game = 'dx3';
       sheetType => 'other',
       selectRecord => sub {
         require $::core_dir . '/lib/dx3/data-other.pl';
-        my ($data, $linkId) = @_;
-        my %pc = data::dx3_other::upgrade($data);
-        return data::dx3_other::recordList()->select(\%pc, $linkId);
+        return data::dx3_other::recordList()->select(@_);
       },
     },
   );

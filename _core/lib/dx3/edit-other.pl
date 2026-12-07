@@ -24,7 +24,6 @@ if($isNewSheet){
   $pc{protect} ||= $::LOGIN_ID ? 'account' : 'password';
 }
 %pc = applyCustomizedInitialValues(\%pc, 'd') if $::mode eq 'blanksheet';
-%pc = data::dx3_other::upgrade(\%pc);
 if(my $formError = $records->normalizeForm(\%pc, allowInvalidIds => 1)){ error($formError); }
 
 my $sheetName = $records->sheetName(\%pc);
