@@ -1278,6 +1278,10 @@ body[data-sheet-type="other"] {
   button[data-other-add-field] {
     margin: .5em var(--box-h-gap);
   }
+  [data-other-add-field][hidden],
+  [data-other-remove-field][hidden] {
+    display: none;
+  }
   textarea {
     height: 6em;
     padding: 2px;
