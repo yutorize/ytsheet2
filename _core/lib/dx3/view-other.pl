@@ -10,7 +10,7 @@ my $records = data::dx3_other::recordList();
 my $recordLinkId;
 my ($data, $SHEET) = setupViewBase(
   groups => [],
-  updateSub => \&data::dx3_other::upgradeKeys,
+  updateSub => \&data::dx3_other::upgrade,
   unescapeLinesRe => qr/\A(?:other[0-9]+_)?note\z/,
   unescapeSkipKeys => [$records->orderKey()],
   nameSub => sub {

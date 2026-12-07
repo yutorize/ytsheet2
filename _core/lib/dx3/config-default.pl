@@ -99,7 +99,7 @@ our $game = 'dx3';
       selectRecord => sub {
         require $::core_dir . '/lib/dx3/data-other.pl';
         my ($data, $linkId) = @_;
-        my %pc = data::dx3_other::upgradeKeys($data);
+        my %pc = data::dx3_other::upgrade($data);
         return data::dx3_other::recordList()->select(\%pc, $linkId);
       },
     },

@@ -21,15 +21,15 @@ my @categories = (
   [general   => 'ジェネラルアイテム'],
   [unique    => 'ユニークアイテム'],
   [special   => 'スペシャルアイテム'],
-  [customize => 'アイテムカスタマイズ'],
   [effect    => 'エフェクト'],
   [dlois     => 'Dロイス'],
   [elois     => 'Eロイス'],
 );
 my %categoryNames = map { @$_ } @categories;
-my @itemCategories = qw/general unique special customize/;
+my @itemCategories = qw/general unique special/;
 my %isItemCategory = map { $_ => 1 } @itemCategories;
-my @itemSubcategories = qw/武器 防具 ヴィークル コネ 一般アイテム/;
+my $customizationSubcategory = 'アイテムカスタマイズ';
+my @itemSubcategories = (qw/武器 防具 ヴィークル コネ 一般アイテム/, $customizationSubcategory);
 
 ### 可変項目の定義 --------------------------------------------------
 # 編集画面の初期表示、ブラウザーでの切り替え、閲覧で同じラベル定義を使う。
@@ -42,15 +42,15 @@ my %itemFields = (
   ''           => ['種別'],
 );
 my %presets = (
-  customize => { '' => [qw/種別 必要経験点/] },
   effect    => { '' => [qw/最大レベル タイミング 技能 難易度 対象 視界 侵蝕値 制限/] },
   elois     => { '' => [qw/タイミング 技能 難易度 対象 視界 衝動/] },
   dlois     => { '' => [] },
 );
-foreach my $category (qw/general unique special/){
+foreach my $category (@itemCategories){
   # アイテムの基本項目を共有し、大分類ごとにコストの欄を選ぶ。
   my $cost = $category eq 'general' ? '購入／常備化' : '必要経験点';
   $presets{$category} = { map { $_ => [@{ $itemFields{$_} }, $cost] } keys %itemFields };
+  $presets{$category}{$customizationSubcategory} = [qw/種別 必要経験点/];
 }
 
 # 標準ラベルに対応する閲覧用のクラス。自由記入のラベルも、この対応表で照合する。
@@ -106,7 +106,8 @@ my %itemValueLists = (
 
 sub recordList { return $records; }
 sub categories { return map { $_->[0] } @categories; }
-sub categoryName { return $categoryNames{$_[0] // ''} // ''; }
+sub canonicalCategory { return ($_[0] // '') eq 'customize' ? 'unique' : ($_[0] // ''); }
+sub categoryName { return $categoryNames{canonicalCategory($_[0])} // ''; }
 sub isItemCategory { return $isItemCategory{$_[0] // ''}; }
 sub itemSubcategories { return @itemSubcategories; }
 sub fieldClass { return $fieldClasses{$_[0] // ''}; }
@@ -133,10 +134,14 @@ sub preset {
   return $choices->{$subcategory // ''} // $choices->{''} // [];
 }
 
-### 旧形式の保存キー --------------------------------------------------
-# レコード番号を保ったまま旧形式のキーを書き換える。新形式の値があれば優先する。
-sub upgradeKeys {
+### 旧形式の変換 --------------------------------------------------
+sub upgrade {
   my %pc = %{$_[0]};
+  if(($pc{category} // '') eq 'customize'){
+    $pc{category} = canonicalCategory($pc{category});
+    $pc{subcategory} = $customizationSubcategory;
+  }
+  # レコード番号を保ったまま旧形式のキーを書き換える。新形式の値があれば優先する。
   my %renamed = (Name => 'dataName', Effect => 'note');
   foreach my $key (keys %pc){
     my ($prefix, $field) = $key =~ /\A(other[0-9]+_)?other(Name|Effect|Data(?:Custom|Num|[0-9]+(?:Label|Value)))\z/;

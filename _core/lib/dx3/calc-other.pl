@@ -5,7 +5,7 @@ use utf8;
 require $::core_dir . '/lib/dx3/data-other.pl';
 
 sub dataCalc {
-  my %pc = data::dx3_other::upgradeKeys($_[0]);
+  my %pc = data::dx3_other::upgrade($_[0]);
 
   ### レコードの並び順とリンクID --------------------------------------------------
   my $records = data::dx3_other::recordList();

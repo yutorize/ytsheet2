@@ -38,7 +38,10 @@ my @lines = loadLines();
 
 ### 検索フィルタ #####################################################################################
 @lines = filterTag(@lines) if $::in{tag};
-@lines = filterExactRegex(lines => \@lines, key => 'category') if $::in{category};
+if($::in{category}){
+  # 保存済みの一覧行も、旧大分類を現在の大分類に読み替えて検索する。
+  @lines = grep { data::dx3_other::canonicalCategory(splitField($_)->{category}) eq $::in{category} } @lines;
+}
 foreach my $key (qw/name author sub/){
   @lines = filterContainsRegex(lines => \@lines, key => $key, flags => 'i') if $::in{$key};
 }
