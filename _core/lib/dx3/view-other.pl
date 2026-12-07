@@ -46,7 +46,9 @@ unless($fullyHidden){
       SINGLE_VIEW_URL => $multiple && defined($sheetUrl) && defined($linkId) ? "$sheetUrl&record=$linkId" : undef,
       EFFECT => $pc{"${prefix}note"},
       EFFECT_HEADING => $pc{"head_${prefix}note"} // '効果',
-      Fields => $pc{forbiddenMode} ? [] : [data::dx3_other::rows(\%pc, $prefix)],
+      Fields => $pc{forbiddenMode} ? [] : [map {
+        +{ %$_, CSS_CLASS => data::dx3_other::fieldClass($_->{LABEL}) }
+      } data::dx3_other::rows(\%pc, $prefix)],
     };
   }
 }

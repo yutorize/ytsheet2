@@ -90,9 +90,14 @@
       <TMPL_LOOP RecordEntries>
         <section class="other-record" id="other-record-<TMPL_VAR ANCHOR>">
           <TMPL_IF multipleRecords><h2><TMPL_VAR NAME></h2></TMPL_IF>
-          <TMPL_IF Fields><dl class="other-view-fields">
-            <TMPL_LOOP Fields><dt><TMPL_VAR LABEL><dd><TMPL_VAR VALUE></TMPL_LOOP>
-          </dl></TMPL_IF>
+          <TMPL_IF Fields><div class="other-view-fields">
+            <TMPL_LOOP Fields>
+              <dl<TMPL_IF CSS_CLASS> class="<TMPL_VAR CSS_CLASS ESCAPE=HTML>"</TMPL_IF>>
+                <dt><TMPL_VAR LABEL></dt>
+                <dd><TMPL_VAR VALUE></dd>
+              </dl>
+            </TMPL_LOOP>
+          </div></TMPL_IF>
           <TMPL_UNLESS forbiddenMode><dl class="box other-view-effect">
             <dt><TMPL_VAR EFFECT_HEADING>
             <dd><TMPL_VAR EFFECT>

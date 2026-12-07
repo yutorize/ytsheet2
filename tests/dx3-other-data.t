@@ -53,4 +53,11 @@ is($error, undef, '保存済みのリンクIDで個別表示');
 is($selected->{dataName}, '新形式の名称', '個別表示するレコードの名称');
 is($selected->{note}, '最初の効果', '個別表示するレコードの効果');
 
+my $presetsByCategory = data::dx3_other::editorSchema()->{presets};
+my @presets = map { values %$_ } values %$presetsByCategory;
+my %labels = map { $_ => 1 } map { @$_ } @presets;
+my @unmapped = sort grep { !data::dx3_other::fieldClass($_) } keys %labels;
+is_deeply(\@unmapped, [], 'すべての標準ラベルに閲覧用のクラスがある');
+is(data::dx3_other::fieldClass('独自項目'), undef, '独自ラベルにはクラスを付けない');
+
 done_testing;

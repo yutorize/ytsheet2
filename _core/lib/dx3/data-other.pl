@@ -53,12 +53,37 @@ foreach my $category (qw/general unique special/){
   $presets{$category} = { map { $_ => [@{ $itemFields{$_} }, $cost] } keys %itemFields };
 }
 
+# 標準ラベルに対応する閲覧用のクラス。自由記入のラベルも、この対応表で照合する。
+my %fieldClasses = (
+  '種別'         => 'type',
+  '技能'         => 'skill',
+  '命中'         => 'accuracy',
+  '攻撃力'       => 'attack-power',
+  'ガード値'     => 'guard',
+  '射程'         => 'range',
+  '購入／常備化' => 'purchase-stock',
+  'ドッジ'       => 'dodge',
+  '行動'         => 'initiative',
+  '装甲値'       => 'armor',
+  '全力移動'     => 'full-move',
+  '必要経験点'   => 'required-exp',
+  '最大レベル'   => 'max-level',
+  'タイミング'   => 'timing',
+  '難易度'       => 'difficulty',
+  '対象'         => 'target',
+  '視界'         => 'sight',
+  '侵蝕値'       => 'encroachment',
+  '制限'         => 'restriction',
+  '衝動'         => 'impulse',
+);
+
 sub recordList { return $records; }
 sub categories { return map { $_->[0] } @categories; }
 sub categoryName { return $categoryNames{$_[0] // ''} // ''; }
 sub isItemCategory { return $isItemCategory{$_[0] // ''}; }
 sub itemSubcategories { return @itemSubcategories; }
 sub editorSchema { return { itemCategories => \@itemCategories, presets => \%presets }; }
+sub fieldClass { return $fieldClasses{$_[0] // ''}; }
 
 sub preset {
   my ($category, $subcategory) = @_;

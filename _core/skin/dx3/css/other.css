@@ -8,10 +8,13 @@
 }
 .other-view-classification,
 .other-view-fields {
-  display: grid;
-  grid-template-columns: minmax(7em, .8fr) minmax(0, 3fr);
   margin: var(--box-v-gap) 0;
   border: 1px solid var(--box-outside-border-color);
+}
+.other-view-classification,
+.other-view-fields > dl {
+  display: grid;
+  grid-template-columns: minmax(7em, .8fr) minmax(0, 3fr);
   > dt,
   > dd {
     padding: .25em .6em;
