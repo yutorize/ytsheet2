@@ -12,9 +12,9 @@
     <meta name="twitter:card" content="summary">
     <meta name="twitter:site" content="@yutorize">
     <TMPL_IF noindex><meta name="robots" content="none"></TMPL_IF>
-    <link rel="ytchat-body-exporting-point" type="application/json" href="<TMPL_VAR jsonExportURL ESCAPE=HTML>">
+    <link rel="ytchat-body-exporting-point" type="application/json" href="<TMPL_VAR jsonExportURL ESCAPE=NONE>">
     <TMPL_UNLESS convertUrl>
-      <link rel="ytchat-palette-exporting-point" type="text/plain" href="<TMPL_VAR paletteExportURL ESCAPE=HTML>">
+      <link rel="ytchat-palette-exporting-point" type="text/plain" href="<TMPL_VAR paletteExportURL ESCAPE=NONE>">
     </TMPL_UNLESS>
   </TMPL_UNLESS>
   <link rel="stylesheet" data-dl href="<TMPL_VAR coreDir>/skin/_common/css/base.css?<TMPL_VAR ver>">
