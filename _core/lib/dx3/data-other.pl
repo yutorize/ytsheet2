@@ -116,6 +116,13 @@ sub editorSchema {
   };
 }
 
+# 自由記入のラベル候補には、全分類の標準ラベルを重複なく並べる。
+sub fieldLabels {
+  my @itemLists = map { values %$_ } values %itemPresets;
+  my %labels = map { $_ => 1 } map { @$_ } (@itemLists, values %presets);
+  return sort keys %labels;
+}
+
 sub valueListIds {
   my @itemLists = map { values %$_ } values %itemValueLists;
   my %ids = map { $_ => 1 } (values %valueLists, @itemLists);

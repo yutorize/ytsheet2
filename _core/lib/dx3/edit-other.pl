@@ -92,9 +92,11 @@ HTML
 ### 可変項目の定義とひな形 --------------------------------------------------
 my $schema = JSON::PP->new->canonical->encode(data::dx3_other::editorSchema());
 $schema =~ s/</\\u003c/g;
+my $labelOptions = join '', map { '<option value="'.escapePcData($_).'">' } data::dx3_other::fieldLabels();
 print renderEditPageEnd(
   notes => '©FarEast Amusement Research Co.,Ltd.「ダブルクロスThe 3rd Edition」',
   extraHtml => qq|<script type="application/json" id="other-data-presets">$schema</script>|
+    . qq|<datalist id="list-other-data-label">$labelOptions</datalist>|
     . data::dx3_datalist::render(data::dx3_other::valueListIds())
     . '<template id="other-field-template">'.renderOtherFieldRow().'</template>',
 );
@@ -131,7 +133,7 @@ sub renderOtherFieldRow {
     <dl class="other-field">
       <dt>
         <span class="handle" aria-hidden="true" title="ドラッグして並べ替え" hidden></span>
-        <input type="text"$label aria-label="項目ラベル" data-other-label readonly>
+        <input type="text"$label list="list-other-data-label" aria-label="項目ラベル" data-other-label readonly>
       <dd>
         <input type="text"$value aria-label="項目の値" data-other-value>
         <button type="button" data-other-remove-field hidden>削除</button>
