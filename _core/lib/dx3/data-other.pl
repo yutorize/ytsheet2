@@ -11,9 +11,9 @@ require $::core_dir . '/lib/data-record-list.pl';
 my $records = data::record_list->new(
   key => 'other',
   label => 'データ',
-  nameField => 'otherName',
+  nameField => 'dataName',
   titleField => 'otherPageTitle',
-  fields => qr/\Aother(?:Name|Effect|Data(?:Custom|Num|[0-9]+(?:Label|Value)))\z/,
+  fields => qr/\A(?:dataName|note|data(?:Custom|Num|[0-9]+(?:Label|Value)))\z/,
 );
 
 ### 分類 --------------------------------------------------
@@ -67,10 +67,25 @@ sub preset {
   return $choices->{$subcategory // ''} // $choices->{''} // [];
 }
 
+### 旧形式の保存キー --------------------------------------------------
+# レコード番号を保ったまま旧形式のキーを書き換える。新形式の値があれば優先する。
+sub upgradeKeys {
+  my %pc = %{$_[0]};
+  my %renamed = (Name => 'dataName', Effect => 'note');
+  foreach my $key (keys %pc){
+    my ($prefix, $field) = $key =~ /\A(other[0-9]+_)?other(Name|Effect|Data(?:Custom|Num|[0-9]+(?:Label|Value)))\z/;
+    next unless defined $field;
+    my $name = ($prefix // '').($renamed{$field} // lcfirst($field));
+    my $value = delete $pc{$key};
+    $pc{$name} = $value unless exists $pc{$name};
+  }
+  return %pc;
+}
+
 ### 保存済みの可変項目 --------------------------------------------------
 sub rows {
   my ($pc, $prefix) = @_;
-  my $field = "${prefix}otherData";
+  my $field = "${prefix}data";
   my $count = $pc->{"${field}Num"} // '0';
   my @positions;
   if($count =~ /\A[0-9]+\z/){

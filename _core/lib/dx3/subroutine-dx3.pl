@@ -55,7 +55,10 @@ sub upgradeData {
   my $type = $_[1];
   if   ($type eq 'e'){ return upgradeEnemyData($data) }
   elsif($type eq 'u'){ return upgradeUnitData($data) }
-  elsif($type eq 'd'){ return %$data }
+  elsif($type eq 'd'){
+    require $::core_dir . '/lib/dx3/data-other.pl';
+    return data::dx3_other::upgradeKeys($data);
+  }
   else               { return upgradeCharaData($data) }
 }
 sub upgradeCharaData {

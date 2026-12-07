@@ -5,7 +5,7 @@ use utf8;
 require $::core_dir . '/lib/dx3/data-other.pl';
 
 sub dataCalc {
-  my %pc = %{$_[0]};
+  my %pc = data::dx3_other::upgradeKeys($_[0]);
 
   ### レコードの並び順とリンクID --------------------------------------------------
   my $records = data::dx3_other::recordList();
@@ -19,7 +19,7 @@ sub dataCalc {
   $pc{category} = $category = '' unless length data::dx3_other::categoryName($category);
   if($saving){
     error('400:大分類を選択してください。') if $category eq '';
-    error('400:名称を入力してください。') if grep { ($pc{"${_}otherName"} // '') !~ /\S/ } @prefixes;
+    error('400:名称を入力してください。') if grep { ($pc{"${_}dataName"} // '') !~ /\S/ } @prefixes;
   }
   # selectInputの補助欄を取り除き、選択中の分類に対応する入力値を保存する。
   delete @pc{qw/subcategoryFree subcategorySelect syndromeFree syndromeSelect/};
@@ -27,7 +27,7 @@ sub dataCalc {
   delete @pc{qw/syndrome easyEffect enemyEffect/} unless $category eq 'effect';
 
   ### 改行を<br>に変換 --------------------------------------------------
-  convertNewlinesToBrTag(\%pc, map { "${_}otherEffect" } @prefixes);
+  convertNewlinesToBrTag(\%pc, map { "${_}note" } @prefixes);
   return %pc unless $::mode_save;
 
   ### エスケープ --------------------------------------------------
@@ -38,7 +38,7 @@ sub dataCalc {
   my $forbidden = $pc{forbidden} // '';
   # 一覧に出すシート名と、名称検索に使う各レコード名をまとめる。
   my @names = @prefixes > 1 && $forbidden ne 'all'
-    ? map { $pc{"${_}otherName"} } @prefixes : ();
+    ? map { $pc{"${_}dataName"} } @prefixes : ();
   my $name = formatRecordListNames($records->sheetName(\%pc), defined($records->sheetTitle(\%pc)), @names);
   my $author = normalizeListText($pc{author}, 25);
   my @subcategories = otherListSubcategories(\%pc, \@prefixes, $forbidden);

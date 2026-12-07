@@ -88,7 +88,7 @@ function createOtherField(label = '', value = '') {
 }
 
 function setupOtherRecord(record) {
-  const prefix = record.dataset.recordName.slice(0, -4);
+  const prefix = record.dataset.recordName.replace(/dataName$/, '');
   const list = record.querySelector('[data-other-fields]');
   const count = record.querySelector('[data-other-count]');
   const custom = record.querySelector('[data-other-custom]');
@@ -104,7 +104,7 @@ function setupOtherRecord(record) {
   function syncFields() {
     // サーバーが読み込む項目番号を、並べ替えや削除の後も画面の順番に揃える。
     Array.from(list.children).forEach((row, index) => {
-      const field = `${prefix}Data${index + 1}`;
+      const field = `${prefix}data${index + 1}`;
       const label = row.querySelector('[data-other-label]');
       label.name = field + 'Label';
       label.readOnly = !custom.checked;

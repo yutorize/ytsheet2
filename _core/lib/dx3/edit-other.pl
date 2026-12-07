@@ -16,7 +16,6 @@ my ($data, undef, $message, $latest) = loadSheetData(
 );
 our %pc = %$data;
 our $isNewSheet = isNewSheet();
-if(my $formError = $records->normalizeForm(\%pc, allowInvalidIds => 1)){ error($formError); }
 
 ### 初期設定 --------------------------------------------------
 if($isNewSheet){
@@ -24,6 +23,8 @@ if($isNewSheet){
   $pc{protect} ||= $::LOGIN_ID ? 'account' : 'password';
 }
 %pc = applyCustomizedInitialValues(\%pc, 'd') if $::mode eq 'blanksheet';
+%pc = data::dx3_other::upgradeKeys(\%pc);
+if(my $formError = $records->normalizeForm(\%pc, allowInvalidIds => 1)){ error($formError); }
 
 my $sheetName = $records->sheetName(\%pc);
 my @order = $records->prepareForm(\%pc, $latest);
@@ -31,9 +32,9 @@ my $single = @order <= 1;
 
 ### 改行処理 --------------------------------------------------
 # 入力途中のバックアップには入力時の改行が残っている。
-my @effectKeys = map { "${_}otherEffect" } $records->prefixes(\%pc);
-convertEscapedBrToNewlines(\%pc, @effectKeys) unless $::in{backupJSON};
-$pc{$_} = escapeThanSign($pc{$_}) foreach grep { defined $pc{$_} } @effectKeys;
+my @noteKeys = map { "${_}note" } $records->prefixes(\%pc);
+convertEscapedBrToNewlines(\%pc, @noteKeys) unless $::in{backupJSON};
+$pc{$_} = escapeThanSign($pc{$_}) foreach grep { defined $pc{$_} } @noteKeys;
 setDefaultColors(\%pc);
 $message = applyMessageName($message, $sheetName);
 
@@ -97,21 +98,21 @@ print renderEditPageEnd(
 sub renderOtherFields {
   my ($prefix) = @_;
   my @rows = data::dx3_other::rows(\%pc, $prefix);
-  local $pc{"${prefix}otherDataNum"} = scalar @rows;
+  local $pc{"${prefix}dataNum"} = scalar @rows;
   return <<~"HTML";
     <dl class="other-form-name">
-      <dt>名称<dd>@{[ input "${prefix}otherName", 'text', 'setOtherName', 'aria-label="名称" required' ]}
+      <dt>名称<dd>@{[ input "${prefix}dataName", 'text', 'setOtherName', 'aria-label="名称" required' ]}
     </dl>
     <dl><dt>項目ラベル
-      <dd>@{[ checkbox "${prefix}otherDataCustom", '自由記入', '', 'data-other-custom' ]}
+      <dd>@{[ checkbox "${prefix}dataCustom", '自由記入', '', 'data-other-custom' ]}
     </dl>
-    @{[ input "${prefix}otherDataNum", 'hidden', '', 'data-other-count' ]}
+    @{[ input "${prefix}dataNum", 'hidden', '', 'data-other-count' ]}
     <div class="other-field-list" data-other-fields>
-      @{[ map { renderOtherFieldRow("${prefix}otherData".($_ + 1), $rows[$_]) } 0 .. $#rows ]}
+      @{[ map { renderOtherFieldRow("${prefix}data".($_ + 1), $rows[$_]) } 0 .. $#rows ]}
     </div>
     <button type="button" data-other-add-field hidden>項目を追加</button>
     <dl class="other-effect">
-      <dt>効果<dd>@{[ textarea "${prefix}otherEffect", '', 'aria-label="効果"' ]}
+      <dt>効果<dd>@{[ textarea "${prefix}note", '', 'aria-label="効果"' ]}
     </dl>
   HTML
 }

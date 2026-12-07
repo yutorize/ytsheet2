@@ -10,7 +10,8 @@ my $records = data::dx3_other::recordList();
 my $recordLinkId;
 my ($data, $SHEET) = setupViewBase(
   groups => [],
-  unescapeLinesRe => qr/\A(?:other[0-9]+_)?otherEffect\z/,
+  updateSub => \&data::dx3_other::upgradeKeys,
+  unescapeLinesRe => qr/\A(?:other[0-9]+_)?note\z/,
   unescapeSkipKeys => [$records->orderKey()],
   nameSub => sub {
     my ($pc) = @_;
@@ -18,12 +19,12 @@ my ($data, $SHEET) = setupViewBase(
     $recordLinkId = selectViewRecord($pc, $records, sheetRecordSelector('d'));
     $pc->{titleName} = $records->sheetName($pc);
     $pc->{encodedNameLetter} = join '', ($pc->{otherPageTitle} // ''),
-      map { $pc->{"${_}otherName"} // '' } $records->prefixes($pc);
+      map { $pc->{"${_}dataName"} // '' } $records->prefixes($pc);
   },
   logListSub => sub { setRecordLogLinks(@_, $records, $recordLinkId); },
 );
 our %pc = %$data;
-setRecordViewParams($SHEET, $recordLinkId, $pc{otherName});
+setRecordViewParams($SHEET, $recordLinkId, $pc{dataName});
 
 ### レコードの表示 --------------------------------------------------
 my $fullyHidden = $pc{forbiddenMode} && $pc{forbidden} eq 'all';
@@ -36,15 +37,15 @@ unless($fullyHidden){
   foreach my $index (0 .. $#prefixes){
     my $prefix = $prefixes[$index];
     my $linkId = $linkIds[$index];
-    my $name = $pc{"${prefix}otherName"} // '';
+    my $name = $pc{"${prefix}dataName"} // '';
     push @entries, {
       NAME => renderCharacterName($name),
       TOC_NAME => removeTags(removeRuby($name)),
       # リンクIDが欠けているデータでも、ページ内の目次から移動できるようにする。
       ANCHOR => $linkId // 'row-'.($index + 1),
       SINGLE_VIEW_URL => $multiple && defined($sheetUrl) && defined($linkId) ? "$sheetUrl&record=$linkId" : undef,
-      EFFECT => $pc{"${prefix}otherEffect"},
-      EFFECT_HEADING => $pc{"head_${prefix}otherEffect"} // '効果',
+      EFFECT => $pc{"${prefix}note"},
+      EFFECT_HEADING => $pc{"head_${prefix}note"} // '効果',
       Fields => $pc{forbiddenMode} ? [] : [data::dx3_other::rows(\%pc, $prefix)],
     };
   }
@@ -74,7 +75,7 @@ sub maskPcData {
   my ($pc, $forbidden) = @_;
   # 全秘匿は共通処理でマスクされる。データ秘匿時は効果と可変項目を取り除く。
   return if $forbidden eq 'all';
-  delete @$pc{grep { /\A(?:other[0-9]+_)?other(?:Effect|Data[0-9]+(?:Label|Value))\z/ } keys %$pc};
+  delete @$pc{grep { /\A(?:other[0-9]+_)?(?:note|data[0-9]+(?:Label|Value))\z/ } keys %$pc};
 }
 
 1;
