@@ -20,7 +20,7 @@ window.addEventListener('load', () => {
     setupRecord: setupOtherRecord,
     onChange: count => {
       document.getElementById('other-page-title').hidden = count <= 1;
-      form.otherPageTitle.disabled = count <= 1;
+      form.pageTitle.disabled = count <= 1;
       setOtherName();
     },
   });
@@ -57,7 +57,7 @@ function formCheck() {
 
 // 名前 ----------------------------------------
 function setOtherName() {
-  const pageTitle = form.otherPageTitle;
+  const pageTitle = form.pageTitle;
   const useTitle = !pageTitle.disabled && pageTitle.value.trim() !== '';
   setName(useTitle ? pageTitle.name : otherForms.firstElementChild.dataset.recordName);
 }

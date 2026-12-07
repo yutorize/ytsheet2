@@ -12,7 +12,7 @@ sub dataCalc {
   my $saving = ($::in{mode} // '') =~ /\A(?:make|save)\z/;
   if(my $formError = $records->normalizeForm(\%pc, requireLinkIds => $saving)){ error($formError); }
   my @prefixes = $records->prefixes(\%pc);
-  delete $pc{otherPageTitle} if @prefixes == 1;
+  delete $pc{pageTitle} if @prefixes == 1;
 
   ### 分類と必須項目の確認 --------------------------------------------------
   my $category = $pc{category} // '';

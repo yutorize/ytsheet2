@@ -1169,6 +1169,11 @@ body[data-sheet-type="unit"] {
 /* // その他データ
 ---------------------------------------------------------------------------------------------------- */
 body[data-sheet-type="other"] {
+  #group dl {
+    display: grid;
+    grid-template-columns: 2.5em 1fr;
+    grid-template-rows: auto;
+  }
   div.box {
     margin: var(--box-v-gap) 0;
     overflow-x: auto;

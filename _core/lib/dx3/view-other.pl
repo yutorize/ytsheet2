@@ -3,9 +3,10 @@ use strict;
 use utf8;
 use open ":utf8";
 
-require $::core_dir . '/lib/dx3/data-other.pl';
 
 ### データ／テンプレート読込 #########################################################################
+require $::core_dir . '/lib/dx3/data-other.pl';
+
 my $records = data::dx3_other::recordList();
 my $recordLinkId;
 my ($data, $SHEET) = setupViewBase(
@@ -17,7 +18,7 @@ my ($data, $SHEET) = setupViewBase(
     # 個別表示では、対象レコードのデータに絞ってからタイトルを決める。
     $recordLinkId = selectViewRecord($pc, $records, sheetRecordSelector('d'));
     $pc->{titleName} = $records->sheetName($pc);
-    $pc->{encodedNameLetter} = join '', ($pc->{otherPageTitle} // ''),
+    $pc->{encodedNameLetter} = join '', ($pc->{pageTitle} // ''),
       map { $pc->{"${_}dataName"} // '' } $records->prefixes($pc);
   },
   logListSub => sub { setRecordLogLinks(@_, $records, $recordLinkId); },
@@ -54,14 +55,18 @@ unless($fullyHidden){
 
 ### シート共通の分類とタイトル --------------------------------------------------
 my $category = $pc{category} // '';
+my $subcategory = (
+  $category eq 'effect' ? join('／', data::dx3_other::effectClassification(\%pc, 0))
+    : data::dx3_other::isItemCategory($category) ? $pc{subcategory}
+    : ''
+);
 my $title = $fullyHidden ? '非公開データ' : $records->sheetName(\%pc) // '';
 $SHEET->param(
   RecordEntries => \@entries,
-  otherTitle => renderCharacterName($title),
+  pageTitle => renderCharacterName($title),
   multipleRecords => $multiple,
   categoryName => data::dx3_other::categoryName($category),
-  itemSubcategory => data::dx3_other::isItemCategory($category) ? $pc{subcategory} : '',
-  effectClassification => $category eq 'effect' ? join('／', data::dx3_other::effectClassification(\%pc, 0)) : '',
+  subcategory => $subcategory,
   fullSheetUrl => defined($recordLinkId) ? $sheetUrl : undef,
 );
 

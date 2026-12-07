@@ -6,41 +6,143 @@
   text-align: right;
   overflow-wrap: anywhere;
 }
-.other-view-classification,
-.other-view-fields {
-  margin: var(--box-v-gap) 0;
-  border: 1px solid var(--box-outside-border-color);
+
+.record-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  margin-bottom: 1em;
+  padding: .5em 1em;
+  gap: .5em 1em;
+  border-width: 1px 0;
+  border-style: solid;
+  border-color: var(--box-outside-border-color);
 }
-.other-view-classification,
-.other-view-fields > dl {
+
+.other-records {
   display: grid;
-  grid-template-columns: minmax(7em, .8fr) minmax(0, 3fr);
-  > dt,
-  > dd {
-    padding: .25em .6em;
-    overflow-wrap: anywhere;
-  }
-  > dt {
-    font-weight: bold;
-    background: var(--box-head-bg-color);
-  }
-  > dd {
-    background: var(--box-base-bg-color);
-  }
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  justify-items: center;
 }
 .other-record {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
   margin-top: var(--box-v-gap);
   scroll-margin-top: 5rem;
-  > h2 {
-    padding: .25em .5em;
-    background: var(--box-head-bg-color);
+
+  .other-record-content {
+    position: relative;
+    padding: .5em 15px 1em;
+    background-color: var(--box-base-bg-color);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0px -6px;
+      border-width: 2px 0 1px 0;
+      border-style: solid;
+      border-color: var(--box-outside-border-color);
+      pointer-events: none;
+    }
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -6px 0px;
+      border-width: 0 1px 0 2px;
+      border-style: solid;
+      border-color: var(--box-outside-border-color);
+      pointer-events: none;
+    }
+    
+    > h2 {
+      position: relative;
+      margin: .3em 0;
+      padding-bottom: .3em;
+      align-items: start;
+      text-align-last: auto;
+      overflow: visible;
+      font-size: 1.8rem;
+
+      &::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: 0 -7px 0 -20px;
+        border-width: 0 0 1px;
+        border-style: solid;
+        border-color: var(--box-outside-border-color);
+      }
+      &::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: .3em 0px -7px;
+        border-width: 0 1px 0 0;
+        border-style: solid;
+        border-color: var(--box-outside-border-color);
+      }
+    }
+
+    + .single-view-link {
+      margin-right: .5em;
+    }
+  }
+  .other-view-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .2em 0;
+    padding-bottom: .2em;
+    > dl {
+      flex: 1 1 50%;
+      &:is(.type, .skill, .purchase-stock, .required-exp, .rec) {
+        flex: 0 0 100%;
+      }
+      > dt::after {
+        content: ':';
+      }
+      > dt, > dd {
+        display: inline-block;
+        margin: 0;
+      }
+    }
   }
 }
-.other-record-links {
+.record-links {
   display: flex;
   flex-wrap: wrap;
   gap: .3em 1em;
 }
 .other-view-effect > dd {
   overflow-wrap: anywhere;
+}
+
+#sheet-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1em;
+  width: max-content;
+  max-width: 100%;
+  margin: 1em 0 0 auto;
+  padding: .2em .8em;
+  position: relative;
+  
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 -7px 0 0;
+    border-width: 0 0 1px;
+    border-style: solid;
+    border-color: var(--box-outside-border-color);
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: .3em 0px -7px;
+    border-width: 0 1px 0 0;
+    border-style: solid;
+    border-color: var(--box-outside-border-color);
+  }
 }

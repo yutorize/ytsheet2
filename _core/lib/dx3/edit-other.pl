@@ -62,7 +62,7 @@ print <<"HTML";
     </div>
     <div class="box in-toc" id="name-form" data-content-title="ページ情報">
       <div id="other-page-title" @{[ $single ? 'hidden' : '' ]}>
-        <dl><dt>ページタイトル<dd>@{[ input 'otherPageTitle', 'text', 'setOtherName', ($single ? 'disabled' : '') ]}</dl>
+        <dl><dt>ページタイトル<dd>@{[ input 'pageTitle', 'text', 'setOtherName', ($single ? 'disabled' : '') ]}</dl>
       </div>
       <dl id="player-name"><dt>データ製作者<dd>@{[ input 'author' ]}</dl>
     </div>

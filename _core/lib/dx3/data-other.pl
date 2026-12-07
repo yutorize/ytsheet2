@@ -12,7 +12,7 @@ my $records = data::record_list->new(
   key => 'other',
   label => 'データ',
   nameField => 'dataName',
-  titleField => 'otherPageTitle',
+  titleField => 'pageTitle',
   fields => qr/\A(?:dataName|note|data(?:Custom|Num|[0-9]+(?:Label|Value)))\z/,
 );
 
