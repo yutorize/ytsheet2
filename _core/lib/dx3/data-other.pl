@@ -36,7 +36,7 @@ my %itemFields = (
   '一般アイテム' => ['種別'],
   ''           => ['種別'],
 );
-# アイテムの基本項目を共有し、ユニーク／スペシャルの指定でコストの欄を切り替える。
+# アイテムの基本項目を共有し、ユニークアイテムの指定でコストの欄を切り替える。
 my %itemPresets = map {
   $_ => {
     standard   => [@{ $itemFields{$_} }, '購入／常備化'],
@@ -136,7 +136,7 @@ sub preset {
 
   # 独自の小分類にはアイテム共通の項目を使う。
   my $choices = $itemPresets{$pc->{subcategory} // ''} // $itemPresets{''};
-  my $kind = ($pc->{uniqueItem} || $pc->{specialItem}) ? 'experience' : 'standard';
+  my $kind = $pc->{uniqueItem} ? 'experience' : 'standard';
   return $choices->{$kind} // $choices->{standard};
 }
 

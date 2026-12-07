@@ -83,7 +83,7 @@ function otherPreset() {
   const presets = otherSchema.itemPresets;
   const subcategory = otherSubcategory();
   const choices = Object.hasOwn(presets, subcategory) ? presets[subcategory] : presets[''];
-  const kind = form.uniqueItem.checked || form.specialItem.checked ? 'experience' : 'standard';
+  const kind = form.uniqueItem.checked ? 'experience' : 'standard';
   return choices[kind] ?? choices.standard;
 }
 
