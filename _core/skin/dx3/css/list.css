@@ -142,7 +142,7 @@ main nav li.other a::before {
 /* // List-Other
 ---------------------------------------------------------------------------------------------------- */
 .list.other table tr {
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, .65fr) minmax(0, 1fr) minmax(0, 1fr) 8rem;
+  grid-template-columns: 26rem minmax(0, .3fr) 6em minmax(0, 1fr) 5em;
   grid-template-areas: "NAME AUTHOR CATEGORY SUB DATE";
   &:has(.tags:not(:empty)) {
     grid-template-areas:
@@ -156,7 +156,7 @@ main nav li.other a::before {
 }
 @media screen and (width <= 735px){
   .list.other table tr {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, .6fr) minmax(0, 1fr) minmax(0, 1fr) 5em;
+    grid-template-columns: 18rem minmax(0, .3fr) 6em minmax(0, 1fr) 5em;
   }
 }
 /* // List-Simple

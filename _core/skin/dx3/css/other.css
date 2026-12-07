@@ -24,13 +24,13 @@
 
 .other-records {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(42rem, 1fr));
   justify-items: center;
 }
 .other-record {
   position: relative;
   width: 100%;
-  max-width: 400px;
+  max-width: 40rem;
   margin-top: var(--box-v-gap);
   scroll-margin-top: 5rem;
 
@@ -98,7 +98,7 @@
     padding-bottom: .2em;
     > dl {
       flex: 1 1 50%;
-      &:is(.type, .skill, .purchase-stock, .required-exp, .rec) {
+      &:is(.type + .skill, .purchase-stock, .required-exp, .rec, .max-level, .timing) {
         flex: 0 0 100%;
       }
       > dt::after {
