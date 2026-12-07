@@ -261,7 +261,7 @@ sub sheetViewURL {
   $sourceURL = sheetURLWithRecord($sourceURL, undef) if defined($importedRecordLinkId) && !$OPT{includeRecord};
   my $query = $::in{id} ? 'id='.CGI::escape($::in{id}) : 'url='.CGI::escape($sourceURL);
   $query .= '&log='.CGI::escape($::in{log}) if $::in{log};
-  $query .= "&record=$recordLinkId" if $OPT{includeRecord} && defined($recordLinkId) && !defined($importedRecordLinkId);
+  $query .= '&record='.CGI::escape($recordLinkId) if $OPT{includeRecord} && defined($recordLinkId) && !defined($importedRecordLinkId);
   $query .= '&checkView=1' if ($OPT{checkView} // $::in{checkView});
   return '?'.$query;
 }
@@ -626,10 +626,11 @@ sub printFinalizedView {
     ogDescript => CGI::unescapeHTML($template->param('ogDescript') // ''),
   );
   my $viewURL = sheetViewURL(includeRecord => 1, checkView => 0);
+  # 旧来の外部ツールは ./ で始まる href を HTML ソースから直接取得する。
   $template->param(
     ogUrl            => url().$viewURL,
-    jsonExportURL    => $viewURL.'&mode=json',
-    paletteExportURL => sheetViewURL(checkView => 0).'&mode=palette',
+    jsonExportURL    => './'.$viewURL.'&mode=json',
+    paletteExportURL => './'.sheetViewURL(checkView => 0).'&mode=palette',
   );
   if($::pc{forbidden} && $::pc{yourAuthor}){
     $template->param(checkViewURL => sheetViewURL(includeRecord => 1, checkView => 1));
