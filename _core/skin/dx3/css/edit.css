@@ -1222,8 +1222,11 @@ body[data-sheet-type="other"] {
         flex-wrap: wrap;
         align-items: center;
         text-align: left;
-        > :is(input, select) {
-          width: max-content;
+        & :is(input, select, .select-input) {
+          max-width: 11em;
+        }
+        .check-button {
+          margin: 2px 0;
         }
       }
     }
