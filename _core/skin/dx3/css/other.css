@@ -116,8 +116,40 @@
   flex-wrap: wrap;
   gap: .3em 1em;
 }
-.other-view-effect > dd {
+.data-view-note > dd {
   overflow-wrap: anywhere;
+
+  > h2 {
+    margin: .7em 0 0;
+    font-size: inherit;
+  }
+  > h3 {
+    margin: .5em 0 0;
+    font-size: inherit;
+  }
+}
+h2 + .data-view-note {
+  margin-top: .7em;
+  
+  > dt {
+    font-size: 120%;
+    &::before {
+      content: "●";
+    }
+  }
+  > dd {
+    > h2 {
+      margin: .5em 0 0;
+      font-size: 120%;
+      &::before {
+        content: "●";
+      }
+    }
+    > h3 {
+      margin: .5em 0 0;
+      font-size: 110%;
+    }
+  }
 }
 
 #sheet-meta {

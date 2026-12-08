@@ -141,7 +141,7 @@ sub renderOtherFields {
       @{[ map { renderOtherFieldRow("${prefix}data".($_ + 1), $rows[$_]) } 0 .. $#rows ]}
     </div>
     <button type="button" data-other-add-field hidden>項目を追加</button>
-    <dl class="other-effect">
+    <dl class="data-note">
       <dt>効果<dd>@{[ textarea "${prefix}note", '', 'aria-label="効果"' ]}
     </dl>
   HTML

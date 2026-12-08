@@ -1324,4 +1324,7 @@ body[data-sheet-type="other"] {
     height: 6em;
     padding: 2px;
   }
+  .other-field-list:empty ~ .data-note textarea {
+    height: 10em;
+  }
 }

@@ -94,9 +94,9 @@
                 </dl>
               </TMPL_LOOP>
             </div></TMPL_IF>
-            <TMPL_UNLESS forbiddenMode><dl class="other-view-effect data-view-note">
-              <dt<TMPL_UNLESS SHOW_EFFECT_HEADING> hidden</TMPL_UNLESS>><TMPL_VAR EFFECT_HEADING>
-              <dd><TMPL_VAR EFFECT>
+            <TMPL_UNLESS forbiddenMode><dl class="data-view-note">
+              <dt<TMPL_UNLESS SHOW_NOTE_HEADING> hidden</TMPL_UNLESS>><TMPL_VAR NOTE_HEADING>
+              <dd><TMPL_VAR NOTE>
             </dl></TMPL_UNLESS>
           </div>
           <TMPL_IF SINGLE_VIEW_URL><p class="single-view-link small right"><a href="<TMPL_VAR SINGLE_VIEW_URL ESCAPE=HTML>">このデータを単体で表示</a></p></TMPL_IF>

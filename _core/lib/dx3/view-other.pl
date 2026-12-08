@@ -53,9 +53,9 @@ unless($fullyHidden){
       # リンクIDが欠けているデータでも、ページ内の目次から移動できるようにする。
       ANCHOR => $linkId // 'row-'.($index + 1),
       SINGLE_VIEW_URL => $multiple && defined($sheetUrl) && defined($linkId) ? "$sheetUrl&record=$linkId" : undef,
-      EFFECT => $pc{"${prefix}note"},
-      EFFECT_HEADING => $effectHeading,
-      SHOW_EFFECT_HEADING => @$fields || $effectHeading ne '効果',
+      NOTE => $pc{"${prefix}note"},
+      NOTE_HEADING => $effectHeading,
+      SHOW_NOTE_HEADING => @$fields || $effectHeading ne '効果',
       Fields => $fields,
     };
   }
