@@ -192,8 +192,17 @@ function setupOtherRecord(record) {
     const option = event.target.closest('button[data-category]');
     if(!custom.checked || !option){ return; }
     const { category, subcategory } = option.dataset;
+    const labels = otherPreset(category, subcategory);
+    const remainingLabels = new Set(labels);
+    // 同名の行があれば、セットに引き継がれるのは先頭の行だけ。
+    const losesValues = Array.from(list.children).some(row => {
+      const label = row.querySelector('[data-field-label]').value;
+      const value = row.querySelector('[data-field-value]').value;
+      return !remainingLabels.delete(label) && value !== '';
+    });
+    if(losesValues && !confirm('ラベルセットを適用すると、一部の入力済みの値が消えます。\n適用しますか？')){ return; }
     selectedLabelSet.value = subcategory || category;
-    setFieldLabels(otherPreset(category, subcategory));
+    setFieldLabels(labels);
     labelSetMenu.hidePopover();
     fieldsChanged();
   });
