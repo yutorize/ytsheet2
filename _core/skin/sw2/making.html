@@ -30,7 +30,7 @@
   <h2>
     能力値作成履歴
     <small>
-      <TMPL_IF tag>：タグ「<TMPL_VAR tag>」を含む</TMPL_IF>
+      <TMPL_IF tag>：タグ「<TMPL_VAR tag ESCAPE=HTML>」を含む</TMPL_IF>
       <TMPL_IF modeMylist>：あなたの作成履歴</TMPL_IF>
     </small>
   </h2>
@@ -41,7 +41,7 @@
     <TMPL_IF LOGIN_ID><label class="mylist"><input type="checkbox" name="mylist" value="1" <TMPL_IF modeMylist>checked</TMPL_IF>>マイリスト内を検索</label></TMPL_IF>
     <dl>
       <dt>タグ
-        <dd><input type="text" name="tag" value="<TMPL_VAR tag>">
+        <dd><input type="text" name="tag" value="<TMPL_VAR tag ESCAPE=HTML>">
     </dl>
     <p class="right"><input type="submit" value="検索"></p>
   </form>
