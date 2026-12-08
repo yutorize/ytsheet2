@@ -4,6 +4,7 @@ const gameSystem = 'dx3';
 const classification = document.getElementById('data-classification');
 const itemOptions = document.getElementById('item-options');
 const effectOptions = document.getElementById('effect-options');
+const dloisOptions = document.getElementById('dlois-options');
 const subcategorySelect = itemOptions.querySelector('select');
 const otherForms = document.getElementById('other-forms');
 const otherFieldTemplate = document.getElementById('other-field-template');
@@ -70,6 +71,7 @@ function updateOtherClassification() {
   const itemNote = form.itemClassificationNote;
   itemNote.hidden = itemNote.disabled = itemOptions.disabled || !(form.uniqueItem.checked || form.specialItem.checked);
   effectOptions.hidden = effectOptions.disabled = category !== 'effect';
+  dloisOptions.hidden = dloisOptions.disabled = category !== 'dlois';
   for(const record of otherForms.children){ otherFieldUpdates.get(record)(); }
 }
 

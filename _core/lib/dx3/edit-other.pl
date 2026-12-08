@@ -54,6 +54,7 @@ my @categoryOptions = map { $_ . '=>' . data::dx3_other::categoryName($_) } data
 my $itemHidden = ($pc{category} // '') eq 'item' ? '' : 'hidden disabled';
 my $itemNoteHidden = ($itemHidden || !($pc{uniqueItem} || $pc{specialItem})) ? 'hidden disabled' : '';
 my $effectHidden = ($pc{category} // '') eq 'effect' ? '' : 'hidden disabled';
+my $dloisHidden = ($pc{category} // '') eq 'dlois' ? '' : 'hidden disabled';
 my @labelSets = (
   (map { [item => $_, $_] } data::dx3_other::itemSubcategories()),
   (map { [$_, '', data::dx3_other::categoryName($_)] }
@@ -99,6 +100,9 @@ print <<"HTML";
           </div>
         </dl>
       </fieldset>
+      <fieldset id="dlois-options" $dloisHidden>
+        <dl><dt>小分類<dd>@{[ input 'dloisSubcategory', 'text', '', 'list="list-dlois-subcategory" aria-label="小分類"' ]}</dl>
+      </fieldset>
     </div>
     @{[ renderRecordList($records, \@order, \&renderOtherFields) ]}
   </section>
@@ -112,7 +116,7 @@ print renderEditPageEnd(
   notes => '©FarEast Amusement Research Co.,Ltd.「ダブルクロスThe 3rd Edition」',
   extraHtml => qq|<script type="application/json" id="other-data-presets">$schema</script>|
     . qq|<datalist id="list-other-data-label">$labelOptions</datalist>|
-    . data::dx3_datalist::render('list-item-classification-note', data::dx3_other::valueListIds())
+    . data::dx3_datalist::render('list-item-classification-note', 'list-dlois-subcategory', data::dx3_other::valueListIds())
     . '<template id="other-field-template">'.renderOtherFieldRow().'</template>',
 );
 

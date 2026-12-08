@@ -63,6 +63,7 @@ my $category = $pc{category} // '';
 my $subcategory = (
   $category eq 'effect' ? join('／', data::dx3_other::effectClassification(\%pc, 0))
     : $category eq 'item' ? join('／', grep { length } (data::dx3_other::itemClassification(\%pc), $pc{subcategory} // ''))
+    : $category eq 'dlois' ? ($pc{dloisSubcategory} // '')
     : ''
 );
 my $title = $fullyHidden ? '非公開データ' : $records->sheetName(\%pc) // '';
@@ -71,6 +72,7 @@ $SHEET->param(
   pageTitle => renderCharacterName($title),
   multipleRecords => $multiple,
   categoryName => data::dx3_other::categoryName($category),
+  hasSubcategory => length($subcategory),
   subcategory => $subcategory,
   fullSheetUrl => defined($recordLinkId) ? $sheetUrl : undef,
 );

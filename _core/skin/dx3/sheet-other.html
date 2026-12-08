@@ -69,7 +69,7 @@
     <article>
       <div id="area-name" class="color-set">
         <TMPL_IF multipleRecords><h1><TMPL_VAR pageTitle></h1></TMPL_IF>
-        <p id="category"><TMPL_VAR categoryName><TMPL_IF subcategory>／<TMPL_VAR subcategory></TMPL_IF></p>
+        <p id="category"><TMPL_VAR categoryName><TMPL_IF hasSubcategory>／<TMPL_VAR subcategory></TMPL_IF></p>
       </div>
       <div id="tags">
         <TMPL_LOOP Tags><a class="tag" href="./?type=d&amp;tag=<TMPL_VAR URL>"><TMPL_VAR TEXT></a></TMPL_LOOP>

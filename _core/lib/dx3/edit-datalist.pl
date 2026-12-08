@@ -175,6 +175,10 @@ $options{'list-item-classification-note'} = join '', map { qq|<option value="$_"
   @data::syndromes,
   qw/エフェクトアイテム 専用アイテム エンブレムアイテム トレイルアイテム リレーションアイテム/,
 );
+$options{'list-dlois-subcategory'} = join '', map { qq|<option value="$_">\n| } (
+  (map { "${_}専用" } @data::syndromes),
+  '専用',
+);
 
 sub render {
   return join '', map { qq|<datalist id="$_">\n$options{$_}</datalist>\n| } @_;
