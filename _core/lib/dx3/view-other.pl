@@ -38,6 +38,15 @@ unless($fullyHidden){
     my $prefix = $prefixes[$index];
     my $linkId = $linkIds[$index];
     my $name = $pc{"${prefix}dataName"} // '';
+    my $effectHeading = $pc{"head_${prefix}note"} // '効果';
+    my $fields = $pc{forbiddenMode} ? [] : [map {
+      my $label = $_->{LABEL};
+      +{
+        LABEL => $label,
+        VALUE => $label eq 'タイミング' ? renderTiming($_->{VALUE}) : $_->{VALUE},
+        CSS_CLASS => data::dx3_other::fieldClass($label),
+      }
+    } data::dx3_other::rows(\%pc, $prefix)];
     push @entries, {
       NAME => renderCharacterName($name),
       TOC_NAME => removeTags(removeRuby($name)),
@@ -45,15 +54,9 @@ unless($fullyHidden){
       ANCHOR => $linkId // 'row-'.($index + 1),
       SINGLE_VIEW_URL => $multiple && defined($sheetUrl) && defined($linkId) ? "$sheetUrl&record=$linkId" : undef,
       EFFECT => $pc{"${prefix}note"},
-      EFFECT_HEADING => $pc{"head_${prefix}note"} // '効果',
-      Fields => $pc{forbiddenMode} ? [] : [map {
-        my $label = $_->{LABEL};
-        +{
-          LABEL => $label,
-          VALUE => $label eq 'タイミング' ? renderTiming($_->{VALUE}) : $_->{VALUE},
-          CSS_CLASS => data::dx3_other::fieldClass($label),
-        }
-      } data::dx3_other::rows(\%pc, $prefix)],
+      EFFECT_HEADING => $effectHeading,
+      SHOW_EFFECT_HEADING => @$fields || $effectHeading ne '効果',
+      Fields => $fields,
     };
   }
 }

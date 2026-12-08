@@ -94,8 +94,8 @@
                 </dl>
               </TMPL_LOOP>
             </div></TMPL_IF>
-            <TMPL_UNLESS forbiddenMode><dl class="other-view-effect">
-              <dt><TMPL_VAR EFFECT_HEADING>
+            <TMPL_UNLESS forbiddenMode><dl class="other-view-effect data-view-note">
+              <dt<TMPL_UNLESS SHOW_EFFECT_HEADING> hidden</TMPL_UNLESS>><TMPL_VAR EFFECT_HEADING>
               <dd><TMPL_VAR EFFECT>
             </dl></TMPL_UNLESS>
           </div>
