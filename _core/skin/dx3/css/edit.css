@@ -1219,13 +1219,16 @@ body[data-sheet-type="other"] {
       }
       > dd {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
+        text-align: left;
         > :is(input, select) {
           width: max-content;
         }
       }
     }
   }
+
   div.input-data {
     padding: 1rem;
     
