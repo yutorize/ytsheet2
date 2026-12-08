@@ -16,8 +16,8 @@
     <TMPL_INCLUDE NAME="skin-add/main-header.html">
       <nav>
         <ul>
-          <li class="chara<TMPL_IF modeList> current</TMPL_IF>"><a href="./?<TMPL_IF mode>mode=<TMPL_VAR mode>&</TMPL_IF><TMPL_IF tag>tag=<TMPL_VAR tag></TMPL_IF>">キャラクター</a></li>
-          <li class="country<TMPL_IF modeListC> current</TMPL_IF>"><a href="./?<TMPL_IF mode>mode=<TMPL_VAR mode>&</TMPL_IF><TMPL_IF tag>tag=<TMPL_VAR tag>&</TMPL_IF>type=c">国管理</a></li>
+          <li class="chara<TMPL_IF modeList> current</TMPL_IF>"><a href="./?<TMPL_IF mode>mode=<TMPL_VAR mode>&</TMPL_IF><TMPL_IF tag>tag=<TMPL_VAR tagQuery></TMPL_IF>">キャラクター</a></li>
+          <li class="country<TMPL_IF modeListC> current</TMPL_IF>"><a href="./?<TMPL_IF mode>mode=<TMPL_VAR mode>&</TMPL_IF><TMPL_IF tag>tag=<TMPL_VAR tagQuery>&</TMPL_IF>type=c">国管理</a></li>
         </ul>
       </nav>
     <TMPL_IF modeIndex><TMPL_INCLUDE NAME="skin-add/index-message.html"></TMPL_IF>

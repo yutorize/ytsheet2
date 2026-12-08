@@ -176,12 +176,8 @@ sub listQueryInfo {
   $::in{group} = 'all' if $forceAllGroups;
   
   my @canonicalQueries;
-  foreach ('type','tag') {
-    if($::in{$_}){
-      push(@canonicalQueries,
-        $_.'='.uri_escape_utf8(decode('utf8', $::in{$_}))
-      );
-    }
+  if($::in{type}){
+    push(@canonicalQueries, 'type='.uri_escape_utf8(decode('utf8', $::in{type})));
   }
 
   my @qLinks;
@@ -190,8 +186,31 @@ sub listQueryInfo {
     $::in{$key} = trim($::in{$key});
     next if $::in{$key} eq '';
     $::in{$key} = decode('utf8', $::in{$key});
+    if($key eq 'tag'){
+      my $tag = $::in{tag};
+      my $tagInput = $tag;
+      if(($::in{'tag-input'} // '') eq '1'){
+        $tag = escapePcData($tag);
+      }
+      else {
+        # 既存のタグリンクは一覧に保存された文字参照を渡す。
+        $tag =~ s/&(?!amp;|quot;|lt;|gt;|#9246;|#9247;)/&amp;/g;
+        $tag = escapeThanSign(escapeSeparator($tag));
+        $tagInput = CGI::unescapeHTML($tag);
+      }
+      $::in{tag} = $tag;
+      my $tagQuery = uri_escape_utf8($tag);
+      $template->param(
+        tag => $tag,
+        tagInput => $tagInput,
+        tagInputQuery => uri_escape_utf8($tagInput),
+        tagQuery => $tagQuery,
+      );
+      push(@canonicalQueries, 'tag='.$tagQuery);
+      push(@qLinks, 'tag='.$tagQuery) unless exists $excludeFromQLinks{tag};
+      next;
+    }
     $template->param(kebabToCamel($key).'Input' => $::in{$key});
-    $template->param(tagQuery => uri_escape_utf8($::in{$key})) if $key eq 'tag';
     $::in{$key} = escapeThanSign(escapeSeparator($::in{$key}));
     $template->param(kebabToCamel($key) => $::in{$key});
 
@@ -356,9 +375,8 @@ sub filterGroup {
 sub filterTag {
   my @lines = @_;
   my $tagQuery = normalizeHashtags($::in{tag});
-  # 一覧の保存形式に合わせ、タグリンクなどが渡す文字参照はそのまま使う。
-  $tagQuery =~ s/&(?!amp;|quot;|lt;|gt;|#9246;|#9247;)/&amp;/g;
-  return grep { /^(?:[^<]*<>){$fields{tags}}[^<]*? \Q$tagQuery\E /o } @lines;
+  my $pattern = qr/^(?:[^<]*<>){$fields{tags}}[^<]*? \Q$tagQuery\E /;
+  return grep { /$pattern/ } @lines;
 }
 ## 画像
 sub filterImage {

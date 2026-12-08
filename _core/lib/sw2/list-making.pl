@@ -67,7 +67,11 @@ elsif($::in{id}){
 if($::in{tag}){
   my $tag_query = decode('utf8', $::in{tag}) =~ s/[#＃]//r;
   $query{tag} = $tag_query;
-  $INDEX->param(tag => $tag_query);
+  $INDEX->param(
+    tag => $tag_query,
+    tagInputQuery => uri_escape_utf8($tag_query),
+    tagQuery => uri_escape_utf8(escapePcData($tag_query)),
+  );
 }
 
 my ($inNum, $inTrial) = split('-', $::in{num});
