@@ -22,6 +22,7 @@ my @categories = (
   [effect    => 'エフェクト'],
   [dlois     => 'Dロイス'],
   [elois     => 'Eロイス'],
+  [misc      => 'その他'],
 );
 my %categoryNames = map { @$_ } @categories;
 my @itemSubcategories = qw/武器 防具 ヴィークル コネ 一般アイテム アイテムカスタマイズ/;
@@ -48,6 +49,7 @@ my %presets = (
   effect => [qw/最大レベル タイミング 技能 難易度 対象 射程 侵蝕値 制限/],
   elois  => [qw/タイミング 技能 難易度 対象 射程 衝動/],
   dlois  => [],
+  misc   => [],
 );
 
 # 標準ラベルに対応する閲覧用のクラス。自由記入のラベルも、この対応表で照合する。

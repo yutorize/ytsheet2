@@ -67,6 +67,7 @@ my $subcategory = (
   $category eq 'effect' ? join('／', data::dx3_other::effectClassification(\%pc))
     : $category eq 'item' ? join('／', grep { length } (data::dx3_other::itemClassification(\%pc), $pc{subcategory} // ''))
     : $category eq 'dlois' ? ($pc{dloisSubcategory} // '')
+    : $category eq 'misc' ? ($pc{miscSubcategory} // '')
     : ''
 );
 my $title = $fullyHidden ? '非公開データ' : $records->sheetName(\%pc) // '';

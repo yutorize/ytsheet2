@@ -28,6 +28,7 @@ sub dataCalc {
   $pc{itemClassificationNote} = trim($pc{itemClassificationNote}) if defined $pc{itemClassificationNote};
   delete @pc{qw/syndrome easyEffect enemyEffect/} unless $category eq 'effect';
   delete $pc{dloisSubcategory} unless $category eq 'dlois';
+  delete $pc{miscSubcategory} unless $category eq 'misc';
 
   ### 改行を<br>に変換 --------------------------------------------------
   convertNewlinesToBrTag(\%pc, map { "${_}note" } @prefixes);
@@ -63,6 +64,7 @@ sub otherListSubcategories {
     return map { $_ eq '一般' ? '一般エフェクト' : $_ } data::dx3_other::effectClassification($pc);
   }
   return ($pc->{dloisSubcategory}) if $category eq 'dlois';
+  return ($pc->{miscSubcategory}) if $category eq 'misc';
 
   my $isItem = $category eq 'item';
   return () unless $isItem || $category eq 'elois';

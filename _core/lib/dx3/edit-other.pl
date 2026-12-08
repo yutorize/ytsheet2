@@ -55,6 +55,7 @@ my $itemHidden = ($pc{category} // '') eq 'item' ? '' : 'hidden disabled';
 my $itemNoteHidden = ($itemHidden || !($pc{uniqueItem} || $pc{specialItem})) ? 'hidden disabled' : '';
 my $effectHidden = ($pc{category} // '') eq 'effect' ? '' : 'hidden disabled';
 my $dloisHidden = ($pc{category} // '') eq 'dlois' ? '' : 'hidden disabled';
+my $miscHidden = ($pc{category} // '') eq 'misc' ? '' : 'hidden disabled';
 my @labelSets = (
   (map { [item => $_, $_] } data::dx3_other::itemSubcategories()),
   (map { [$_, '', data::dx3_other::categoryName($_)] }
@@ -102,6 +103,9 @@ print <<"HTML";
       </fieldset>
       <fieldset id="dlois-options" $dloisHidden>
         <dl><dt>小分類<dd>@{[ input 'dloisSubcategory', 'text', '', 'list="list-dlois-subcategory" aria-label="小分類"' ]}</dl>
+      </fieldset>
+      <fieldset id="misc-options" $miscHidden>
+        <dl><dt>小分類<dd>@{[ input 'miscSubcategory', 'text', '', 'aria-label="小分類"' ]}</dl>
       </fieldset>
     </div>
     @{[ renderRecordList($records, \@order, \&renderOtherFields, 'data') ]}

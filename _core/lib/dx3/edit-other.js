@@ -5,6 +5,7 @@ const classification = document.getElementById('data-classification');
 const itemOptions = document.getElementById('item-options');
 const effectOptions = document.getElementById('effect-options');
 const dloisOptions = document.getElementById('dlois-options');
+const miscOptions = document.getElementById('misc-options');
 const subcategorySelect = itemOptions.querySelector('select');
 const otherForms = document.getElementById('data-forms');
 const otherFieldTemplate = document.getElementById('data-field-template');
@@ -99,6 +100,7 @@ function updateOtherClassification() {
   itemNote.hidden = itemNote.disabled = itemOptions.disabled || !(form.uniqueItem.checked || form.specialItem.checked);
   effectOptions.hidden = effectOptions.disabled = category !== 'effect';
   dloisOptions.hidden = dloisOptions.disabled = category !== 'dlois';
+  miscOptions.hidden = miscOptions.disabled = category !== 'misc';
   for(const record of otherForms.children){ otherRecordFields.get(record).updateFields(); }
 }
 
