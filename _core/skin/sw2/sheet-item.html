@@ -80,7 +80,7 @@
     
     <article class="item">
       <TMPL_IF multipleItems>
-        <div id="area-name" class="color-set"><h1 class="item-page-title"><TMPL_VAR itemPageTitle></h1></div>
+        <div id="area-name" class="color-set"><h1 class="item-page-title name-font"><TMPL_VAR itemPageTitle></h1></div>
         <div id="tags">
           <TMPL_LOOP Tags><a class="tag" href="./?type=i&tag=<TMPL_VAR URL>"><TMPL_VAR TEXT></a></TMPL_LOOP>
         </div>
@@ -99,9 +99,9 @@
         <section class="item-data" id="item-<TMPL_VAR ANCHOR>">
           <div class="item-name"<TMPL_UNLESS multipleItems> id="area-name"</TMPL_UNLESS>>
             <TMPL_IF multipleItems>
-              <h2><TMPL_VAR ICON><TMPL_VAR NAME></h2>
+              <h2 class="name-font"><TMPL_VAR ICON><TMPL_VAR NAME></h2>
             <TMPL_ELSE>
-              <h1><TMPL_VAR ICON><TMPL_VAR NAME></h1>
+              <h1 class="name-font"><TMPL_VAR ICON><TMPL_VAR NAME></h1>
             </TMPL_IF>
             <div class="price">基本取引価格：<TMPL_VAR PRICE></div>
           </div>
