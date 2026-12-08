@@ -356,6 +356,8 @@ sub filterGroup {
 sub filterTag {
   my @lines = @_;
   my $tagQuery = normalizeHashtags($::in{tag});
+  # 一覧の保存形式に合わせ、タグリンクなどが渡す文字参照はそのまま使う。
+  $tagQuery =~ s/&(?!amp;|quot;|lt;|gt;|#9246;|#9247;)/&amp;/g;
   return grep { /^(?:[^<]*<>){$fields{tags}}[^<]*? \Q$tagQuery\E /o } @lines;
 }
 ## 画像
