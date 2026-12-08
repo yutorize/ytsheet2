@@ -16,8 +16,6 @@ let otherRecords;
 
 // 初期表示 ----------------------------------------
 window.addEventListener('load', () => {
-  restoreFreeSelection(subcategorySelect);
-  restoreFreeSelection(effectOptions.querySelector('select'));
   otherRecords = new RecordListEditor(document.getElementById('data-records'), {
     setupRecord: setupOtherRecord,
     onChange: count => {
@@ -30,14 +28,6 @@ window.addEventListener('load', () => {
   changeColor();
   deleteLoadingArea();
 });
-
-// 選択肢にない保存値を、selectInputの自由入力欄に戻す。
-function restoreFreeSelection(select) {
-  if(select.selectedOptions[0]?.dataset.free !== 'fixed'){ return; }
-  select.nextElementSibling.value = select.value;
-  select.querySelector('option[data-free="input"]').selected = true;
-  selectInputCheck(select);
-}
 
 // 送信前チェック ----------------------------------------
 function formCheck() {
