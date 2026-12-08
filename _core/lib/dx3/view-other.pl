@@ -27,6 +27,8 @@ our %pc = %$data;
 setRecordViewParams($SHEET, $recordLinkId, $pc{dataName});
 
 ### レコードの表示 --------------------------------------------------
+my $category = $pc{category} // '';
+my $defaultNoteHeading = data::dx3_other::noteHeading($category);
 my $fullyHidden = $pc{forbiddenMode} && $pc{forbidden} eq 'all';
 my $sheetUrl = $pc{modeDownload} || $fullyHidden ? undef : sheetViewURL();
 my @prefixes = $records->prefixes(\%pc);
@@ -38,7 +40,7 @@ unless($fullyHidden){
     my $prefix = $prefixes[$index];
     my $linkId = $linkIds[$index];
     my $name = $pc{"${prefix}dataName"} // '';
-    my $effectHeading = $pc{"head_${prefix}note"} // '効果';
+    my $noteHeading = $pc{"head_${prefix}note"} // $defaultNoteHeading;
     my $fields = $pc{forbiddenMode} ? [] : [map {
       my $label = $_->{LABEL};
       +{
@@ -54,15 +56,14 @@ unless($fullyHidden){
       ANCHOR => $linkId // 'row-'.($index + 1),
       SINGLE_VIEW_URL => $multiple && defined($sheetUrl) && defined($linkId) ? "$sheetUrl&record=$linkId" : undef,
       NOTE => $pc{"${prefix}note"},
-      NOTE_HEADING => $effectHeading,
-      SHOW_NOTE_HEADING => @$fields || $effectHeading ne '効果',
+      NOTE_HEADING => $noteHeading,
+      SHOW_NOTE_HEADING => @$fields || $noteHeading ne $defaultNoteHeading,
       Fields => $fields,
     };
   }
 }
 
 ### シート共通の分類とタイトル --------------------------------------------------
-my $category = $pc{category} // '';
 my $subcategory = (
   $category eq 'effect' ? join('／', data::dx3_other::effectClassification(\%pc))
     : $category eq 'item' ? join('／', grep { length } (data::dx3_other::itemClassification(\%pc), $pc{subcategory} // ''))

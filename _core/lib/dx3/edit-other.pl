@@ -128,6 +128,8 @@ print renderEditPageEnd(
 sub renderOtherFields {
   my ($prefix) = @_;
   my @rows = data::dx3_other::rows(\%pc, $prefix);
+  my $noteHeading = data::dx3_other::noteHeading($pc{category});
+  my $noteId = "${prefix}note";
   local $pc{"${prefix}dataNum"} = scalar @rows;
   return <<~"HTML";
     <dl class="record-name">
@@ -147,7 +149,8 @@ sub renderOtherFields {
     </div>
     <button type="button" data-add-field hidden>項目を追加</button>
     <dl class="data-note">
-      <dt>効果<dd>@{[ textarea "${prefix}note", '', 'aria-label="効果"' ]}
+      <dt><label for="$noteId">$noteHeading</label>
+      <dd>@{[ textarea $noteId, '', qq|id="$noteId"| ]}
     </dl>
   HTML
 }

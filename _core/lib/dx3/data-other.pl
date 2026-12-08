@@ -27,6 +27,13 @@ my @categories = (
 my %categoryNames = map { @$_ } @categories;
 my @itemSubcategories = qw/武器 防具 ヴィークル コネ 一般アイテム アイテムカスタマイズ/;
 
+# 編集時と閲覧時で共通の既定見出し。空のキーは分類共通の見出し。
+my %noteHeadings = (
+  ''    => '効果',
+  dlois => '解説や効果',
+  misc  => '解説や効果',
+);
+
 ### 可変項目の定義 --------------------------------------------------
 # 編集画面の初期表示、ブラウザーでの切り替え、閲覧で同じラベル定義を使う。
 my %itemFields = (
@@ -105,6 +112,7 @@ my %itemValueLists = (
 sub recordList { return $records; }
 sub categories { return map { $_->[0] } @categories; }
 sub categoryName { return $categoryNames{$_[0] // ''} // ''; }
+sub noteHeading { return $noteHeadings{$_[0] // ''} // $noteHeadings{''}; }
 sub itemSubcategories { return @itemSubcategories; }
 sub fieldClass { return $fieldClasses{$_[0] // ''}; }
 
@@ -114,6 +122,7 @@ sub editorSchema {
     presets => \%presets,
     valueLists => \%valueLists,
     itemValueLists => \%itemValueLists,
+    noteHeadings => \%noteHeadings,
   };
 }
 

@@ -145,6 +145,7 @@ function setupOtherRecord(record) {
   const count = record.querySelector('[data-field-count]');
   const custom = record.querySelector('[data-custom-fields]');
   const add = record.querySelector('[data-add-field]');
+  const noteLabel = record.querySelector('.data-note label');
   const selectedLabelSet = record.querySelector('[data-selected-label-set]');
   const labelSetButton = record.querySelector('[data-label-set]');
   const labelSetMenu = record.querySelector('.data-label-set-menu');
@@ -209,6 +210,7 @@ function setupOtherRecord(record) {
     onUpdate: fieldsChanged,
   });
   function updateFields() {
+    noteLabel.textContent = otherSchema.noteHeadings[form.category.value] ?? otherSchema.noteHeadings[''];
     const preset = custom.checked ? null : otherPreset();
     if(preset && preset !== activePreset){
       setFieldLabels(preset);
