@@ -116,7 +116,7 @@
   flex-wrap: wrap;
   gap: .3em 1em;
 }
-.other-view-effect > dd {
+:is(.other-view-effect, .other-view-flavor, .other-view-description) > dd {
   overflow-wrap: anywhere;
 }
 

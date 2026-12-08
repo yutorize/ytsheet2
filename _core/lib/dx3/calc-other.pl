@@ -27,9 +27,14 @@ sub dataCalc {
   delete $pc{itemClassificationNote} unless $pc{uniqueItem} || $pc{specialItem};
   $pc{itemClassificationNote} = trim($pc{itemClassificationNote}) if defined $pc{itemClassificationNote};
   delete @pc{qw/syndrome easyEffect enemyEffect/} unless $category eq 'effect';
+  if($category ne 'dlois'){
+    my @fields = map { $_->[0] } data::dx3_other::dloisTextFields();
+    delete @pc{'dloisSubcategory', map { my $prefix = $_; map { $prefix.$_ } @fields } @prefixes};
+  }
 
   ### 改行を<br>に変換 --------------------------------------------------
-  convertNewlinesToBrTag(\%pc, map { "${_}note" } @prefixes);
+  my $multilineKey = data::dx3_other::multilineKeyPattern();
+  convertNewlinesToBrTag(\%pc, grep { /$multilineKey/ } keys %pc);
   return %pc unless $::mode_save;
 
   ### エスケープ --------------------------------------------------
@@ -59,6 +64,7 @@ sub otherListSubcategories {
   return () if $forbidden eq 'all';
   my $category = $pc->{category} // '';
   return data::dx3_other::effectClassification($pc, 1) if $category eq 'effect';
+  return ($pc->{dloisSubcategory}) if $category eq 'dlois';
 
   my $isItem = $category eq 'item';
   return () unless $isItem || $category eq 'elois';
