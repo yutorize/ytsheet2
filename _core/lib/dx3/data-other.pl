@@ -45,8 +45,8 @@ my %itemPresets = map {
 } keys %itemFields;
 $itemPresets{'アイテムカスタマイズ'} = { standard => [qw/種別 必要経験点/] };
 my %presets = (
-  effect => [qw/最大レベル タイミング 技能 難易度 対象 視界 侵蝕値 制限/],
-  elois  => [qw/タイミング 技能 難易度 対象 視界 衝動/],
+  effect => [qw/最大レベル タイミング 技能 難易度 対象 射程 侵蝕値 制限/],
+  elois  => [qw/タイミング 技能 難易度 対象 射程 衝動/],
   dlois  => [],
 );
 
@@ -68,7 +68,6 @@ my %fieldClasses = (
   'タイミング'   => 'timing',
   '難易度'       => 'difficulty',
   '対象'         => 'target',
-  '視界'         => 'sight',
   '侵蝕値'       => 'encroachment',
   '制限'         => 'restriction',
   '衝動'         => 'impulse',
@@ -82,7 +81,6 @@ my %valueLists = (
   '難易度'     => 'list-dfclty',
   '対象'       => 'list-target',
   '射程'       => 'list-range',
-  '視界'       => 'list-range',
   '侵蝕値'     => 'list-encroach',
   '制限'       => 'list-restrict',
   '衝動'       => 'list-impulse',
