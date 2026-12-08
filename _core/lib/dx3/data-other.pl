@@ -117,10 +117,11 @@ sub editorSchema {
   };
 }
 
-# 自由記入のラベル候補には、全分類の標準ラベルを重複なく並べる。
+# 自由記入のラベル候補には、全分類の標準ラベルと閲覧用クラスのあるラベルを並べる。
 sub fieldLabels {
   my @itemLists = map { values %$_ } values %itemPresets;
-  my %labels = map { $_ => 1 } map { @$_ } (@itemLists, values %presets);
+  my @presetLabels = map { @$_ } (@itemLists, values %presets);
+  my %labels = map { $_ => 1 } (@presetLabels, keys %fieldClasses);
   return sort keys %labels;
 }
 
