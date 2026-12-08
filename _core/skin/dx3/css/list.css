@@ -6,9 +6,10 @@
 header nav {
   & li.head b {
     .icon {
-      .chara  &::before { mask-image: url(../img/icon-person.png); }
-      .enemy  &::before { mask-image: url(../img/icon-enemy.png); }
-      .unit   &::before { mask-image: url(../img/icon-groups.png); }
+      .chara &::before { mask-image: url(../img/icon-person.png); }
+      .enemy &::before { mask-image: url(../img/icon-enemy.png); }
+      .unit  &::before { mask-image: url(../img/icon-groups.png); }
+      .other &::before { mask-image: url(../img/icon-files.png); }
     }
     .label {
       display: none;
@@ -20,18 +21,13 @@ main nav {
     .chara &::before { mask-image: url(../img/icon-person.png); }
     .enemy &::before { mask-image: url(../img/icon-enemy.png); }
     .unit  &::before { mask-image: url(../img/icon-groups.png); }
+    .other &::before { mask-image: url(../img/icon-files.png); }
   }
   .thin {
     white-space: nowrap;
   }
 }
-header nav li.head.other .icon::before,
-main nav li.other a::before {
-  content: "▤" / "";
-  display: grid;
-  place-items: center;
-  background: none;
-}
+
 /* // List
 ---------------------------------------------------------------------------------------------------- */
 .list table tr {
