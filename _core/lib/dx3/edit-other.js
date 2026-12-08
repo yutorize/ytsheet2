@@ -9,7 +9,7 @@ const subcategorySelect = itemOptions.querySelector('select');
 const otherForms = document.getElementById('data-forms');
 const otherFieldTemplate = document.getElementById('data-field-template');
 const otherSchema = JSON.parse(document.getElementById('data-presets').textContent);
-const otherFieldUpdates = new WeakMap();
+const otherRecordFields = new WeakMap();
 const emptyPreset = [];
 let otherRecords;
 
@@ -25,8 +25,7 @@ window.addEventListener('load', () => {
       setOtherName();
     },
   });
-  classification.addEventListener('input', updateOtherClassification);
-  updateOtherClassification();
+  setupOtherClassification();
   changeColor();
   deleteLoadingArea();
 });
@@ -64,6 +63,27 @@ function setOtherName() {
 }
 
 // 分類 ----------------------------------------
+function setupOtherClassification() {
+  // 自動ラベルが変わる操作では、どのレコードも更新する前に一度だけ確認する。
+  for(const control of [form.category, subcategorySelect, subcategorySelect.nextElementSibling, form.uniqueItem]){
+    const key = control.type === 'checkbox' ? 'checked' : 'value';
+    let previousValue = control[key];
+    control.addEventListener('input', event => {
+      const preset = otherPreset();
+      const losesValues = Array.from(otherForms.children).some(record => otherRecordFields.get(record).willDiscardValues(preset));
+      if(losesValues && !confirm('分類を変更すると、一部の入力済みの値が消えます。\n変更しますか？')){
+        control[key] = previousValue;
+        if(control === subcategorySelect){ selectInputCheck(control); }
+        event.stopPropagation();
+        return;
+      }
+      previousValue = control[key];
+    });
+  }
+  classification.addEventListener('input', updateOtherClassification);
+  updateOtherClassification();
+}
+
 function updateOtherClassification() {
   const category = form.category.value;
   // 非表示の分類の入力欄は送信対象からも外す。
@@ -72,7 +92,7 @@ function updateOtherClassification() {
   itemNote.hidden = itemNote.disabled = itemOptions.disabled || !(form.uniqueItem.checked || form.specialItem.checked);
   effectOptions.hidden = effectOptions.disabled = category !== 'effect';
   dloisOptions.hidden = dloisOptions.disabled = category !== 'dlois';
-  for(const record of otherForms.children){ otherFieldUpdates.get(record)(); }
+  for(const record of otherForms.children){ otherRecordFields.get(record).updateFields(); }
 }
 
 function otherSubcategory() {
@@ -85,7 +105,7 @@ function otherPreset(category = form.category.value, subcategory = otherSubcateg
 
   const presets = otherSchema.itemPresets;
   const choices = Object.hasOwn(presets, subcategory) ? presets[subcategory] : presets[''];
-  const kind = !itemOptions.disabled && form.uniqueItem.checked ? 'experience' : 'standard';
+  const kind = form.category.value === 'item' && form.uniqueItem.checked ? 'experience' : 'standard';
   return choices[kind] ?? choices.standard;
 }
 
@@ -156,6 +176,16 @@ function setupOtherRecord(record) {
     count.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
+  function discardsValues(labels) {
+    const remainingLabels = new Set(labels);
+    // 同名の行があれば、セットに引き継がれるのは先頭の行だけ。
+    return Array.from(list.children).some(row => {
+      const label = row.querySelector('[data-field-label]').value;
+      const value = row.querySelector('[data-field-value]').value;
+      return !remainingLabels.delete(label) && value !== '';
+    });
+  }
+
   function setFieldLabels(labels) {
     // ラベルが一致する値を引き継ぎ、別のセットに切り替えても編集中は復元できるようにする。
     for(const row of Array.from(list.children).reverse()){
@@ -184,23 +214,27 @@ function setupOtherRecord(record) {
     sortable.option('disabled', !custom.checked);
     syncFields();
   }
-  otherFieldUpdates.set(record, updateFields);
+  otherRecordFields.set(record, {
+    updateFields,
+    willDiscardValues: preset => !custom.checked && preset !== activePreset && discardsValues(preset),
+  });
   updateFields();
 
-  custom.addEventListener('change', updateFields);
+  custom.addEventListener('change', event => {
+    if(!custom.checked && discardsValues(otherPreset())
+      && !confirm('自由記入を解除すると、一部の入力済みの値が消えます。\n解除しますか？')){
+      custom.checked = true;
+      event.stopPropagation();
+      return;
+    }
+    updateFields();
+  });
   labelSetMenu.addEventListener('click', event => {
     const option = event.target.closest('button[data-category]');
     if(!custom.checked || !option){ return; }
     const { category, subcategory } = option.dataset;
     const labels = otherPreset(category, subcategory);
-    const remainingLabels = new Set(labels);
-    // 同名の行があれば、セットに引き継がれるのは先頭の行だけ。
-    const losesValues = Array.from(list.children).some(row => {
-      const label = row.querySelector('[data-field-label]').value;
-      const value = row.querySelector('[data-field-value]').value;
-      return !remainingLabels.delete(label) && value !== '';
-    });
-    if(losesValues && !confirm('ラベルセットを適用すると、一部の入力済みの値が消えます。\n適用しますか？')){ return; }
+    if(discardsValues(labels) && !confirm('ラベルセットを適用すると、一部の入力済みの値が消えます。\n適用しますか？')){ return; }
     selectedLabelSet.value = subcategory || category;
     setFieldLabels(labels);
     labelSetMenu.hidePopover();
