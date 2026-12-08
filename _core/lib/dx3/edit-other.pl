@@ -137,6 +137,7 @@ sub renderOtherFields {
         <div class="data-label-set-menu" popover>$labelSetOptions</div>
     </dl>
     @{[ input "${prefix}dataNum", 'hidden', '', 'data-field-count' ]}
+    @{[ input "${prefix}dataLabelSet", 'hidden', '', 'data-selected-label-set' ]}
     <div class="data-field-list" data-fields>
       @{[ map { renderOtherFieldRow("${prefix}data".($_ + 1), $rows[$_]) } 0 .. $#rows ]}
     </div>

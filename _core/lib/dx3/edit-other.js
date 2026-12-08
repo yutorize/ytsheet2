@@ -89,11 +89,14 @@ function otherPreset(category = form.category.value, subcategory = otherSubcateg
   return choices[kind] ?? choices.standard;
 }
 
-// 自由記入のラベルも、標準ラベルと一致するときは候補を出す。
-function otherValueListId(label) {
-  if(!itemOptions.disabled && Object.hasOwn(otherSchema.itemValueLists, label)){
+// ラベルセットが選ばれていれば、シートの分類より優先して値の候補を決める。
+function otherValueListId(label, labelSet) {
+  const isItem = labelSet
+    ? Object.hasOwn(otherSchema.itemPresets, labelSet)
+    : !itemOptions.disabled;
+  if(isItem && Object.hasOwn(otherSchema.itemValueLists, label)){
     const choices = otherSchema.itemValueLists[label];
-    const subcategory = otherSubcategory();
+    const subcategory = labelSet || otherSubcategory();
     return Object.hasOwn(choices, subcategory) ? choices[subcategory] : choices[''];
   }
   return Object.hasOwn(otherSchema.valueLists, label) ? otherSchema.valueLists[label] : undefined;
@@ -113,6 +116,7 @@ function setupOtherRecord(record) {
   const count = record.querySelector('[data-field-count]');
   const custom = record.querySelector('[data-custom-fields]');
   const add = record.querySelector('[data-add-field]');
+  const selectedLabelSet = record.querySelector('[data-selected-label-set]');
   const labelSetButton = record.querySelector('[data-label-set]');
   const labelSetMenu = record.querySelector('.data-label-set-menu');
   labelSetMenu.id = record.id + '-label-set';
@@ -124,7 +128,7 @@ function setupOtherRecord(record) {
     const label = row.querySelector('[data-field-label]').value;
     const value = row.querySelector('[data-field-value]');
     value.setAttribute('aria-label', `${label || '項目'}の値`);
-    const listId = otherValueListId(label);
+    const listId = otherValueListId(label, selectedLabelSet.value);
     if(listId){ value.setAttribute('list', listId); }
     else { value.removeAttribute('list'); }
   }
@@ -173,7 +177,10 @@ function setupOtherRecord(record) {
     activePreset = preset;
     add.hidden = !custom.checked;
     labelSetButton.hidden = !custom.checked;
-    if(!custom.checked){ labelSetMenu.hidePopover?.(); }
+    if(!custom.checked){
+      selectedLabelSet.value = '';
+      labelSetMenu.hidePopover?.();
+    }
     sortable.option('disabled', !custom.checked);
     syncFields();
   }
@@ -184,7 +191,9 @@ function setupOtherRecord(record) {
   labelSetMenu.addEventListener('click', event => {
     const option = event.target.closest('button[data-category]');
     if(!custom.checked || !option){ return; }
-    setFieldLabels(otherPreset(option.dataset.category, option.dataset.subcategory));
+    const { category, subcategory } = option.dataset;
+    selectedLabelSet.value = subcategory || category;
+    setFieldLabels(otherPreset(category, subcategory));
     labelSetMenu.hidePopover();
     fieldsChanged();
   });
