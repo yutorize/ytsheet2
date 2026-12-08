@@ -66,8 +66,20 @@ elsif($::in{id}){
 }
 if($::in{tag}){
   my $tag_query = decode('utf8', $::in{tag}) =~ s/[#＃]//r;
+  my $tag_input = $tag_query;
+  if(($::in{'tag-input'} // '') eq '1'){
+    # 能力値作成のコメントの保存形式に合わせる。
+    $tag_query = escapeThanSign($tag_input =~ s/&/&amp;/gr);
+  }
+  else {
+    $tag_input = CGI::unescapeHTML($tag_query);
+  }
   $query{tag} = $tag_query;
-  $INDEX->param(tag => $tag_query);
+  $INDEX->param(
+    tag => $tag_input,
+    tagInputQuery => uri_escape_utf8($tag_input),
+    tagQuery => uri_escape_utf8(escapePcData($tag_input)),
+  );
 }
 
 my ($inNum, $inTrial) = split('-', $::in{num});
@@ -172,7 +184,7 @@ $INDEX->param(Posts => \@posts);
 
 my $paginationUrl;
 $paginationUrl .= '&id='.$::in{id} if $::in{id};
-$paginationUrl .= '&tag='.uri_escape_utf8(decode('utf8', $::in{tag})) if $::in{tag};
+$paginationUrl .= '&tag='.uri_escape_utf8($query{tag}) if exists $query{tag};
 $paginationUrl .= '&mylist=1' if $::in{mylist};
 $INDEX->param(paginationUrl => $paginationUrl);
 $INDEX->param(pagePrev => ($page - $page_items) / $page_items);
