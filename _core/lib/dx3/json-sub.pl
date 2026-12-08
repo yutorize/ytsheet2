@@ -8,6 +8,20 @@ sub addJsonData {
   my %pc = %{ $_[0] };
   my $type = $_[1];
 
+  ### その他データ --------------------------------------------------
+  if($type eq 'd'){
+    require $::core_dir . '/lib/dx3/data-other.pl';
+    my $records = data::dx3_other::recordList();
+    if(defined(my $linkId = $::in{record})){
+      my ($record, $message) = $records->select(\%pc, $linkId);
+      error($message) unless $record;
+      %pc = %$record;
+      $pc{sheetURL} = sheetURLWithRecord($pc{sheetURL}, $linkId) if $pc{sheetURL};
+    }
+    $pc{name} = $records->sheetName(\%pc);
+    return \%pc;
+  }
+
   ### ユニット --------------------------------------------------
   if($type eq 'u'){
     $pc{name} = $pc{unitName};

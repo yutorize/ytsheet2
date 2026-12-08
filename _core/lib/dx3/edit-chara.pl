@@ -12,6 +12,7 @@ my $LOGIN_ID = $::LOGIN_ID;
 require $set::lib_palette_sub;
 ### 各種データライブラリ読み込み --------------------------------------------------
 require $set::data_syndrome;
+require $::core_dir . '/lib/dx3/edit-datalist.pl';
 my @awakens;
 my @impulses;
 push(@awakens , @$_[0]) foreach(@data::awakens);
@@ -1078,41 +1079,7 @@ sub renderDataList {
     <option value="WH">ホワイト
     <option value="YE">イエロー
   </datalist>
-  <datalist id="list-timing">
-    <option value="オート">
-    <option value="マイナー">
-    <option value="メジャー">
-    <option value="メジャー／リア">
-    <option value="リアクション">
-    <option value="セットアップ">
-    <option value="イニシアチブ">
-    <option value="クリンナップ">
-    <option value="常時">
-    <option value="効果参照">
-  </datalist>
-  <datalist id="list-effect-skill">
-    <option value="―">
-    <option value="シンドローム">
-    <option value="〈白兵〉">
-    <option value="〈射撃〉">
-    <option value="〈RC〉">
-    <option value="〈交渉〉">
-    <option value="〈白兵〉〈射撃〉">
-    <option value="〈白兵〉〈RC〉">
-    <option value="〈回避〉">
-    <option value="〈知覚〉">
-    <option value="〈意志〉">
-    <option value="〈調達〉">
-    <option value="【肉体】">
-    <option value="【感覚】">
-    <option value="【精神】">
-    <option value="【社会】">
-    <option value="〈運転:〉">
-    <option value="〈芸術:〉">
-    <option value="〈知識:〉">
-    <option value="〈情報:〉">
-    <option value="効果参照">
-  </datalist>
+  @{[ data::dx3_datalist::render(qw/list-timing list-effect-skill/) ]}
   <datalist id="list-combo-timing">
     <option value="オート">
     <option value="マイナー">
@@ -1146,131 +1113,11 @@ sub renderDataList {
     <option value="〈情報:〉">
     <option value="効果参照">
   </datalist>
-  <datalist id="list-weapon-skill">
-    <option value="―">
-    <option value="〈白兵〉">
-    <option value="〈射撃〉">
-    <option value="〈白兵〉〈射撃〉">
-    <option value="〈交渉〉">
-    <option value="〈知識:機械工学〉">
-    <option value="解説参照">
-  </datalist>
-  <datalist id="list-vehicle-skill">
-    <option value="〈運転:〉">
-    <option value="〈運転:二輪〉">
-    <option value="〈運転:四輪〉">
-    <option value="〈運転:船舶〉">
-    <option value="〈運転:航空機〉">
-    <option value="〈運転:馬〉">
-    <option value="〈運転:多脚戦車〉">
-    <option value="〈運転:宇宙船〉">
-  </datalist>
-  <datalist id="list-item-skill">
-    <option value="―">
-    <option value="〈調達〉">
-    <option value="〈知識:〉">
-    <option value="〈情報:〉">
-    <option value="〈情報:UGN〉">
-    <option value="〈情報:FH〉">
-    <option value="〈情報:ゼノス〉">
-    <option value="〈情報:噂話〉">
-    <option value="〈情報:裏社会〉">
-    <option value="〈情報:警察〉">
-    <option value="〈情報:軍事〉">
-    <option value="〈情報:学問〉">
-    <option value="〈情報:ウェブ〉">
-    <option value="〈情報:メディア〉">
-    <option value="〈情報:ビジネス〉">
-    <option value="解説参照">
-  </datalist>
-  <datalist id="list-weapon-type">
-    <option value="白兵">
-    <option value="射撃">
-    <option value="白兵／射撃">
-    <option value="エンブレム／白兵">
-    <option value="エンブレム／射撃">
-    <option value="リレーション／白兵">
-    <option value="リレーション／射撃">
-  </datalist>
-  <datalist id="list-armor-type">
-    <option value="防具">
-    <option value="防具※">
-    <option value="防具（補助）">
-    <option value="エンブレム／防具">
-    <option value="エンブレム／防具（補助）">
-    <option value="リレーション／防具">
-  </datalist>
-  <datalist id="list-vehicle-type">
-    <option value="ヴィークル">
-    <option value="エンブレム／ヴィークル">
-  </datalist>
-  <datalist id="list-item-type">
-    <option value="コネ">
-    <option value="一般">
-    <option value="その他">
-    <option value="使い捨て">
-    <option value="エンブレム／コネ">
-    <option value="エンブレム／一般">
-    <option value="エンブレム／その他">
-    <option value="エンブレム／使い捨て">
-    <option value="リレーション／コネ">
-    <option value="リレーション／一般">
-    <option value="リレーション／その他">
-    <option value="リレーション／使い捨て">
-  </datalist>
-  <datalist id="list-dfclty">
-    <option value="―">
-    <option value="自動成功">
-    <option value="対決">
-    <option value="効果参照">
-  </datalist>
-  <datalist id="list-target">
-    <option value="―">
-    <option value="自身">
-    <option value="単体">
-    <option value="3体">
-    <option value="[LV+1]体">
-    <option value="範囲">
-    <option value="範囲（選択）">
-    <option value="シーン">
-    <option value="シーン（選択）">
-    <option value="効果参照">
-  </datalist>
-  <datalist id="list-range">
-    <option value="―">
-    <option value="至近">
-    <option value="武器">
-    <option value="視界">
-    <option value="効果参照">
-  </datalist>
-  <datalist id="list-encroach">
-    <option value="―">
-    <option value="1">
-    <option value="2">
-    <option value="3">
-    <option value="4">
-    <option value="5">
-    <option value="6">
-    <option value="7">
-    <option value="8">
-    <option value="10">
-    <option value="20">
-    <option value="1D10">
-    <option value="2D10">
-    <option value="4D10">
-    <option value="効果参照">
-  </datalist>
-  <datalist id="list-restrict">
-    <option value="―">
-    <option value="ピュア">
-    <option value="80%">
-    <option value="100%">
-    <option value="120%" class="percent120">
-    <option value="Dロイス">
-    <option value="リミット">
-    <option value="RB">
-    <option value="従者専用">
-  </datalist>
+  @{[ data::dx3_datalist::render(qw/
+    list-weapon-skill list-vehicle-skill list-item-skill
+    list-weapon-type list-armor-type list-vehicle-type list-item-type
+    list-dfclty list-target list-range list-encroach list-restrict
+  /) ]}
   <datalist id="list-magic-type">
     <option value="通常">
     <option value="通常／維持">

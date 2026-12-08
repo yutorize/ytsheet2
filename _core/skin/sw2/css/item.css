@@ -43,9 +43,9 @@ article {
 
 /* // Font
 ---------------------------------------------------------------------------------------------------- */
-.item-page-title,
-.item-name > :is(h1, h2) {
+.name-font {
   font-family: var(--base-font-family-min);
+  font-weight: bold;
 }
 
 
@@ -68,7 +68,6 @@ article {
     padding: .25em 1rem 0;
     text-align: left;
     font-size: 160%;
-    font-weight: bold;
     > small {
       display: inline-block;
       font-size: 70%;
