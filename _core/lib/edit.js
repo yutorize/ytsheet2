@@ -1026,6 +1026,13 @@ function selectInputCheck(select){
   const input = select.nextElementSibling;
   const isFreeInput = select.selectedOptions[0]?.dataset.free === 'input';
 
+  // 最初に自由記入を選んだときだけ、保存済みの値を入力欄に引き継ぐ。
+  if(isFreeInput && !input.dataset.freeRestored){
+    const savedOption = select.querySelector('option[data-free="fixed"]');
+    if(savedOption && input.value === ''){ input.value = savedOption.value; }
+    input.dataset.freeRestored = '1';
+  }
+
   select.parentNode.classList.toggle('free', isFreeInput);
   select.name = isFreeInput ? name+'Select' : name;
   input.name = isFreeInput ? name : name+'Free';

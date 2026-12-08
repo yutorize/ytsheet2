@@ -19,7 +19,7 @@ $::in{log} ||= $::in{backup};
 
 if($::in{id}){
   ($file, $type, $author) = findSheet($::in{id});
-  if($file && defined($::in{record}) && ($set::game ne 'sw2' || $type !~ /\A[ia]\z/)){
+  if($file && defined($::in{record}) && !sheetRecordSelector($type)){
     error('404:指定されたシートに個別データはありません。');
   }
 }

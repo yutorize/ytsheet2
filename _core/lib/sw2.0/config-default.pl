@@ -178,6 +178,7 @@ our @effects = (
       list => $::core_dir . '/lib/sw2/list-item.pl',
       skin => $::core_dir . '/skin/sw2/sheet-item.html',
       sheetType => 'item',
+      selectRecord => \&main::selectItemData,
     },
     'a' => {
       listFile => $data_dir . 'artslist.cgi',
@@ -188,6 +189,7 @@ our @effects = (
       list => $::core_dir . '/lib/sw2/list-arts.pl',
       skin => $::core_dir . '/skin/sw2/sheet-arts.html',
       sheetType => 'arts',
+      selectRecord => \&main::selectMagicData,
     },
   );
 

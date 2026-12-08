@@ -870,35 +870,6 @@ sub itemRecordList { return $itemRecords; }
 sub selectItemData { return $itemRecords->select(@_); }
 sub itemSheetName { return $itemRecords->sheetName(@_); }
 my $recordListDisplaySeparator = '␞';
-my $recordListSeparator = '␟';
-sub joinRecordListValues {
-  return join $recordListSeparator, map { escapeThanSign(escapeSeparator($_)) } @_;
-}
-sub limitRecordListCount {
-  my @values = deduplicate(grep { length } @_);
-  splice @values, 100 if @values > 100;
-  return @values;
-}
-sub splitRecordListValues {
-  my $field = shift // '';
-  return map { unescapeSeparator($_) }
-    split /\Q$recordListSeparator\E/, $field, -1;
-}
-sub formatRecordListNames {
-  my ($displayName, $hasPageTitle, @names) = @_;
-  $displayName = normalizeListName($displayName, undef, 108);
-  @names = map { normalizeListName($_, undef, 108) } @names;
-
-  # 検索用の名前と山括弧の表記をそろえてから重複を除く。
-  unshift @names, escapeThanSign($displayName) unless $hasPageTitle;
-  @names = limitRecordListCount(@names);
-
-  my $field = joinRecordListValues(@names);
-  # 先頭の名称が空欄のときも、空の表示名を検索用の名称と分ける。
-  return joinRecordListValues($displayName).$recordListDisplaySeparator.$field
-    if $hasPageTitle || ($displayName eq '' && @names);
-  return $field;
-}
 
 sub splitItemListCategoryLabels {
   return map { [deduplicate(split ' ', $_)] } @_;
