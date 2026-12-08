@@ -68,6 +68,7 @@ function setupOtherClassification() {
   for(const control of [form.category, subcategorySelect, subcategorySelect.nextElementSibling, form.uniqueItem]){
     const key = control.type === 'checkbox' ? 'checked' : 'value';
     let previousValue = control[key];
+    let committedValue = previousValue;
     control.addEventListener('input', event => {
       const preset = otherPreset();
       const losesValues = Array.from(otherForms.children).some(record => otherRecordFields.get(record).willDiscardValues(preset));
@@ -78,6 +79,12 @@ function setupOtherClassification() {
         return;
       }
       previousValue = control[key];
+    });
+    control.addEventListener('change', event => {
+      // 確認で値を戻した後もchangeが発生するため、確定値が同じならフォームに通知しない。
+      const value = control[key];
+      if(value === committedValue){ event.stopPropagation(); }
+      committedValue = value;
     });
   }
   classification.addEventListener('input', updateOtherClassification);
