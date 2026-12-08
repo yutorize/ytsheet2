@@ -52,11 +52,19 @@ our %multilineTargets = (
 ## タイミングの閲覧表示
 sub renderTiming {
   my $text = shift;
-  $text =~ s#([^<])[／\/]#$1<hr class="dotted">#g;
-  $text =~ s#(オート|メジャー|マイナー)(アクション)?#<span class="thin">$1<span class="shorten">アクション</span></span>#g;
-  $text =~ s#リアク?(ション)?#<span class="thin">リア<span class="shorten">クション</span></span>#g;
-  $text =~ s#(セットアップ|クリンナップ)(プロセス)?#<span class="thiner">$1<span class="shorten">プロセス</span></span>#g;
-  return $text;
+  return $text unless defined($text) && length($text);
+
+  # リンク先とリンクの表示文字列を保ち、タグの外にあるテキストだけを整形する。
+  my $attributes = qr{(?:[^"'<>]|"[^"]*"|'[^']*')*};
+  my @parts = split m{(<a(?=[\s>])$attributes>.*?</a>|</?[a-z]$attributes>)}is, $text;
+  for(my $i = 0; $i < @parts; $i += 2){
+    my $beforeSeparator = $i ? qr{([^<]|\A)} : qr{([^<])};
+    $parts[$i] =~ s#$beforeSeparator[／/]#$1<hr class="dotted">#g;
+    $parts[$i] =~ s#(オート|メジャー|マイナー)(アクション)?#<span class="thin">$1<span class="shorten">アクション</span></span>#g;
+    $parts[$i] =~ s#リアク?(ション)?#<span class="thin">リア<span class="shorten">クション</span></span>#g;
+    $parts[$i] =~ s#(セットアップ|クリンナップ)(プロセス)?#<span class="thiner">$1<span class="shorten">プロセス</span></span>#g;
+  }
+  return join '', @parts;
 }
 
 ### バージョンアップデート --------------------------------------------------
