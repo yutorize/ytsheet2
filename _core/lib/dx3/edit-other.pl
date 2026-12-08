@@ -152,7 +152,7 @@ sub renderOtherFieldRow {
     <dl class="other-field">
       <dt>
         <span class="handle" aria-hidden="true" title="ドラッグして並べ替え" hidden></span>
-        <input type="text"$label list="list-other-data-label" aria-label="項目ラベル" data-other-label readonly>
+        <input type="text"$label list="list-other-data-label" aria-label="項目ラベル" data-other-label readonly tabindex="-1">
       <dd>
         <input type="text"$value aria-label="項目の値" data-other-value>
         <button type="button" data-other-remove-field hidden>削除</button>

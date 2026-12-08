@@ -132,6 +132,8 @@ function setupOtherRecord(record) {
       const label = row.querySelector('[data-other-label]');
       label.name = field + 'Label';
       label.readOnly = !custom.checked;
+      if(label.readOnly){ label.tabIndex = -1; }
+      else { label.removeAttribute('tabindex'); }
       row.querySelector('[data-other-value]').name = field + 'Value';
       row.querySelector('.handle').hidden = !custom.checked;
       row.querySelector('[data-other-remove-field]').hidden = !custom.checked;
