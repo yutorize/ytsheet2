@@ -133,7 +133,7 @@ sub renderOtherFields {
       <dd>
         @{[ checkbox "${prefix}dataCustom", '自由記入', '', 'data-other-custom' ]}
         <button type="button" data-other-label-set popovertarget="${prefix}label-set"
-          aria-label="ラベルセットを選択" title="ラベルセットを選択" hidden>⋯</button>
+          aria-label="ラベルセットを選択" title="ラベルセットを選択" hidden>ラベルセット▼</button>
         <div id="${prefix}label-set" class="other-label-set-menu" popover>$labelSetOptions</div>
     </dl>
     @{[ input "${prefix}dataNum", 'hidden', '', 'data-other-count' ]}
