@@ -77,16 +77,16 @@
 
       <TMPL_IF multipleRecords>
         <ul class="record-links">
-          <TMPL_LOOP RecordEntries><li><a href="#other-record-<TMPL_VAR ANCHOR>"><TMPL_VAR TOC_NAME></a></TMPL_LOOP>
+          <TMPL_LOOP RecordEntries><li><a href="#data-record-<TMPL_VAR ANCHOR>"><TMPL_VAR TOC_NAME></a></TMPL_LOOP>
         </ul>
       </TMPL_IF>
       <TMPL_IF fullSheetUrl><p class="small"><a href="<TMPL_VAR fullSheetUrl ESCAPE=HTML>">シート全体を表示</a></p></TMPL_IF>
 
-      <div class="other-records"><TMPL_LOOP RecordEntries>
-        <section class="other-record" id="other-record-<TMPL_VAR ANCHOR>">
-          <div class="other-record-content">
+      <div class="data-records"><TMPL_LOOP RecordEntries>
+        <section class="data-record" id="data-record-<TMPL_VAR ANCHOR>">
+          <div class="data-record-content">
             <h2 class="name-font"><TMPL_VAR NAME></h2>
-            <TMPL_IF Fields><div class="other-view-fields">
+            <TMPL_IF Fields><div class="data-view-fields">
               <TMPL_LOOP Fields>
                 <dl<TMPL_IF CSS_CLASS> class="<TMPL_VAR CSS_CLASS ESCAPE=HTML>"</TMPL_IF>>
                   <dt><TMPL_VAR LABEL></dt>

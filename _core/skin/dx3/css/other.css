@@ -22,19 +22,19 @@
   border-color: var(--box-outside-border-color);
 }
 
-.other-records {
+.data-records {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(42rem, 1fr));
   justify-items: center;
 }
-.other-record {
+.data-record {
   position: relative;
   width: 100%;
   max-width: 40rem;
   margin-top: var(--box-v-gap);
   scroll-margin-top: 5rem;
 
-  .other-record-content {
+  .data-record-content {
     position: relative;
     padding: .5em 15px 1em;
     background-color: var(--box-base-bg-color);
@@ -91,7 +91,7 @@
       margin-right: .5em;
     }
   }
-  .other-view-fields {
+  .data-view-fields {
     display: flex;
     flex-wrap: wrap;
     gap: .2em 0;

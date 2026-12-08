@@ -72,7 +72,7 @@ print <<"HTML";
       <dl><dt>タグ<dd>@{[ input 'tags' ]}</dl>
     </div>
     <div class="box in-toc" id="name-form" data-content-title="ページ情報">
-      <div id="other-page-title" @{[ $single ? 'hidden' : '' ]}>
+      <div id="page-title" @{[ $single ? 'hidden' : '' ]}>
         <dl><dt>ページタイトル<dd>@{[ input 'pageTitle', 'text', 'setOtherName', ($single ? 'disabled' : '') ]}</dl>
       </div>
       <dl id="player-name"><dt>データ製作者<dd>@{[ input 'author' ]}</dl>
@@ -94,7 +94,7 @@ print <<"HTML";
       <fieldset id="effect-options" $effectHidden>
         <dl><dt>シンドローム<dd>
           @{[ selectInput 'syndrome', '', @data::syndromes, '一般', 'レネゲイドビーイング' ]}
-          <div class="other-effect-flags">
+          <div>
             @{[ checkbox 'easyEffect', 'イージーエフェクト' ]}
             @{[ checkbox 'enemyEffect', 'エネミーエフェクト' ]}
           </div>
@@ -104,7 +104,7 @@ print <<"HTML";
         <dl><dt>小分類<dd>@{[ input 'dloisSubcategory', 'text', '', 'list="list-dlois-subcategory" aria-label="小分類"' ]}</dl>
       </fieldset>
     </div>
-    @{[ renderRecordList($records, \@order, \&renderOtherFields) ]}
+    @{[ renderRecordList($records, \@order, \&renderOtherFields, 'data') ]}
   </section>
 HTML
 
@@ -114,10 +114,10 @@ $schema =~ s/</\\u003c/g;
 my $labelOptions = join '', map { '<option value="'.escapePcData($_).'">' } data::dx3_other::fieldLabels();
 print renderEditPageEnd(
   notes => '©FarEast Amusement Research Co.,Ltd.「ダブルクロスThe 3rd Edition」',
-  extraHtml => qq|<script type="application/json" id="other-data-presets">$schema</script>|
-    . qq|<datalist id="list-other-data-label">$labelOptions</datalist>|
+  extraHtml => qq|<script type="application/json" id="data-presets">$schema</script>|
+    . qq|<datalist id="list-data-label">$labelOptions</datalist>|
     . data::dx3_datalist::render('list-item-classification-note', 'list-dlois-subcategory', data::dx3_other::valueListIds())
-    . '<template id="other-field-template">'.renderOtherFieldRow().'</template>',
+    . '<template id="data-field-template">'.renderOtherFieldRow().'</template>',
 );
 
 ### レコードごとの入力欄 --------------------------------------------------
@@ -126,21 +126,21 @@ sub renderOtherFields {
   my @rows = data::dx3_other::rows(\%pc, $prefix);
   local $pc{"${prefix}dataNum"} = scalar @rows;
   return <<~"HTML";
-    <dl class="other-form-name">
+    <dl class="record-name">
       <dt>名称<dd>@{[ input "${prefix}dataName", 'text', 'setOtherName', 'aria-label="名称" required' ]}
     </dl>
     <dl><dt>項目ラベル
       <dd>
-        @{[ checkbox "${prefix}dataCustom", '自由記入', '', 'data-other-custom' ]}
-        <button type="button" data-other-label-set popovertarget="${prefix}label-set"
+        @{[ checkbox "${prefix}dataCustom", '自由記入', '', 'data-custom-fields' ]}
+        <button type="button" data-label-set
           aria-label="ラベルセットを選択" title="ラベルセットを選択" hidden>ラベルセット▼</button>
-        <div id="${prefix}label-set" class="other-label-set-menu" popover>$labelSetOptions</div>
+        <div class="data-label-set-menu" popover>$labelSetOptions</div>
     </dl>
-    @{[ input "${prefix}dataNum", 'hidden', '', 'data-other-count' ]}
-    <div class="other-field-list" data-other-fields>
+    @{[ input "${prefix}dataNum", 'hidden', '', 'data-field-count' ]}
+    <div class="data-field-list" data-fields>
       @{[ map { renderOtherFieldRow("${prefix}data".($_ + 1), $rows[$_]) } 0 .. $#rows ]}
     </div>
-    <button type="button" data-other-add-field hidden>項目を追加</button>
+    <button type="button" data-add-field hidden>項目を追加</button>
     <dl class="data-note">
       <dt>効果<dd>@{[ textarea "${prefix}note", '', 'aria-label="効果"' ]}
     </dl>
@@ -153,13 +153,13 @@ sub renderOtherFieldRow {
   my $label = $row ? qq| name="${field}Label" value="$row->{LABEL}"| : '';
   my $value = $row ? qq| name="${field}Value" value="$row->{VALUE}"| : '';
   return <<~"HTML";
-    <dl class="other-field">
+    <dl class="data-field">
       <dt>
         <span class="handle" aria-hidden="true" title="ドラッグして並べ替え" hidden></span>
-        <input type="text"$label list="list-other-data-label" aria-label="項目ラベル" data-other-label readonly tabindex="-1">
+        <input type="text"$label list="list-data-label" aria-label="項目ラベル" data-field-label readonly tabindex="-1">
       <dd>
-        <input type="text"$value aria-label="項目の値" data-other-value>
-        <button type="button" data-other-remove-field hidden>削除</button>
+        <input type="text"$value aria-label="項目の値" data-field-value>
+        <button type="button" data-remove-field hidden>削除</button>
     </dl>
   HTML
 }

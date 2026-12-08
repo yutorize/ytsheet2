@@ -681,10 +681,11 @@ sub renderAddDelButtons {
     . input($numKey, 'hidden');
 }
 ### 複数レコードを持つシートの編集欄 --------------------------------------------------
-# prepareForm が返した欄番号と、接頭辞を受け取る入力欄の描画関数を指定する。
+# prepareForm が返した欄番号と、保存キーの接頭辞を受け取る入力欄の描画関数を指定する。
+# HTMLの接頭辞を指定しない場合は、保存キーと同じ接頭辞を使う。
 sub renderRecordList {
-  my ($records, $order, $renderFields) = @_;
-  my $key = $records->key;
+  my ($records, $order, $renderFields, $key) = @_;
+  $key //= $records->key;
   my $label = escapePcData($records->label);
   my $placeholder = 'RECORD_NUMBER';
   local $::pc{$records->linkIdField($placeholder)} = '';

@@ -6,9 +6,9 @@ const itemOptions = document.getElementById('item-options');
 const effectOptions = document.getElementById('effect-options');
 const dloisOptions = document.getElementById('dlois-options');
 const subcategorySelect = itemOptions.querySelector('select');
-const otherForms = document.getElementById('other-forms');
-const otherFieldTemplate = document.getElementById('other-field-template');
-const otherSchema = JSON.parse(document.getElementById('other-data-presets').textContent);
+const otherForms = document.getElementById('data-forms');
+const otherFieldTemplate = document.getElementById('data-field-template');
+const otherSchema = JSON.parse(document.getElementById('data-presets').textContent);
 const otherFieldUpdates = new WeakMap();
 const emptyPreset = [];
 let otherRecords;
@@ -17,10 +17,10 @@ let otherRecords;
 window.addEventListener('load', () => {
   restoreFreeSelection(subcategorySelect);
   restoreFreeSelection(effectOptions.querySelector('select'));
-  otherRecords = new RecordListEditor(document.getElementById('other-records'), {
+  otherRecords = new RecordListEditor(document.getElementById('data-records'), {
     setupRecord: setupOtherRecord,
     onChange: count => {
-      document.getElementById('other-page-title').hidden = count <= 1;
+      document.getElementById('page-title').hidden = count <= 1;
       form.pageTitle.disabled = count <= 1;
       setOtherName();
     },
@@ -102,25 +102,27 @@ function otherValueListId(label) {
 // レコードごとの可変項目 ----------------------------------------
 function createOtherField(label = '', value = '') {
   const row = otherFieldTemplate.content.firstElementChild.cloneNode(true);
-  row.querySelector('[data-other-label]').value = label;
-  row.querySelector('[data-other-value]').value = value;
+  row.querySelector('[data-field-label]').value = label;
+  row.querySelector('[data-field-value]').value = value;
   return row;
 }
 
 function setupOtherRecord(record) {
   const prefix = record.dataset.recordName.replace(/dataName$/, '');
-  const list = record.querySelector('[data-other-fields]');
-  const count = record.querySelector('[data-other-count]');
-  const custom = record.querySelector('[data-other-custom]');
-  const add = record.querySelector('[data-other-add-field]');
-  const labelSetButton = record.querySelector('[data-other-label-set]');
-  const labelSetMenu = record.querySelector('.other-label-set-menu');
+  const list = record.querySelector('[data-fields]');
+  const count = record.querySelector('[data-field-count]');
+  const custom = record.querySelector('[data-custom-fields]');
+  const add = record.querySelector('[data-add-field]');
+  const labelSetButton = record.querySelector('[data-label-set]');
+  const labelSetMenu = record.querySelector('.data-label-set-menu');
+  labelSetMenu.id = record.id + '-label-set';
+  labelSetButton.setAttribute('popovertarget', labelSetMenu.id);
   const previousValues = new Map();
   let activePreset;
 
   function updateValueHints(row) {
-    const label = row.querySelector('[data-other-label]').value;
-    const value = row.querySelector('[data-other-value]');
+    const label = row.querySelector('[data-field-label]').value;
+    const value = row.querySelector('[data-field-value]');
     value.setAttribute('aria-label', `${label || '項目'}の値`);
     const listId = otherValueListId(label);
     if(listId){ value.setAttribute('list', listId); }
@@ -131,14 +133,14 @@ function setupOtherRecord(record) {
     // サーバーが読み込む項目番号を、並べ替えや削除の後も画面の順番に揃える。
     Array.from(list.children).forEach((row, index) => {
       const field = `${prefix}data${index + 1}`;
-      const label = row.querySelector('[data-other-label]');
+      const label = row.querySelector('[data-field-label]');
       label.name = field + 'Label';
       label.readOnly = !custom.checked;
       if(label.readOnly){ label.tabIndex = -1; }
       else { label.removeAttribute('tabindex'); }
-      row.querySelector('[data-other-value]').name = field + 'Value';
+      row.querySelector('[data-field-value]').name = field + 'Value';
       row.querySelector('.handle').hidden = !custom.checked;
-      row.querySelector('[data-other-remove-field]').hidden = !custom.checked;
+      row.querySelector('[data-remove-field]').hidden = !custom.checked;
       updateValueHints(row);
     });
     count.value = list.children.length;
@@ -153,7 +155,7 @@ function setupOtherRecord(record) {
   function setFieldLabels(labels) {
     // ラベルが一致する値を引き継ぎ、別のセットに切り替えても編集中は復元できるようにする。
     for(const row of Array.from(list.children).reverse()){
-      previousValues.set(row.querySelector('[data-other-label]').value, row.querySelector('[data-other-value]').value);
+      previousValues.set(row.querySelector('[data-field-label]').value, row.querySelector('[data-field-value]').value);
     }
     list.replaceChildren(...labels.map(label => createOtherField(label, previousValues.get(label))));
   }
@@ -190,18 +192,18 @@ function setupOtherRecord(record) {
     const row = createOtherField();
     list.append(row);
     fieldsChanged();
-    row.querySelector('[data-other-label]').focus();
+    row.querySelector('[data-field-label]').focus();
   });
   list.addEventListener('input', event => {
-    if(event.target.matches('[data-other-label]')){ updateValueHints(event.target.closest('.other-field')); }
+    if(event.target.matches('[data-field-label]')){ updateValueHints(event.target.closest('.data-field')); }
   });
   list.addEventListener('click', event => {
-    if(!event.target.matches('[data-other-remove-field]')){ return; }
-    const row = event.target.closest('.other-field');
+    if(!event.target.matches('[data-remove-field]')){ return; }
+    const row = event.target.closest('.data-field');
     if(Array.from(row.querySelectorAll('input')).some(input => input.value !== '') && !confirm(delConfirmText)){ return; }
     const nextRow = row.nextElementSibling ?? row.previousElementSibling;
     row.remove();
     fieldsChanged();
-    (nextRow?.querySelector('[data-other-remove-field]') ?? add).focus();
+    (nextRow?.querySelector('[data-remove-field]') ?? add).focus();
   });
 }
