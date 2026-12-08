@@ -69,7 +69,7 @@
     <article>
       <div id="area-name" class="color-set">
         <TMPL_IF multipleRecords><h1><TMPL_VAR pageTitle></h1></TMPL_IF>
-        <p id="category"><TMPL_VAR categoryName><TMPL_IF hasSubcategory>／<TMPL_VAR subcategory></TMPL_IF></p>
+        <p id="category"><TMPL_VAR categoryName><TMPL_IF subcategory>／<TMPL_VAR subcategory></TMPL_IF></p>
       </div>
       <div id="tags">
         <TMPL_LOOP Tags><a class="tag" href="./?type=d&amp;tag=<TMPL_VAR URL>"><TMPL_VAR TEXT></a></TMPL_LOOP>
@@ -94,16 +94,10 @@
                 </dl>
               </TMPL_LOOP>
             </div></TMPL_IF>
-            <TMPL_UNLESS forbiddenMode>
-              <TMPL_LOOP DLoisText><dl class="<TMPL_VAR CSS_CLASS ESCAPE=HTML>">
-                <dt><TMPL_VAR HEADING>
-                <dd><TMPL_VAR VALUE>
-              </dl></TMPL_LOOP>
-              <dl class="other-view-effect">
-                <dt><TMPL_VAR EFFECT_HEADING>
-                <dd><TMPL_VAR EFFECT>
-              </dl>
-            </TMPL_UNLESS>
+            <TMPL_UNLESS forbiddenMode><dl class="other-view-effect">
+              <dt><TMPL_VAR EFFECT_HEADING>
+              <dd><TMPL_VAR EFFECT>
+            </dl></TMPL_UNLESS>
           </div>
           <TMPL_IF SINGLE_VIEW_URL><p class="single-view-link small right"><a href="<TMPL_VAR SINGLE_VIEW_URL ESCAPE=HTML>">このデータを単体で表示</a></p></TMPL_IF>
         </section>

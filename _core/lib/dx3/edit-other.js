@@ -4,7 +4,6 @@ const gameSystem = 'dx3';
 const classification = document.getElementById('data-classification');
 const itemOptions = document.getElementById('item-options');
 const effectOptions = document.getElementById('effect-options');
-const dloisOptions = document.getElementById('dlois-options');
 const subcategorySelect = itemOptions.querySelector('select');
 const otherForms = document.getElementById('other-forms');
 const otherFieldTemplate = document.getElementById('other-field-template');
@@ -71,7 +70,6 @@ function updateOtherClassification() {
   const itemNote = form.itemClassificationNote;
   itemNote.hidden = itemNote.disabled = itemOptions.disabled || !(form.uniqueItem.checked || form.specialItem.checked);
   effectOptions.hidden = effectOptions.disabled = category !== 'effect';
-  dloisOptions.hidden = dloisOptions.disabled = category !== 'dlois';
   for(const record of otherForms.children){ otherFieldUpdates.get(record)(); }
 }
 
@@ -115,7 +113,6 @@ function setupOtherRecord(record) {
   const add = record.querySelector('[data-other-add-field]');
   const labelSetButton = record.querySelector('[data-other-label-set]');
   const labelSetMenu = record.querySelector('.other-label-set-menu');
-  const dloisFields = record.querySelector('[data-dlois-fields]');
   const previousValues = new Map();
   let activePreset;
 
@@ -170,7 +167,6 @@ function setupOtherRecord(record) {
       setFieldLabels(preset);
     }
     activePreset = preset;
-    dloisFields.hidden = dloisFields.disabled = form.category.value !== 'dlois';
     add.hidden = !custom.checked;
     labelSetButton.hidden = !custom.checked;
     if(!custom.checked){ labelSetMenu.hidePopover?.(); }

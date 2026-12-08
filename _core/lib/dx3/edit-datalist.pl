@@ -8,7 +8,6 @@ require $set::data_syndrome;
 
 # キャラクターとその他データの編集画面で候補を共用する。
 my %options = (
-  'list-dlois-subcategory' => '<option value="専用">',
   'list-timing' => <<~'HTML',
     <option value="オート">
     <option value="マイナー">

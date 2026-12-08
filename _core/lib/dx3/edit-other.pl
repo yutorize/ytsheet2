@@ -32,10 +32,9 @@ my $single = @order <= 1;
 
 ### 改行処理 --------------------------------------------------
 # 入力途中のバックアップには入力時の改行が残っている。
-my $multilineKey = data::dx3_other::multilineKeyPattern();
-my @multilineKeys = grep { /$multilineKey/ && defined $pc{$_} } keys %pc;
-convertEscapedBrToNewlines(\%pc, @multilineKeys) unless $::in{backupJSON};
-$pc{$_} = escapeThanSign($pc{$_}) foreach @multilineKeys;
+my @noteKeys = map { "${_}note" } $records->prefixes(\%pc);
+convertEscapedBrToNewlines(\%pc, @noteKeys) unless $::in{backupJSON};
+$pc{$_} = escapeThanSign($pc{$_}) foreach grep { defined $pc{$_} } @noteKeys;
 setDefaultColors(\%pc);
 $message = applyMessageName($message, $sheetName);
 
@@ -55,7 +54,6 @@ my @categoryOptions = map { $_ . '=>' . data::dx3_other::categoryName($_) } data
 my $itemHidden = ($pc{category} // '') eq 'item' ? '' : 'hidden disabled';
 my $itemNoteHidden = ($itemHidden || !($pc{uniqueItem} || $pc{specialItem})) ? 'hidden disabled' : '';
 my $effectHidden = ($pc{category} // '') eq 'effect' ? '' : 'hidden disabled';
-my $dloisHidden = ($pc{category} // '') eq 'dlois' ? '' : 'hidden disabled';
 my @labelSets = (
   (map { [item => $_, $_] } data::dx3_other::itemSubcategories()),
   (map { [$_, '', data::dx3_other::categoryName($_)] }
@@ -101,9 +99,6 @@ print <<"HTML";
           </div>
         </dl>
       </fieldset>
-      <fieldset id="dlois-options" $dloisHidden>
-        <dl><dt>小分類<dd>@{[ input 'dloisSubcategory', 'text', '', 'list="list-dlois-subcategory" aria-label="小分類"' ]}</dl>
-      </fieldset>
     </div>
     @{[ renderRecordList($records, \@order, \&renderOtherFields) ]}
   </section>
@@ -117,7 +112,7 @@ print renderEditPageEnd(
   notes => '©FarEast Amusement Research Co.,Ltd.「ダブルクロスThe 3rd Edition」',
   extraHtml => qq|<script type="application/json" id="other-data-presets">$schema</script>|
     . qq|<datalist id="list-other-data-label">$labelOptions</datalist>|
-    . data::dx3_datalist::render('list-item-classification-note', 'list-dlois-subcategory', data::dx3_other::valueListIds())
+    . data::dx3_datalist::render('list-item-classification-note', data::dx3_other::valueListIds())
     . '<template id="other-field-template">'.renderOtherFieldRow().'</template>',
 );
 
@@ -126,12 +121,6 @@ sub renderOtherFields {
   my ($prefix) = @_;
   my @rows = data::dx3_other::rows(\%pc, $prefix);
   local $pc{"${prefix}dataNum"} = scalar @rows;
-  my $dloisText = join '', map {
-    my ($field, $label) = @$_;
-    <<~"TEXT";
-      <dl><dt>$label<dd>@{[ textarea $prefix.$field, '', qq|aria-label="$label"| ]}</dl>
-    TEXT
-  } data::dx3_other::dloisTextFields();
   return <<~"HTML";
     <dl class="other-form-name">
       <dt>名称<dd>@{[ input "${prefix}dataName", 'text', 'setOtherName', 'aria-label="名称" required' ]}
@@ -148,7 +137,6 @@ sub renderOtherFields {
       @{[ map { renderOtherFieldRow("${prefix}data".($_ + 1), $rows[$_]) } 0 .. $#rows ]}
     </div>
     <button type="button" data-other-add-field hidden>項目を追加</button>
-    <fieldset data-dlois-fields $dloisHidden>$dloisText</fieldset>
     <dl class="other-effect">
       <dt>効果<dd>@{[ textarea "${prefix}note", '', 'aria-label="効果"' ]}
     </dl>

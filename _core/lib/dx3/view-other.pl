@@ -8,11 +8,10 @@ use open ":utf8";
 require $::core_dir . '/lib/dx3/data-other.pl';
 
 my $records = data::dx3_other::recordList();
-my $multilineKey = data::dx3_other::multilineKeyPattern();
 my $recordLinkId;
 my ($data, $SHEET) = setupViewBase(
   groups => [],
-  unescapeLinesRe => $multilineKey,
+  unescapeLinesRe => qr/\A(?:other[0-9]+_)?note\z/,
   unescapeSkipKeys => [$records->orderKey(), 'itemClassificationNote'],
   nameSub => sub {
     my ($pc) = @_;
@@ -33,7 +32,6 @@ my $sheetUrl = $pc{modeDownload} || $fullyHidden ? undef : sheetViewURL();
 my @prefixes = $records->prefixes(\%pc);
 my @linkIds = $records->order(\%pc);
 my $multiple = @prefixes > 1;
-my $category = $pc{category} // '';
 my @entries;
 unless($fullyHidden){
   foreach my $index (0 .. $#prefixes){
@@ -48,14 +46,6 @@ unless($fullyHidden){
       SINGLE_VIEW_URL => $multiple && defined($sheetUrl) && defined($linkId) ? "$sheetUrl&record=$linkId" : undef,
       EFFECT => $pc{"${prefix}note"},
       EFFECT_HEADING => $pc{"head_${prefix}note"} // '効果',
-      DLoisText => $category eq 'dlois' ? [map {
-        my ($field, $label) = @$_;
-        +{
-          CSS_CLASS => "other-view-$field",
-          HEADING => $pc{"head_$prefix$field"} // $label,
-          VALUE => $pc{$prefix.$field},
-        }
-      } grep { length($pc{$prefix.$_->[0]} // '') } data::dx3_other::dloisTextFields()] : [],
       Fields => $pc{forbiddenMode} ? [] : [map {
         my $label = $_->{LABEL};
         +{
@@ -69,10 +59,10 @@ unless($fullyHidden){
 }
 
 ### シート共通の分類とタイトル --------------------------------------------------
+my $category = $pc{category} // '';
 my $subcategory = (
   $category eq 'effect' ? join('／', data::dx3_other::effectClassification(\%pc, 0))
     : $category eq 'item' ? join('／', grep { length } (data::dx3_other::itemClassification(\%pc), $pc{subcategory} // ''))
-    : $category eq 'dlois' ? ($pc{dloisSubcategory} // '')
     : ''
 );
 my $title = $fullyHidden ? '非公開データ' : $records->sheetName(\%pc) // '';
@@ -81,7 +71,6 @@ $SHEET->param(
   pageTitle => renderCharacterName($title),
   multipleRecords => $multiple,
   categoryName => data::dx3_other::categoryName($category),
-  hasSubcategory => length($subcategory),
   subcategory => $subcategory,
   fullSheetUrl => defined($recordLinkId) ? $sheetUrl : undef,
 );
@@ -95,9 +84,9 @@ printFinalizedView();
 ### 閲覧禁止データのマスク --------------------------------------------------
 sub maskPcData {
   my ($pc, $forbidden) = @_;
-  # 全秘匿は共通処理でマスクされる。データ秘匿時は複数行の欄と可変項目を取り除く。
+  # 全秘匿は共通処理でマスクされる。データ秘匿時は効果と可変項目を取り除く。
   return if $forbidden eq 'all';
-  delete @$pc{grep { /$multilineKey/ || /\A(?:other[0-9]+_)?data[0-9]+(?:Label|Value)\z/ } keys %$pc};
+  delete @$pc{grep { /\A(?:other[0-9]+_)?(?:note|data[0-9]+(?:Label|Value))\z/ } keys %$pc};
 }
 
 1;

@@ -7,19 +7,13 @@ package data::dx3_other;
 require $::core_dir . '/lib/data-record-list.pl';
 
 ### 複数レコードの保存項目 --------------------------------------------------
-my @dloisTextFields = (
-  [flavor      => 'フレーバー'],
-  [description => '解説'],
-);
-my $multilineFields = join '|', 'note', map { $_->[0] } @dloisTextFields;
-
 # 並べ替えや個別表示のときに、レコードと一緒に移すキーを指定する。
 my $records = data::record_list->new(
   key => 'other',
   label => 'データ',
   nameField => 'dataName',
   titleField => 'pageTitle',
-  fields => qr/\A(?:dataName|$multilineFields|data(?:Custom|Num|[0-9]+(?:Label|Value)))\z/,
+  fields => qr/\A(?:dataName|note|data(?:Custom|Num|[0-9]+(?:Label|Value)))\z/,
 );
 
 ### 分類 --------------------------------------------------
@@ -111,8 +105,6 @@ sub recordList { return $records; }
 sub categories { return map { $_->[0] } @categories; }
 sub categoryName { return $categoryNames{$_[0] // ''} // ''; }
 sub itemSubcategories { return @itemSubcategories; }
-sub dloisTextFields { return @dloisTextFields; }
-sub multilineKeyPattern { return qr/\A(?:other[0-9]+_)?(?:$multilineFields)\z/; }
 sub fieldClass { return $fieldClasses{$_[0] // ''}; }
 
 sub editorSchema {
