@@ -61,7 +61,7 @@ unless($fullyHidden){
 ### シート共通の分類とタイトル --------------------------------------------------
 my $category = $pc{category} // '';
 my $subcategory = (
-  $category eq 'effect' ? join('／', data::dx3_other::effectClassification(\%pc, 0))
+  $category eq 'effect' ? join('／', data::dx3_other::effectClassification(\%pc))
     : $category eq 'item' ? join('／', grep { length } (data::dx3_other::itemClassification(\%pc), $pc{subcategory} // ''))
     : $category eq 'dlois' ? ($pc{dloisSubcategory} // '')
     : ''

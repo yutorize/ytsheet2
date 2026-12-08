@@ -184,13 +184,12 @@ sub itemClassification {
 }
 
 ### エフェクトの分類表示 --------------------------------------------------
-# 一覧用にはチェック欄の名称を短くする。
 sub effectClassification {
-  my ($pc, $short) = @_;
+  my ($pc) = @_;
   return grep { defined($_) && length($_) } (
     $pc->{syndrome},
-    ($pc->{easyEffect} ? ($short ? 'イージー' : 'イージーエフェクト') : ()),
-    ($pc->{enemyEffect} ? ($short ? 'エネミー' : 'エネミーエフェクト') : ()),
+    ($pc->{easyEffect} ? 'イージーエフェクト' : ()),
+    ($pc->{enemyEffect} ? 'エネミーエフェクト' : ()),
   );
 }
 

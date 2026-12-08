@@ -59,7 +59,9 @@ sub otherListSubcategories {
   my ($pc, $prefixes, $forbidden) = @_;
   return () if $forbidden eq 'all';
   my $category = $pc->{category} // '';
-  return data::dx3_other::effectClassification($pc, 1) if $category eq 'effect';
+  if($category eq 'effect'){
+    return map { $_ eq '一般' ? '一般エフェクト' : $_ } data::dx3_other::effectClassification($pc);
+  }
   return ($pc->{dloisSubcategory}) if $category eq 'dlois';
 
   my $isItem = $category eq 'item';
@@ -70,9 +72,10 @@ sub otherListSubcategories {
   return (@classification, $fallback) if $forbidden eq 'battle';
   # 自由記入では行の位置が変わるため、各レコードから項目名で探す。
   my $label = $isItem ? '種別' : '衝動';
+  my $labelPrefix = $isItem ? '' : "$label：";
   return (@classification, map {
     my ($row) = grep { trim($_->{LABEL}) eq $label && trim($_->{VALUE}) ne '' } data::dx3_other::rows($pc, $_);
-    $row ? $row->{VALUE} : $fallback;
+    $row ? $labelPrefix.trim($row->{VALUE}) : $fallback;
   } @$prefixes);
 }
 
