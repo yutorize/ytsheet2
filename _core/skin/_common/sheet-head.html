@@ -20,7 +20,7 @@
   <link rel="stylesheet" data-dl href="<TMPL_VAR coreDir>/skin/_common/css/base.css?<TMPL_VAR ver>">
   <link rel="stylesheet" data-dl href="<TMPL_VAR coreDir>/skin/_common/css/sheet.css?<TMPL_VAR ver>">
   <link rel="stylesheet" data-dl href="<TMPL_VAR coreDir>/skin/<TMPL_VAR gameDir>/css/theme.css?<TMPL_VAR ver>">
-  <link rel="stylesheet" data-dl href="<TMPL_VAR coreDir>/skin/<TMPL_VAR gameDir>/css/<TMPL_VAR sheetType>.css?<TMPL_VAR ver>">
+  <link rel="stylesheet" data-dl href="<TMPL_VAR coreDir>/skin/<TMPL_IF sheetCssDir><TMPL_VAR sheetCssDir><TMPL_ELSE><TMPL_VAR gameDir></TMPL_IF>/css/<TMPL_VAR sheetType>.css?<TMPL_VAR ver>">
   <script>
   const sheetId = '<TMPL_VAR id>';
   const paletteTool = '<TMPL_VAR paletteTool>';

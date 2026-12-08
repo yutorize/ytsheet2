@@ -8,6 +8,20 @@ sub addJsonData {
   my %pc = %{ $_[0] };
   my $type = $_[1];
 
+  ### その他データ --------------------------------------------------
+  if($type eq 'd'){
+    require $::core_dir . '/lib/ar2e/data-other.pl';
+    my $records = data::ar2e_other::recordList();
+    if(defined(my $linkId = $::in{record})){
+      my ($record, $message) = $records->select(\%pc, $linkId);
+      error($message) unless $record;
+      %pc = %$record;
+      $pc{sheetURL} = sheetURLWithRecord($pc{sheetURL}, $linkId) if $pc{sheetURL};
+    }
+    $pc{name} = $records->sheetName(\%pc);
+    return \%pc;
+  }
+
   ### ギルド --------------------------------------------------
   if($type eq 'g'){
     $pc{name} = $pc{unitName};

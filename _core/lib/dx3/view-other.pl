@@ -11,6 +11,7 @@ my $records = data::dx3_other::recordList();
 my $recordLinkId;
 my ($data, $SHEET) = setupViewBase(
   groups => [],
+  sheetCssDir => '_common',
   unescapeLinesRe => qr/\A(?:other[0-9]+_)?note\z/,
   unescapeSkipKeys => [$records->orderKey(), 'itemClassificationNote'],
   nameSub => sub {
@@ -73,6 +74,7 @@ my $subcategory = (
 );
 my $title = $fullyHidden ? '非公開データ' : $records->sheetName(\%pc) // '';
 $SHEET->param(
+  rulebookTitle => 'ダブルクロスThe 3rd Edition',
   RecordEntries => \@entries,
   pageTitle => renderCharacterName($title),
   multipleRecords => $multiple,

@@ -45,6 +45,7 @@ sub setupViewBase {
   my %pc = loadSheetData();
   my $SHEET = setupViewTemplate(
     generateType      => $ARGS{generateType},
+    sheetCssDir       => $ARGS{sheetCssDir},
     defaultPieceImage => $ARGS{defaultPieceImage},
   );
   ## データアップデート
@@ -601,6 +602,7 @@ sub setupViewTemplate {
   $template->param(title => $set::title);
   $template->param(coreDir => $::core_dir);
   $template->param(gameDir => $game);
+  $template->param(sheetCssDir => $args{sheetCssDir} // $game);
   
   $template->param(mode => $::in{mode});
 

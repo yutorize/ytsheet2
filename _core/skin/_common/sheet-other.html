@@ -2,12 +2,12 @@
 <html lang="ja">
 
 <head>
-<TMPL_INCLUDE NAME="../_common/sheet-head.html">
+<TMPL_INCLUDE NAME="sheet-head.html">
 </head>
-<body id="other" data-system="dx3">
+<body id="other" data-system="<TMPL_VAR gameDir ESCAPE=HTML>">
   <header>
     <h1><a href="./?type=d"><TMPL_VAR title></a></h1>
-    <nav><TMPL_INCLUDE NAME="../_common/sheet-menu.html"></nav>
+    <nav><TMPL_INCLUDE NAME="sheet-menu.html"></nav>
   </header>
   <div class="header-back-name"><b><TMPL_VAR titleName> - <TMPL_VAR title></b></div>
 
@@ -111,7 +111,7 @@
   </main>
   <TMPL_INCLUDE NAME="skin-add/sheet-sidebar.html">
   <footer>
-    <p class="notes">©FarEast Amusement Research Co.,Ltd.「ダブルクロスThe 3rd Edition」</p>
+    <p class="notes">©FarEast Amusement Research Co.,Ltd.「<TMPL_VAR rulebookTitle>」</p>
     <p class="copyright">©<a href="https://yutorize.work">ゆとらいず工房</a>「ゆとシートⅡ」ver.<TMPL_VAR ver></p>
   </footer>
 </body>

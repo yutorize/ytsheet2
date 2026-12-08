@@ -1,0 +1,53 @@
+################## その他データ共通処理 ##################
+use strict;
+use utf8;
+
+package data::other;
+
+require $::core_dir . '/lib/data-record-list.pl';
+
+### 複数レコードの保存項目 --------------------------------------------------
+# 並べ替えや個別表示のときに、レコードと一緒に移すキーを指定する。
+my $records = data::record_list->new(
+  key => 'other',
+  label => 'データ',
+  nameField => 'dataName',
+  titleField => 'pageTitle',
+  fields => qr/\A(?:note|data(?:Name|Custom|LabelSet|Num|[0-9]+(?:Label|Value)))\z/,
+);
+
+sub recordList { return $records; }
+
+### 保存済みの可変項目 --------------------------------------------------
+sub rows {
+  my ($pc, $prefix, $preset) = @_;
+  my $field = "${prefix}data";
+  my $count = $pc->{"${field}Num"} // '0';
+  my @positions;
+  if($count =~ /\A[0-9]+\z/){
+    if($count <= keys %$pc){
+      @positions = 1 .. $count;
+    }
+    else {
+      # 空欄は保存されないため、行数が保存キー数を超えるときは実在する欄だけを読む。
+      my %present;
+      foreach my $key (keys %$pc){
+        my ($position) = $key =~ /\A\Q$field\E([1-9][0-9]*)(?:Label|Value)\z/;
+        $present{$position} = 1 if defined($position) && $position <= $count;
+      }
+      @positions = sort { $a <=> $b } keys %present;
+    }
+  }
+  my @rows = map { +{
+    LABEL => $pc->{"$field${_}Label"} // '',
+    VALUE => $pc->{"$field${_}Value"} // '',
+  } } @positions;
+  return @rows if $pc->{"${field}Custom"};
+
+  # 固定ラベルのときは名前で値を対応させ、現在の分類の項目順に揃える。
+  my %values = map { $_->{LABEL} => $_->{VALUE} } reverse @rows;
+  return map { +{ LABEL => $_, VALUE => $values{$_} // '' } }
+    @$preset;
+}
+
+1;

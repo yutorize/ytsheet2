@@ -24,7 +24,7 @@
 
 .data-records {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(42rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(42rem, 100%), 1fr));
   justify-items: center;
 }
 .data-record {

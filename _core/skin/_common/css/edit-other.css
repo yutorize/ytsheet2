@@ -1,0 +1,203 @@
+@charset "utf-8";
+
+.data-label-set-menu:where(:popover-open) {
+  display: block;
+  position: absolute;
+  width: auto;
+  height: auto;
+  background-color: var(--bg-color);
+  border: 1px solid var(--text-color);
+  font-size: 80%;
+  padding: 1.0rem;
+  border-radius: 1.2rem;
+  opacity: 0.98;
+  @media screen and (width <= 735px) {
+    font-size: 120%;
+  }
+  .item {
+    display: flex;
+    border-bottom: 1px dotted rgba(128, 128, 128, 0.5);
+    justify-content: flex-start;
+    align-items: center;
+    padding: 0.25em;
+    &:last-child {
+      border-bottom: none;
+    }
+    &:hover {
+      background-color: rgba(30, 144, 255, 0.2);
+      cursor: pointer;
+    }
+    &::before {
+      content: "▸";
+    }
+  }
+}
+
+.data-label-set-menu:popover-open {
+  position: fixed;
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  max-height: calc(100% - 1rem);
+  overflow: auto;
+  @supports (top: anchor(bottom)) {
+    position-anchor: auto;
+    inset: anchor(bottom) auto auto anchor(left);
+    margin: 0;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+  .item {
+    width: 100%;
+    border-width: 0 0 1px;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    &::before {
+      content: "▸" / "";
+    }
+  }
+}
+
+/* // その他データ
+---------------------------------------------------------------------------------------------------- */
+body[data-sheet-type="other"] {
+  #group dl {
+    display: grid;
+    grid-template-columns: 2.5em 1fr;
+    grid-template-rows: auto;
+  }
+  div.box {
+    margin: var(--box-v-gap) 0;
+    overflow-x: auto;
+  }
+  [hidden] + #player-name {
+    border-left: none;
+  }
+  #data-classification {
+    padding: 0 .5rem;
+
+    dl {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      grid-gap: .5rem;
+      align-items: start;
+      > dt {
+        padding-top: 2px;
+      }
+      > dd {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        text-align: left;
+        & :is(input, select, .select-input) {
+          max-width: 11em;
+        }
+        .check-button {
+          margin: 2px 0;
+        }
+      }
+    }
+  }
+
+  div.input-data {
+    padding: 1rem;
+
+    &.data-form > h2 {
+      margin: -1rem -1rem .5em;
+    }
+    &.data-form > h3 {
+      margin-top: 1em;
+    }
+  }
+  div.input-data dl {
+    display: flex;
+
+    >  dt {
+      position: relative;
+      width: 6em;
+      margin-right: 1em;
+      text-align-last: justify;
+    }
+    > dt::after {
+      content: ':';
+      position: absolute;
+      display: inline-block;
+      width: 1em;
+      text-align: center;
+      font-weight: normal;
+    }
+    > dd {
+      flex-grow: 1;
+      text-align: left;
+    }
+    > dd input {
+      max-width: 14em;
+    }
+    &.record-name dd input {
+      max-width: 26em;
+    }
+  }
+  .data-field-list {
+    dl.data-field {
+      display: grid;
+      grid-template-columns: minmax(8em, 11em) minmax(0, 1fr);
+      align-items: center;
+      > dt {
+        width: auto;
+        padding-top: 0;
+        white-space: nowrap;
+        .handle {
+          cursor: ns-resize;
+          align-self: center;
+          flex-shrink: 0;
+          touch-action: none;
+          user-select: none;
+          &:not([hidden]) {
+            display: inline-block;
+            width: 1.5em;
+            text-align: center;
+            text-align-last: center;
+          }
+        }
+      }
+      > dt input {
+        min-width: 0;
+        text-align: left;
+        text-align-last: left;
+        .handle:not([hidden]) + & {
+          width: calc(100% - 1.5em - 4px);
+        }
+      }
+      > dd {
+        display: flex;
+        > input {
+          flex: 1;
+        }
+      }
+      & [data-remove-field] {
+        font-size: 80%;
+        padding: 3px;
+        margin: 2px;
+      }
+    }
+  }
+  button[data-add-field] {
+    margin: .5em var(--box-h-gap);
+  }
+  button[data-label-set] {
+    margin-left: .25em;
+    padding: .1em .35em;
+  }
+  [data-label-set][hidden],
+  [data-add-field][hidden],
+  [data-remove-field][hidden] {
+    display: none;
+  }
+  textarea {
+    height: 6em;
+    padding: 2px;
+  }
+  .data-field-list:empty ~ .data-note textarea {
+    height: 10em;
+  }
+}

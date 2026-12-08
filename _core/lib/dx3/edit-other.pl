@@ -41,7 +41,10 @@ $message = applyMessageName($message, $sheetName);
 ### フォーム表示 #####################################################################################
 print renderEditPageStart(
   title => (removeTags removeRuby unescapeTags $sheetName),
+  sheetCssDir => '_common',
+  extraCss => qq|<link rel="stylesheet" href="$::core_dir/skin/_common/css/edit-other.css?$::ver">|,
   extraJsTop => qq|<script src="$::core_dir/lib/edit-record-list.js?$::ver" defer></script>|,
+  extraJsMid => qq|<script src="$::core_dir/lib/edit-other.js?$::ver" defer></script>|,
 );
 print renderEditHeaderMenu(
   tabsHtml => <<~'HTML',

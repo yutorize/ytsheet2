@@ -61,7 +61,7 @@ our $game = 'ar2e';
   our $skin_tmpl  = $::core_dir . '/skin/ar2e/index.html';         # 一覧／登録フォーム等の大枠
   our $skin_sheet = $::core_dir . '/skin/ar2e/sheet-chara.html';   # キャラクターシート
 
-  # 魔物・アイテム・魔法/流派などの設定
+  # エネミー・ギルド・その他データの設定
   our %lib_type = (
     'e' => {
       listFile => $data_dir . 'enemylist.cgi',
@@ -82,6 +82,20 @@ our $game = 'ar2e';
       list => $::core_dir . '/lib/ar2e/list-guild.pl',
       skin => $::core_dir . '/skin/ar2e/sheet-guild.html',
       sheetType => 'guild',
+    },
+    'd' => {
+      listFile => $data_dir . 'otherlist.cgi',
+      dataDir => $data_dir . 'other/',
+      edit => $::core_dir . '/lib/ar2e/edit-other.pl',
+      calc => $::core_dir . '/lib/ar2e/calc-other.pl',
+      view => $::core_dir . '/lib/ar2e/view-other.pl',
+      list => $::core_dir . '/lib/ar2e/list-other.pl',
+      skin => $::core_dir . '/skin/_common/sheet-other.html',
+      sheetType => 'other',
+      selectRecord => sub {
+        require $::core_dir . '/lib/ar2e/data-other.pl';
+        return data::ar2e_other::recordList()->select(@_);
+      },
     },
   );
 

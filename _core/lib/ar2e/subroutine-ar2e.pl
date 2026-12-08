@@ -46,6 +46,7 @@ our %multilineTargets = (
   ''  => '「容姿・経歴・その他メモ」「履歴（自由記入）」「携帯品・所持品」「収支履歴」',
   'e'  => '「エネミースキル」「解説」',
   'g'  => '「ギルドの経歴・メモ」「履歴（自由記入）」「ギルド管理アイテム」「収支履歴」',
+  'd'  => '「効果」「解説や効果」',
 );
 
 ### バージョンアップデート --------------------------------------------------
@@ -54,6 +55,7 @@ sub upgradeData {
   my $type = $_[1];
   if   ($type eq 'g'){ return upgradeGuildData($data) }
   elsif($type eq 'e'){ return upgradeEnemyData($data) }
+  elsif($type eq 'd'){ return %$data }
   else               { return upgradeCharaData($data) }
 }
 sub upgradeCharaData {
