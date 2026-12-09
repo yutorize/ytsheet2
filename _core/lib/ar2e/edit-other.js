@@ -24,8 +24,14 @@ function otherPreset(category = form.category.value, subcategory = form.subcateg
 
 function otherValueListId(label, labelSet) {
   const itemKind = labelSet || (form.category.value === 'item' ? form.subcategory.value : '');
-  const { valueLists, weaponValueLists } = otherSchema;
-  if(itemKind === '武器' && Object.hasOwn(weaponValueLists, label)){ return weaponValueLists[label]; }
-  if(itemKind === '防具' && label === '装備部位'){ return 'list-armour-usage'; }
+  const { valueLists, itemValueLists } = otherSchema;
+  if(Object.hasOwn(itemValueLists, itemKind) && Object.hasOwn(itemValueLists[itemKind], label)){
+    return itemValueLists[itemKind][label];
+  }
   return Object.hasOwn(valueLists, label) ? valueLists[label] : undefined;
+}
+
+function otherDefaultValues(category = form.category.value, subcategory = form.subcategory.value) {
+  const { itemDefaults } = otherSchema;
+  return category === 'item' && Object.hasOwn(itemDefaults, subcategory) ? itemDefaults[subcategory] : {};
 }

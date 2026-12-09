@@ -140,16 +140,31 @@ function setupOtherRecord(record) {
     return Array.from(list.children).some(row => {
       const label = row.querySelector('[data-field-label]').value;
       const value = row.querySelector('[data-field-value]').value;
-      return !remainingLabels.delete(label) && value !== '';
+      return !remainingLabels.delete(label) && value !== '' && value !== row.dataset.defaultValue;
     });
   }
 
-  function setFieldLabels(labels) {
+  function setFieldLabels(labels, category, subcategory) {
+    const defaults = typeof otherDefaultValues === 'function' ? otherDefaultValues(category, subcategory) : {};
     // ラベルが一致する値を引き継ぎ、別のセットに切り替えても編集中は復元できるようにする。
     for(const row of Array.from(list.children).reverse()){
-      previousValues.set(row.querySelector('[data-field-label]').value, row.querySelector('[data-field-value]').value);
+      const label = row.querySelector('[data-field-label]').value;
+      const value = row.querySelector('[data-field-value]').value;
+      // 自動入力値は適用したラベルセットに固有のため、別のセットへ引き継がない。
+      if(value === row.dataset.defaultValue){ previousValues.delete(label); }
+      else { previousValues.set(label, value); }
     }
-    list.replaceChildren(...labels.map(label => createOtherField(label, previousValues.get(label))));
+    list.replaceChildren(...labels.map(label => {
+      const defaultValue = Object.hasOwn(defaults, label) ? defaults[label] : undefined;
+      const previousValue = previousValues.get(label);
+      const value = previousValue || defaultValue;
+      const row = createOtherField(label, value);
+      // 再編集時は、保存値が初期値と一致する欄も自動入力として扱う。
+      if(defaultValue !== undefined && (!previousValue || (activePreset === undefined && value === defaultValue))){
+        row.dataset.defaultValue = defaultValue;
+      }
+      return row;
+    }));
   }
 
   const sortable = Sortable.create(list, {
@@ -195,7 +210,7 @@ function setupOtherRecord(record) {
     const labels = otherPreset(category, subcategory);
     if(discardsValues(labels) && !confirm('ラベルセットを適用すると、一部の入力済みの値が消えます。\n適用しますか？')){ return; }
     selectedLabelSet.value = subcategory || category;
-    setFieldLabels(labels);
+    setFieldLabels(labels, category, subcategory);
     labelSetMenu.hidePopover();
     fieldsChanged();
   });
@@ -206,7 +221,10 @@ function setupOtherRecord(record) {
     row.querySelector('[data-field-label]').focus();
   });
   list.addEventListener('input', event => {
-    if(event.target.matches('[data-field-label]')){ updateValueHints(event.target.closest('.data-field')); }
+    if(!event.target.matches('[data-field-label], [data-field-value]')){ return; }
+    const row = event.target.closest('.data-field');
+    delete row.dataset.defaultValue;
+    if(event.target.matches('[data-field-label]')){ updateValueHints(row); }
   });
   list.addEventListener('click', event => {
     if(!event.target.matches('[data-remove-field]')){ return; }

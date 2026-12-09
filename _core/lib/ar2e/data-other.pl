@@ -15,11 +15,13 @@ my @categories = (
   [misc   => 'その他'],
 );
 my %categoryNames = map { @$_ } @categories;
-my @itemSubcategories = qw/武器 防具 その他/;
+my @itemSubcategories = qw/武器 盾 防具 装身具 その他/;
 
 my %itemPresets = (
   '武器' => [qw/種別 レベル 重量 命中修正 攻撃力 行動修正 射程 装備部位 価格 鑑定値/],
-  '防具' => [qw/種別 レベル 重量 物理防御力 魔法防御力 行動修正 装備部位 価格 鑑定値 クラス制限/],
+  '盾' => [qw/種別 レベル 重量 物理防御力 魔法防御力 行動修正 装備部位 価格 鑑定値 クラス制限/],
+  '防具' => [qw/種別 レベル 重量 回避修正 物理防御力 魔法防御力 行動修正 装備部位 価格 鑑定値 クラス制限/],
+  '装身具' => [qw/種別 レベル 重量 価格 鑑定値/],
   'その他' => [qw/種別 レベル 重量 価格 鑑定値/],
 );
 my %presets = (
@@ -43,10 +45,19 @@ my %valueLists = (
   'ＳＬ上限'   => 'list-skill-limit',
   '使用条件'   => 'list-reqd',
 );
-my %weaponValueLists = (
-  '種別'     => 'list-weapon-type',
-  '射程'     => 'list-weapon-range',
-  '装備部位' => 'list-weapon-usage',
+my %itemValueLists = (
+  '武器' => {
+    '種別'     => 'list-weapon-type',
+    '射程'     => 'list-weapon-range',
+    '装備部位' => 'list-weapon-usage',
+  },
+  '防具'   => { '装備部位' => 'list-other-armour-usage' },
+  'その他' => { '種別' => 'list-other-item-type' },
+);
+my %itemDefaults = (
+  '盾'     => { '種別' => '盾', '装備部位' => '片' },
+  '防具'   => { '種別' => '防具' },
+  '装身具' => { '種別' => '装身具' },
 );
 
 sub recordList { return data::other::recordList(); }
@@ -69,7 +80,8 @@ sub editorSchema {
     itemPresets => \%itemPresets,
     presets => \%presets,
     valueLists => \%valueLists,
-    weaponValueLists => \%weaponValueLists,
+    itemValueLists => \%itemValueLists,
+    itemDefaults => \%itemDefaults,
     noteHeadings => \%noteHeadings,
   };
 }
@@ -80,7 +92,7 @@ sub fieldLabels {
 }
 
 sub valueListIds {
-  my %ids = map { $_ => 1 } (values %valueLists, values %weaponValueLists, 'list-armour-usage');
+  my %ids = map { $_ => 1 } (values %valueLists, map { values %$_ } values %itemValueLists);
   return sort keys %ids;
 }
 

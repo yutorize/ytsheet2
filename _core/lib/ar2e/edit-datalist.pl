@@ -116,6 +116,22 @@ my %options = (
     <option value="胴部">
     <option value="全身">
     HTML
+  'list-other-armour-usage' => <<~'HTML',
+    <option value="頭部">
+    <option value="胴部">
+    <option value="全身">
+    <option value="補助防具">
+    HTML
+  'list-other-item-type' => <<~'HTML',
+    <option value="道具">
+    <option value="呪符">
+    <option value="ポーション">
+    <option value="食糧">
+    <option value="装飾品">
+    <option value="収納">
+    <option value="矢弾">
+    <option value="サービス">
+    HTML
   'list-reqd' => <<~'HTML',
     <option value="―">
     <option value="装備">
