@@ -11,7 +11,6 @@ my $records = data::ar2e_other::recordList();
 my $recordLinkId;
 my ($data, $SHEET) = setupViewBase(
   groups => [],
-  sheetCssDir => '_common',
   unescapeLinesRe => qr/\A(?:other[0-9]+_)?note\z/,
   unescapeSkipKeys => [$records->orderKey()],
   nameSub => sub {
@@ -61,7 +60,6 @@ unless($fullyHidden){
 my $subcategory = data::ar2e_other::subcategoryName(\%pc);
 my $title = $fullyHidden ? '非公開データ' : $records->sheetName(\%pc) // '';
 $SHEET->param(
-  rulebookTitle => 'アリアンロッドRPG 2E',
   RecordEntries => \@entries,
   pageTitle => renderCharacterName($title),
   multipleRecords => $multiple,

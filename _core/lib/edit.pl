@@ -425,7 +425,6 @@ sub renderEditPageStart {
   my $systemId = (exists $set::lib_type{$type}) ? $set::lib_type{$type}{systemId} || $set::system_id : $set::system_id || $game;
   my $type = $::pc{type} // $::in{type} // '';
   my $sheetType = $set::lib_type{$type}{sheetType} || 'chara';
-  my $sheetCssDir = $opt{sheetCssDir} // $game;
   my $base64Mode = $set::base64mode || 0;
 
   return <<~"HTML";
@@ -440,7 +439,7 @@ sub renderEditPageStart {
     <link rel="stylesheet" media="all" href="$::core_dir/skin/_common/css/base.css?$::ver">
     <link rel="stylesheet" media="all" href="$::core_dir/skin/_common/css/sheet.css?$::ver">
     <link rel="stylesheet" media="all" href="$::core_dir/skin/$game/css/theme.css?$::ver">
-    <link rel="stylesheet" media="all" href="$::core_dir/skin/$sheetCssDir/css/$sheetType.css?$::ver">
+    <link rel="stylesheet" media="all" href="$::core_dir/skin/$game/css/$sheetType.css?$::ver">
     <link rel="stylesheet" media="all" href="$::core_dir/skin/_common/css/edit.css?$::ver">
     <link rel="stylesheet" media="all" href="$::core_dir/skin/$game/css/edit.css?$::ver">
     $extraCss

@@ -94,7 +94,7 @@ our $game = 'dx3';
       calc => $::core_dir . '/lib/dx3/calc-other.pl',
       view => $::core_dir . '/lib/dx3/view-other.pl',
       list => $::core_dir . '/lib/dx3/list-other.pl',
-      skin => $::core_dir . '/skin/_common/sheet-other.html',
+      skin => $::core_dir . '/skin/dx3/sheet-other.html',
       sheetType => 'other',
       selectRecord => sub {
         require $::core_dir . '/lib/dx3/data-other.pl';

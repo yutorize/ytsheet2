@@ -90,7 +90,7 @@ our $game = 'ar2e';
       calc => $::core_dir . '/lib/ar2e/calc-other.pl',
       view => $::core_dir . '/lib/ar2e/view-other.pl',
       list => $::core_dir . '/lib/ar2e/list-other.pl',
-      skin => $::core_dir . '/skin/_common/sheet-other.html',
+      skin => $::core_dir . '/skin/ar2e/sheet-other.html',
       sheetType => 'other',
       selectRecord => sub {
         require $::core_dir . '/lib/ar2e/data-other.pl';
