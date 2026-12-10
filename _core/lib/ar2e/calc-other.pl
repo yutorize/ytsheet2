@@ -44,14 +44,30 @@ sub dataCalc {
     ? map { $pc{"${_}dataName"} } @prefixes : ();
   my $name = formatRecordListNames($records->sheetName(\%pc), defined($records->sheetTitle(\%pc)), @names);
   my $author = normalizeListText($pc{author}, 25);
-  my $sub = $forbidden eq 'all' ? ''
-    : escapeThanSign(normalizeListText(data::ar2e_other::subcategoryName(\%pc), 40));
+  my @subcategories = otherListSubcategories(\%pc, \@prefixes, $forbidden);
+  my $sub = join '／', limitRecordListCount(map { escapeThanSign(normalizeListText($_, 40)) } @subcategories);
 
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $name, $author, $category, $sub, formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
   ).'<>';
   return %pc;
+}
+
+### 一覧用の小分類 --------------------------------------------------
+sub otherListSubcategories {
+  my ($pc, $prefixes, $forbidden) = @_;
+  return () if $forbidden eq 'all';
+  my $subcategory = data::ar2e_other::subcategoryName($pc);
+  return ($subcategory) unless ($pc->{category} // '') eq 'item';
+  $subcategory = '' if $subcategory eq 'その他';
+  return ($subcategory) if $forbidden;
+
+  # 自由記入では項目の順序が変わるため、種別をラベル名で探す。
+  return ($subcategory, map {
+    my ($row) = grep { trim($_->{LABEL}) eq '種別' && trim($_->{VALUE}) ne '' } data::ar2e_other::rows($pc, $_);
+    $row ? $row->{VALUE} : '';
+  } @$prefixes);
 }
 
 1;
