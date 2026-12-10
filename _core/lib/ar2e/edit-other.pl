@@ -51,8 +51,10 @@ print renderEditHeaderMenu(
 print qq|<aside class="message">$message</aside>| if $message;
 
 my @categoryOptions = map { $_ . '=>' . data::ar2e_other::categoryName($_) } data::ar2e_other::categories();
-my $itemHidden = ($pc{category} // '') eq 'item' ? '' : 'hidden disabled';
-my $miscHidden = ($pc{category} // '') eq 'misc' ? '' : 'hidden disabled';
+my $category = $pc{category} // '';
+my $itemHidden = $category eq 'item' ? '' : 'hidden disabled';
+my $skillHidden = $category eq 'skill' ? '' : 'hidden disabled';
+my $miscHidden = $category eq 'misc' ? '' : 'hidden disabled';
 $pc{subcategory} = data::ar2e_other::itemSubcategory($pc{subcategory});
 my @labelSets = (
   (map { [item => $_, "アイテム／$_"] } data::ar2e_other::itemSubcategories()),
@@ -84,6 +86,9 @@ print <<"HTML";
         <dl><dt>小分類<dd>
           <select name="subcategory">@{[ option 'subcategory', map { $_ eq 'その他' ? "DEF=$_" : $_ } data::ar2e_other::itemSubcategories() ]}</select>
         </dl>
+      </fieldset>
+      <fieldset id="skill-options" $skillHidden>
+        <dl><dt>小分類<dd>@{[ input 'skillSubcategory', 'text', '', 'aria-label="小分類"' ]}</dl>
       </fieldset>
       <fieldset id="misc-options" $miscHidden>
         <dl><dt>小分類<dd>@{[ input 'miscSubcategory', 'text', '', 'aria-label="小分類"' ]}</dl>

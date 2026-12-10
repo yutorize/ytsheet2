@@ -27,6 +27,7 @@ sub dataCalc {
   else {
     delete $pc{subcategory};
   }
+  delete $pc{skillSubcategory} unless $category eq 'skill';
   delete $pc{miscSubcategory} unless $category eq 'misc';
 
   ### 改行を<br>に変換 --------------------------------------------------

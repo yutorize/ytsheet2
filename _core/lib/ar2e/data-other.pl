@@ -71,6 +71,7 @@ sub subcategoryName {
   my ($pc) = @_;
   my $category = $pc->{category} // '';
   return itemSubcategory($pc->{subcategory}) if $category eq 'item';
+  return $pc->{skillSubcategory} // '' if $category eq 'skill';
   return $pc->{miscSubcategory} // '' if $category eq 'misc';
   return '';
 }

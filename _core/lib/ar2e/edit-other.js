@@ -2,6 +2,7 @@
 
 const gameSystem = 'ar2e';
 const itemOptions = document.getElementById('item-options');
+const skillOptions = document.getElementById('skill-options');
 const miscOptions = document.getElementById('misc-options');
 
 function otherClassificationControls() {
@@ -11,6 +12,7 @@ function otherClassificationControls() {
 function updateOtherClassification() {
   const category = form.category.value;
   itemOptions.hidden = itemOptions.disabled = category !== 'item';
+  skillOptions.hidden = skillOptions.disabled = category !== 'skill';
   miscOptions.hidden = miscOptions.disabled = category !== 'misc';
 }
 
