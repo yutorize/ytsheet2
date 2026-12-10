@@ -10,6 +10,12 @@
   text-shadow: 0 0 3px var(--bg-color);
 }
 
+#data-summary {
+  margin: .5em 0 1em;
+  padding: .5em 1em;
+  overflow-wrap: anywhere;
+}
+
 .record-links {
   display: flex;
   flex-wrap: wrap;

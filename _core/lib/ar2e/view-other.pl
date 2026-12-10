@@ -11,6 +11,7 @@ my $records = data::ar2e_other::recordList();
 my $recordLinkId;
 my ($data, $SHEET) = setupViewBase(
   groups => [],
+  unescapeLinesKeys => ['pageSummary'],
   unescapeLinesRe => qr/\A(?:other[0-9]+_)?note\z/,
   unescapeSkipKeys => [$records->orderKey()],
   nameSub => sub {
@@ -63,6 +64,9 @@ $SHEET->param(
   RecordEntries => \@entries,
   pageTitle => renderCharacterName($title),
   multipleRecords => $multiple,
+  hasPageSummary => $multiple && (length($pc{pageSummary} // '') || defined $pc{head_pageSummary}),
+  pageSummary => $pc{pageSummary},
+  pageSummaryHeading => $pc{head_pageSummary} // '概要',
   categoryName => data::ar2e_other::categoryName($category),
   hasSubcategory => length($subcategory),
   subcategory => $subcategory,
@@ -78,9 +82,9 @@ printFinalizedView();
 ### 閲覧禁止データのマスク --------------------------------------------------
 sub maskPcData {
   my ($pc, $forbidden) = @_;
-  # 全秘匿は共通処理でマスクされる。データ秘匿時は効果と可変項目を取り除く。
+  # 全秘匿は共通処理でマスクされる。データ秘匿時は概要・効果・可変項目を取り除く。
   return if $forbidden eq 'all';
-  delete @$pc{grep { /\A(?:other[0-9]+_)?(?:note|data[0-9]+(?:Label|Value))\z/ } keys %$pc};
+  delete @$pc{'pageSummary', grep { /\A(?:other[0-9]+_)?(?:note|data[0-9]+(?:Label|Value))\z/ } keys %$pc};
 }
 
 1;

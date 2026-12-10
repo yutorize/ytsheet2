@@ -31,9 +31,9 @@ my $single = @order <= 1;
 
 ### 改行処理 --------------------------------------------------
 # 入力途中のバックアップには入力時の改行が残っている。
-my @noteKeys = map { "${_}note" } $records->prefixes(\%pc);
-convertEscapedBrToNewlines(\%pc, @noteKeys) unless $::in{backupJSON};
-$pc{$_} = escapeThanSign($pc{$_}) foreach grep { defined $pc{$_} } @noteKeys;
+my @multilineKeys = ('pageSummary', map { "${_}note" } $records->prefixes(\%pc));
+convertEscapedBrToNewlines(\%pc, @multilineKeys) unless $::in{backupJSON};
+$pc{$_} = escapeThanSign($pc{$_}) foreach grep { defined $pc{$_} } @multilineKeys;
 setDefaultColors(\%pc);
 $message = applyMessageName($message, $sheetName);
 
@@ -93,6 +93,10 @@ print <<"HTML";
       <fieldset id="misc-options" $miscHidden>
         <dl><dt>小分類<dd>@{[ input 'miscSubcategory', 'text', '', 'aria-label="小分類"' ]}</dl>
       </fieldset>
+    </div>
+    <div class="box" id="page-summary" @{[ $single ? 'hidden' : '' ]}>
+      <h2><label for="page-summary-text">概要</label></h2>
+      @{[ textarea 'pageSummary', '', 'id="page-summary-text"' . ($single ? ' disabled' : '') ]}
     </div>
     @{[ renderRecordList($records, \@order, \&renderOtherFields, 'data') ]}
   </section>
