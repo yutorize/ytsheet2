@@ -1,6 +1,5 @@
 "use strict";
 
-const pageSummary = document.getElementById('page-summary');
 const otherForms = document.getElementById('data-forms');
 const otherFieldTemplate = document.getElementById('data-field-template');
 const otherSchema = JSON.parse(document.getElementById('data-presets').textContent);
@@ -13,9 +12,8 @@ window.addEventListener('load', () => {
   otherRecords = new RecordListEditor(document.getElementById('data-records'), {
     setupRecord: setupOtherRecord,
     onChange: count => {
-      const single = count <= 1;
-      document.getElementById('page-title').hidden = form.pageTitle.disabled = single;
-      pageSummary.hidden = form.pageSummary.disabled = single;
+      document.getElementById('page-title').hidden = count <= 1;
+      form.pageTitle.disabled = count <= 1;
       setOtherName();
     },
   });
