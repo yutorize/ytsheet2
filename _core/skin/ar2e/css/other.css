@@ -36,55 +36,22 @@
 
   .data-record-content {
     position: relative;
-    padding: .5em 15px 1em;
+    padding: 0 15px .5em;
+    border-width: 2px;
+    border-style: solid;
+    border-radius: 10px;
+    overflow: clip;
     background-color: var(--box-base-bg-color);
-
-    &::before {
-      content: '';
-      position: absolute;
-      inset: 0px -6px;
-      border-width: 2px 0 1px 0;
-      border-style: solid;
-      border-color: var(--box-outside-border-color);
-      pointer-events: none;
-    }
-    &::after {
-      content: '';
-      position: absolute;
-      inset: -6px 0px;
-      border-width: 0 1px 0 2px;
-      border-style: solid;
-      border-color: var(--box-outside-border-color);
-      pointer-events: none;
-    }
 
     > h2 {
       position: relative;
-      margin: .3em 0;
-      padding-bottom: .3em;
+      margin: 0 -15px;
+      padding: .5em 15px .7em;
       align-items: start;
       text-align-last: auto;
       overflow: visible;
       font-size: 1.8rem;
-
-      &::before {
-        content: "";
-        position: absolute;
-        z-index: -1;
-        inset: 0 -7px 0 -20px;
-        border-width: 0 0 1px;
-        border-style: solid;
-        border-color: var(--box-outside-border-color);
-      }
-      &::after {
-        content: "";
-        position: absolute;
-        z-index: -1;
-        inset: .3em 0px -7px;
-        border-width: 0 1px 0 0;
-        border-style: solid;
-        border-color: var(--box-outside-border-color);
-      }
+      background: linear-gradient(to bottom, var(--box-head-bg-color), transparent);
     }
 
     + .single-view-link {
@@ -118,6 +85,7 @@
 }
 .data-view-note > dd {
   overflow-wrap: anywhere;
+  line-height: 1.8;
 
   > h2 {
     margin: .7em 0 0;
