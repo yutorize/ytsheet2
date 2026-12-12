@@ -37,7 +37,8 @@ article.data-view {
   display: grid;
   gap: 0 1em;
   width: max-content;
-  margin: 0 1em .5em;
+  margin: 0 1em;
+  line-height: 1.8;
   dl {
     display: grid;
     grid-template-columns: max-content 1fr;
@@ -90,9 +91,12 @@ article.data-view {
   &#loot {
     display: block;
     width: auto;
+    margin-top: .5em;
+    margin-bottom: .5em;
     padding-top: .5em;
     border-width: 1px 0 0;
     border-style: solid;
+
     > h2 {
       font-size: inherit;
       &::after { content: ":"; }

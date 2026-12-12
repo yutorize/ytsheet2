@@ -42,6 +42,7 @@ $message = applyMessageName($message, $sheetName);
 print renderEditPageStart(
   title => (removeTags removeRuby unescapeTags $sheetName),
   extraJsTop => qq|<script src="$::core_dir/lib/edit-record-list.js?$::ver" defer></script>|,
+  extraJsMid => qq|<script src="$::core_dir/lib/edit-other.js?$::ver" defer></script>|,
 );
 print renderEditHeaderMenu(
   tabsHtml => <<~'HTML',

@@ -9,6 +9,7 @@ header nav {
       .chara  &::before { mask-image: url(../img/icon-person.png); }
       .guild  &::before { mask-image: url(../img/icon-groups.png); }
       .enemy  &::before { mask-image: url(../img/icon-mushroomfolk.png); }
+      .other  &::before { mask-image: url(../img/icon-files.png); }
     }
     .label {
       display: none;
@@ -20,6 +21,7 @@ main nav {
     .chara &::before { mask-image: url(../img/icon-person.png); }
     .guild &::before { mask-image: url(../img/icon-groups.png); }
     .enemy &::before { mask-image: url(../img/icon-mushroomfolk.png); }
+    .other &::before { mask-image: url(../img/icon-files.png); }
   }
 }
 /* // List
@@ -143,6 +145,26 @@ main nav {
   }
 }
 
+/* // List-Other
+---------------------------------------------------------------------------------------------------- */
+.list.other table tr {
+  grid-template-columns: 26rem minmax(0, .3fr) 6em minmax(0, 1fr) 5em;
+  grid-template-areas: "NAME AUTHOR CATEGORY SUB DATE";
+  &:has(.tags:not(:empty)) {
+    grid-template-areas:
+      "NAME AUTHOR CATEGORY SUB DATE"
+      "NAME TAGS TAGS TAGS DATE";
+  }
+  .author   { grid-area: AUTHOR; }
+  .category { grid-area: CATEGORY; }
+  .sub      { grid-area: SUB; }
+  :is(.category, .sub, .author) { overflow-wrap: anywhere; }
+}
+@media screen and (width <= 735px){
+  .list.other table tr {
+    grid-template-columns: 18rem minmax(0, .3fr) 6em minmax(0, 1fr) 5em;
+  }
+}
 /* // List-Simple
 ---------------------------------------------------------------------------------------------------- */
 .list ul li a::before {
