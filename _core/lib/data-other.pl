@@ -55,10 +55,14 @@ sub rows {
 }
 
 ### 一覧の小分類 --------------------------------------------------
-sub formatListSubcategories {
-  return join '／', main::limitRecordListCount(
+sub listSubcategoryValues {
+  return main::limitRecordListCount(
     map { main::escapeThanSign(main::normalizeListText($_, 40)) } @_
   );
+}
+
+sub formatListSubcategories {
+  return join '／', listSubcategoryValues(@_);
 }
 
 sub itemListSubcategoryField {
@@ -68,12 +72,12 @@ sub itemListSubcategoryField {
     my ($row) = grep { main::trim($_->{LABEL}) eq '種別' && main::trim($_->{VALUE}) ne '' } $rowsOf->($pc, $_);
     $row ? $row->{VALUE} : '';
   } @$prefixes;
-  my $search = formatListSubcategories($classification, map { length($_) ? $_ : $fallback } @types);
+  my @search = listSubcategoryValues($classification, map { length($_) ? $_ : $fallback } @types);
   my $firstType = main::normalizeListText($types[0]);
-  return $search unless grep { main::normalizeListText($_) ne $firstType } @types;
+  return join('／', @search) unless grep { main::normalizeListText($_) ne $firstType } @types;
 
-  # 表示をまとめても、従来の小分類・種別の検索語を一覧データに残す。
-  return main::formatRecordListDisplay(formatListSubcategories($classification, 'さまざま'), $search);
+  # 表示と各検索語を、レコード名と同じ形式で保存する。
+  return main::formatRecordListDisplay(formatListSubcategories($classification, 'さまざま'), @search);
 }
 
 1;
