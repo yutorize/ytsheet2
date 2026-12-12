@@ -22,11 +22,11 @@ sub showOtherList {
 
   ### テンプレート読み込み #############################################################################
   my $INDEX = setupListTemplate(type => 'd', typeName => 'その他データ');
-  # type=d だけで開いた場合も、一覧のページ分けを有効にする。
   my (undef, $qLinks) = listQueryInfo(
     queryKeys => \@queryKeys,
-    indexQueryKeys => [@queryKeys, 'type'],
+    indexQueryKeys => [@queryKeys, qw/page sort/],
     groupList => [],
+    paginateIndex => 1,
   );
   $INDEX->param(Categories => [makeSelectOptions(
     values => $categories,
