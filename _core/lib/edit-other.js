@@ -5,6 +5,7 @@ const otherFieldTemplate = document.getElementById('data-field-template');
 const otherSchema = JSON.parse(document.getElementById('data-presets').textContent);
 const otherRecordFields = new WeakMap();
 const emptyPreset = [];
+const defaultsForOtherPreset = typeof otherDefaultValues === 'function' ? otherDefaultValues : () => ({});
 let otherRecords;
 
 // 初期表示 ----------------------------------------
@@ -80,10 +81,12 @@ function setupOtherClassification() {
 }
 
 // レコードごとの可変項目 ----------------------------------------
-function createOtherField(label = '', value = '') {
+function createOtherField(label = '', value = '', source = '') {
   const row = otherFieldTemplate.content.firstElementChild.cloneNode(true);
   row.querySelector('[data-field-label]').value = label;
   row.querySelector('[data-field-value]').value = value;
+  const sourceInput = row.querySelector('[data-field-source]');
+  if(sourceInput){ sourceInput.value = source; }
   return row;
 }
 
@@ -101,6 +104,18 @@ function setupOtherRecord(record) {
   labelSetButton.setAttribute('popovertarget', labelSetMenu.id);
   const previousValues = new Map();
   let activePreset;
+
+  // 自動入力かどうかを記録していない保存済みデータでは、元のセットの初期値を基準にする。
+  const savedDefaults = custom.checked && selectedLabelSet.value
+    ? defaultsForOtherPreset('item', selectedLabelSet.value) : defaultsForOtherPreset();
+  for(const row of list.children){
+    const source = row.querySelector('[data-field-source]');
+    if(source?.value !== 'saved'){ continue; }
+    const label = row.querySelector('[data-field-label]').value;
+    const value = row.querySelector('[data-field-value]').value;
+    source.value = Object.hasOwn(savedDefaults, label)
+      ? (value === savedDefaults[label] ? 'auto' : 'manual') : '';
+  }
 
   function updateValueHints(row) {
     const label = row.querySelector('[data-field-label]').value;
@@ -121,6 +136,8 @@ function setupOtherRecord(record) {
       if(label.readOnly){ label.tabIndex = -1; }
       else { label.removeAttribute('tabindex'); }
       row.querySelector('[data-field-value]').name = field + 'Value';
+      const source = row.querySelector('[data-field-source]');
+      if(source){ source.name = field + 'Source'; }
       row.querySelector('.handle').hidden = !custom.checked;
       row.querySelector('[data-remove-field]').hidden = !custom.checked;
       updateValueHints(row);
@@ -140,30 +157,29 @@ function setupOtherRecord(record) {
     return Array.from(list.children).some(row => {
       const label = row.querySelector('[data-field-label]').value;
       const value = row.querySelector('[data-field-value]').value;
-      return !remainingLabels.delete(label) && value !== '' && value !== row.dataset.defaultValue;
+      const source = row.querySelector('[data-field-source]')?.value;
+      return !remainingLabels.delete(label) && value !== '' && source !== 'auto';
     });
   }
 
   function setFieldLabels(labels, category, subcategory) {
-    const defaults = typeof otherDefaultValues === 'function' ? otherDefaultValues(category, subcategory) : {};
+    const defaults = defaultsForOtherPreset(category, subcategory);
     // ラベルが一致する値を引き継ぎ、別のセットに切り替えても編集中は復元できるようにする。
     for(const row of Array.from(list.children).reverse()){
       const label = row.querySelector('[data-field-label]').value;
       const value = row.querySelector('[data-field-value]').value;
-      // 自動入力値は適用したラベルセットに固有のため、別のセットへ引き継がない。
-      if(value === row.dataset.defaultValue){ previousValues.delete(label); }
-      else { previousValues.set(label, value); }
+      const source = row.querySelector('[data-field-source]')?.value;
+      // 手入力で空欄にした値を引き継ぎ、セットを切り替えるときだけ旧セットの自動入力値を外す。
+      const hasInput = value !== '' || source === 'manual';
+      const replaceDefault = activePreset !== undefined && source === 'auto';
+      if(hasInput && !replaceDefault){ previousValues.set(label, { value, source }); }
+      else { previousValues.delete(label); }
     }
     list.replaceChildren(...labels.map(label => {
-      const defaultValue = Object.hasOwn(defaults, label) ? defaults[label] : undefined;
-      const previousValue = previousValues.get(label);
-      const value = previousValue || defaultValue;
-      const row = createOtherField(label, value);
-      // 再編集時は、保存値が初期値と一致する欄も自動入力として扱う。
-      if(defaultValue !== undefined && (!previousValue || (activePreset === undefined && value === defaultValue))){
-        row.dataset.defaultValue = defaultValue;
-      }
-      return row;
+      const previous = previousValues.get(label);
+      if(previous){ return createOtherField(label, previous.value, previous.source); }
+      if(Object.hasOwn(defaults, label)){ return createOtherField(label, defaults[label], 'auto'); }
+      return createOtherField(label);
     }));
   }
 
@@ -223,13 +239,14 @@ function setupOtherRecord(record) {
   list.addEventListener('input', event => {
     if(!event.target.matches('[data-field-label], [data-field-value]')){ return; }
     const row = event.target.closest('.data-field');
-    delete row.dataset.defaultValue;
+    const source = row.querySelector('[data-field-source]');
+    if(source){ source.value = 'manual'; }
     if(event.target.matches('[data-field-label]')){ updateValueHints(row); }
   });
   list.addEventListener('click', event => {
     if(!event.target.matches('[data-remove-field]')){ return; }
     const row = event.target.closest('.data-field');
-    if(Array.from(row.querySelectorAll('input')).some(input => input.value !== '') && !confirm(delConfirmText)){ return; }
+    if(Array.from(row.querySelectorAll('input:not([type=hidden])')).some(input => input.value !== '') && !confirm(delConfirmText)){ return; }
     const nextRow = row.nextElementSibling ?? row.previousElementSibling;
     row.remove();
     fieldsChanged();

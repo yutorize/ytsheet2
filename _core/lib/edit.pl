@@ -43,6 +43,12 @@ elsif($mode eq 'convert') {
 if($mode eq 'edit'){
   ($file, $type, my $user) = authSheet($::in{id},$::in{pass},$LOGIN_ID);
   unless($file){ loginError(); }
+  if($::in{overwrite}){
+    my $targetType = $type // '';
+    my $sourceType = $convData{type} // '';
+    error('400:現在のシートと同じ種別のデータを指定してください。')
+      if ($targetType eq 'd' || $sourceType eq 'd') && $sourceType ne $targetType;
+  }
   $file = ($user ? "_${user}/" : 'anonymous/') . $file;
 }
 elsif($mode eq 'copy'){

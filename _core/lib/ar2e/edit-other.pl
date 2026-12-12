@@ -146,6 +146,7 @@ sub renderOtherFieldRow {
   my ($field, $row) = @_;
   my $label = $row ? qq| name="${field}Label" value="$row->{LABEL}"| : '';
   my $value = $row ? qq| name="${field}Value" value="$row->{VALUE}"| : '';
+  my $source = $row ? qq| name="${field}Source" value="$row->{SOURCE}"| : '';
   return <<~"HTML";
     <dl class="data-field">
       <dt>
@@ -153,6 +154,7 @@ sub renderOtherFieldRow {
         <input type="text"$label list="list-data-label" aria-label="項目ラベル" data-field-label readonly tabindex="-1">
       <dd>
         <input type="text"$value aria-label="項目の値" data-field-value>
+        <input type="hidden"$source data-field-source>
         <button type="button" data-remove-field hidden>削除</button>
     </dl>
   HTML

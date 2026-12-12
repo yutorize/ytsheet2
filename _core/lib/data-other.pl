@@ -13,7 +13,7 @@ my $records = data::record_list->new(
   label => 'データ',
   nameField => 'dataName',
   titleField => 'pageTitle',
-  fields => qr/\A(?:note|data(?:Name|Custom|LabelSet|Num|[0-9]+(?:Label|Value)))\z/,
+  fields => qr/\A(?:note|data(?:Name|Custom|LabelSet|Num|[0-9]+(?:Label|Value|Source)))\z/,
 );
 
 sub recordList { return $records; }
@@ -32,21 +32,25 @@ sub rows {
       # 空欄は保存されないため、行数が保存キー数を超えるときは実在する欄だけを読む。
       my %present;
       foreach my $key (keys %$pc){
-        my ($position) = $key =~ /\A\Q$field\E([1-9][0-9]*)(?:Label|Value)\z/;
+        my ($position) = $key =~ /\A\Q$field\E([1-9][0-9]*)(?:Label|Value|Source)\z/;
         $present{$position} = 1 if defined($position) && $position <= $count;
       }
       @positions = sort { $a <=> $b } keys %present;
     }
   }
-  my @rows = map { +{
-    LABEL => $pc->{"$field${_}Label"} // '',
-    VALUE => $pc->{"$field${_}Value"} // '',
-  } } @positions;
+  my @rows = map {
+    my $source = $pc->{"$field${_}Source"} // '';
+    +{
+      LABEL => $pc->{"$field${_}Label"} // '',
+      VALUE => $pc->{"$field${_}Value"} // '',
+      SOURCE => $source =~ /\A(?:auto|manual)\z/ ? $source : 'saved',
+    }
+  } @positions;
   return @rows if $pc->{"${field}Custom"};
 
   # 固定ラベルのときは名前で値を対応させ、現在の分類の項目順に揃える。
-  my %values = map { $_->{LABEL} => $_->{VALUE} } reverse @rows;
-  return map { +{ LABEL => $_, VALUE => $values{$_} // '' } }
+  my %rowsByLabel = map { $_->{LABEL} => $_ } reverse @rows;
+  return map { $rowsByLabel{$_} // { LABEL => $_, VALUE => '', SOURCE => '' } }
     @$preset;
 }
 
