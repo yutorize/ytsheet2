@@ -54,4 +54,26 @@ sub rows {
     @$preset;
 }
 
+### 一覧の小分類 --------------------------------------------------
+sub formatListSubcategories {
+  return join '／', main::limitRecordListCount(
+    map { main::escapeThanSign(main::normalizeListText($_, 40)) } @_
+  );
+}
+
+sub itemListSubcategoryField {
+  my ($pc, $prefixes, $rowsOf, $classification, $fallback) = @_;
+  # 自由記入では項目の位置が変わるため、種別をラベル名で探す。
+  my @types = map {
+    my ($row) = grep { main::trim($_->{LABEL}) eq '種別' && main::trim($_->{VALUE}) ne '' } $rowsOf->($pc, $_);
+    $row ? $row->{VALUE} : '';
+  } @$prefixes;
+  my $search = formatListSubcategories($classification, map { length($_) ? $_ : $fallback } @types);
+  my $firstType = main::normalizeListText($types[0]);
+  return $search unless grep { main::normalizeListText($_) ne $firstType } @types;
+
+  # 表示をまとめても、従来の小分類・種別の検索語を一覧データに残す。
+  return main::formatRecordListDisplay(formatListSubcategories($classification, 'さまざま'), $search);
+}
+
 1;

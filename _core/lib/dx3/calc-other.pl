@@ -45,8 +45,7 @@ sub dataCalc {
     ? map { $pc{"${_}dataName"} } @prefixes : ();
   my $name = formatRecordListNames($records->sheetName(\%pc), defined($records->sheetTitle(\%pc)), @names);
   my $author = normalizeListText($pc{author}, 25);
-  my @subcategories = otherListSubcategories(\%pc, \@prefixes, $forbidden);
-  my $sub = join '／', limitRecordListCount(map { escapeThanSign(normalizeListText($_, 40)) } @subcategories);
+  my $sub = otherListSubcategoryField(\%pc, \@prefixes, $forbidden);
 
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
@@ -56,28 +55,28 @@ sub dataCalc {
 }
 
 ### 一覧用の小分類 --------------------------------------------------
-sub otherListSubcategories {
+sub otherListSubcategoryField {
   my ($pc, $prefixes, $forbidden) = @_;
-  return () if $forbidden eq 'all';
+  return '' if $forbidden eq 'all';
   my $category = $pc->{category} // '';
   if($category eq 'effect'){
-    return map { $_ eq '一般' ? '一般エフェクト' : $_ } data::dx3_other::effectClassification($pc);
+    return data::other::formatListSubcategories(
+      map { $_ eq '一般' ? '一般エフェクト' : $_ } data::dx3_other::effectClassification($pc)
+    );
   }
-  return ($pc->{dloisSubcategory}) if $category eq 'dlois';
-  return ($pc->{miscSubcategory}) if $category eq 'misc';
+  return data::other::formatListSubcategories($pc->{dloisSubcategory}) if $category eq 'dlois';
+  return data::other::formatListSubcategories($pc->{miscSubcategory}) if $category eq 'misc';
 
-  my $isItem = $category eq 'item';
-  return () unless $isItem || $category eq 'elois';
-  my @classification = $isItem ? (data::dx3_other::itemClassification($pc)) : ();
-  my $fallback = $isItem ? ($pc->{subcategory} // '') : '';
-  # データ秘匿時は、シート共通の小分類を使う。
-  return (@classification, $fallback) if $forbidden eq 'battle';
-  # 自由記入では行の位置が変わるため、各レコードから項目名で探す。
-  my $label = $isItem ? '種別' : '衝動';
-  my $labelPrefix = $isItem ? '' : "$label：";
-  return (@classification, map {
-    my ($row) = grep { trim($_->{LABEL}) eq $label && trim($_->{VALUE}) ne '' } data::dx3_other::rows($pc, $_);
-    $row ? $labelPrefix.trim($row->{VALUE}) : $fallback;
+  if($category eq 'item'){
+    my $classification = data::dx3_other::itemClassification($pc);
+    my $subcategory = $pc->{subcategory} // '';
+    return data::other::formatListSubcategories($classification, $subcategory) if $forbidden eq 'battle';
+    return data::other::itemListSubcategoryField($pc, $prefixes, \&data::dx3_other::rows, $classification, $subcategory);
+  }
+  return '' unless $category eq 'elois' && $forbidden ne 'battle';
+  return data::other::formatListSubcategories(map {
+    my ($row) = grep { trim($_->{LABEL}) eq '衝動' && trim($_->{VALUE}) ne '' } data::dx3_other::rows($pc, $_);
+    $row ? '衝動：'.trim($row->{VALUE}) : '';
   } @$prefixes);
 }
 

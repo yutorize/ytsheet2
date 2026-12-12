@@ -69,12 +69,13 @@ sub showOtherList {
     my $pc = splitField($line);
     # 各レコード名を含む名称欄から、一覧に表示する名前を取り出す。
     my ($name) = parseRecordListDisplay($pc->{name});
+    my ($subcategory) = parseRecordListDisplay($pc->{sub});
     push @entries, {
       ID => $pc->{id},
       NAME => renderCharacterName($name),
       AUTHOR => $pc->{author},
       CATEGORY => $categoryName->($pc->{category}),
-      SUB => $pc->{sub},
+      SUB => $subcategory,
       TAGS => renderTagLinks($pc->{tags}),
       DATE => renderUpdateTime($pc->{date}),
       HIDE => $pc->{hide},
