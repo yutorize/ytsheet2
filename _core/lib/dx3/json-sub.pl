@@ -18,6 +18,7 @@ sub addJsonData {
       %pc = %$record;
       $pc{sheetURL} = sheetURLWithRecord($pc{sheetURL}, $linkId) if $pc{sheetURL};
     }
+    delete $pc{pageSummary} if $records->count(\%pc) == 1;
     $pc{name} = $records->sheetName(\%pc);
     return \%pc;
   }

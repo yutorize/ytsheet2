@@ -75,6 +75,13 @@
         <TMPL_LOOP Tags><a class="tag" href="./?type=d&amp;tag=<TMPL_VAR URL>"><TMPL_VAR TEXT></a></TMPL_LOOP>
       </div>
 
+      <TMPL_IF hasPageSummary>
+        <section id="data-summary" class="box">
+          <h2><TMPL_VAR pageSummaryHeading></h2>
+          <div><TMPL_VAR pageSummary></div>
+        </section>
+      </TMPL_IF>
+
       <TMPL_IF multipleRecords>
         <ul class="record-links">
           <TMPL_LOOP RecordEntries><li><a href="#data-record-<TMPL_VAR ANCHOR>"><TMPL_VAR TOC_NAME></a></TMPL_LOOP>
