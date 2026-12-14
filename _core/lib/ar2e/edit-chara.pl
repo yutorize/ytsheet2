@@ -13,6 +13,7 @@ require $set::lib_palette_sub;
 ### 各種データライブラリ読み込み --------------------------------------------------
 require $set::data_races;
 require $set::data_class;
+require $::core_dir . '/lib/ar2e/edit-datalist.pl';
 my @main_class; my @adv_class; my @fate_class; my @legacy_class; my @semi_class;
 my @support_class; my @area_names; my %area_class;
 foreach (sort{$data::class{$a}{sort} cmp $data::class{$b}{sort}} keys %data::class){
@@ -1148,128 +1149,10 @@ sub renderDataList {
     <option value="呪歌">
     <option value="ロール">
   </datalist>
-  <datalist id="list-timing">
-    <option value="パッシブ">
-    <option value="ムーブ">
-    <option value="マイナー">
-    <option value="メジャー">
-    <option value="リアクション">
-    <option value="フリー">
-    <option value="レガシー">
-    <option value="セットアップ">
-    <option value="イニシアチブ">
-    <option value="クリンナップ">
-    <option value="判定の直前">
-    <option value="判定の直後">
-    <option value="DRの直前">
-    <option value="DRの直後">
-    <option value="《》">
-    <option value="戦闘不能">
-    <option value="アイテム">
-    <option value="戦闘前">
-    <option value="効果参照">
-    <option value="メイキング">
-    <option value="パッシブ／メイキング">
-    <option value="効果参照／メイキング">
-    <option value="ムーブ／メイキング">
-    <option value="セットアップ／メイキング">
-    <option value="イニシアチブ／メイキング">
-    <option value="判定の直後／メイキング">
-  </datalist>
-  <datalist id="list-roll">
-    <option value="―">
-    <option value="自動成功">
-    <option value="命中判定">
-    <option value="魔術判定">
-    <option value="錬金術判定">
-    <option value="呪歌判定">
-    <option value="回避判定">
-    <option value="筋力">
-    <option value="器用">
-    <option value="敏捷">
-    <option value="知力">
-    <option value="感知">
-    <option value="精神">
-    <option value="幸運">
-    <option value="効果参照">
-  </datalist>
-  <datalist id="list-target">
-    <option value="―">
-    <option value="自身">
-    <option value="単体">
-    <option value="SL体">
-    <option value="[SL+1]体">
-    <option value="範囲">
-    <option value="範囲（選択）">
-    <option value="範囲（[SL×2]体）">
-    <option value="場面">
-    <option value="場面（選択）">
-    <!-- <option value="十字"> -->
-    <option value="十字（選択）"">
-    <!-- <option value="直線"> -->
-    <option value="直線（選択）"">
-    <option value="効果参照">
-  </datalist>
-  <datalist id="list-cost">
-    <option value="―">
-  </datalist>
-  <datalist id="list-range">
-    <option value="―">
-    <option value="10m">
-    <option value="20m">
-    <option value="30m">
-    <option value="至近">
-    <option value="武器">
-    <option value="視界">
-    <option value="シーン">
-    <option value="効果参照">
-  </datalist>
-  <datalist id="list-weapon-range">
-    <option value="―">
-    <option value="10m">
-    <option value="20m">
-    <option value="30m">
-    <option value="至近">
-    <option value="効果参照">
-  </datalist>
-  <datalist id="list-weapon-type">
-    <option value="格闘">
-    <option value="短剣">
-    <option value="長剣">
-    <option value="両手剣">
-    <option value="斧">
-    <option value="打撃">
-    <option value="槍">
-    <option value="鞭">
-    <option value="弓">
-    <option value="刀">
-    <option value="魔導銃">
-    <option value="錬金銃">
-    <option value="錬金術">
-    <option value="盾">
-  </datalist>
-  <datalist id="list-weapon-usage">
-    <option value="片">
-    <option value="片（両）">
-    <option value="両">
-    <option value="双">
-  </datalist>
-  <datalist id="list-armour-usage">
-    <option value="胴部">
-    <option value="全身">
-  </datalist>
-  <datalist id="list-reqd">
-    <option value="―">
-    <option value="装備">
-    <option value="使用">
-    <option value="防御中1回">
-    <option value="ラウンド1回">
-    <option value="シーン1回">
-    <option value="シーンSL回">
-    <option value="シナリオ1回">
-    <option value="シナリオSL回">
-    <option value="隠密">
-  </datalist>
+  @{[ data::ar2e_datalist::render(qw/
+    list-timing list-roll list-target list-cost list-range
+    list-weapon-range list-weapon-type list-weapon-usage list-armour-usage list-reqd
+  /) ]}
   HTML
 }
 sub renderFooterScript {

@@ -161,13 +161,14 @@ sub printFinalizedList {
   print outputTemplate($template);
 }
 ### クエリ関係の処理 --------------------------------------------------
-my ($indexMode, $simpleIndex);
+my ($indexMode, $simpleIndex, $paginateIndex);
 sub listQueryInfo {
   my (%args) = @_;
   my @queryKeys = @{ $args{queryKeys} };
   # ページ・ソート指定を判定に含めても、qLinksには追加しない。
   my @indexQueryKeys = @{ $args{indexQueryKeys} || $args{queryKeys} };
   my %excludeFromQLinks = %{ $args{excludeFromQLinks} || {} };
+  $paginateIndex = $args{paginateIndex};
   my $forceAllGroups = exists $args{groupList} && !@{ $args{groupList} };
   # グループ設定がない一覧では、簡易トップを経由せずデータを表示する。
   $simpleIndex = $set::simpleindex && !$forceAllGroups;
@@ -546,7 +547,7 @@ sub prepareGroupedPage {
 
     # TOPページ: グループごとに list_maxline 件まで。
     return 1 if (
-      $indexMode &&
+      $indexMode && !$paginateIndex &&
       $set::list_maxline &&
       $count{PC}{$group} > $set::list_maxline
     );
@@ -655,7 +656,7 @@ sub makePager {
   my $queryBase = $args{queryBase}.($::in{sort} ? "&sort=$::in{sort}" : '');
 
   return '' if !$set::pagemax;
-  return '' if $indexMode;
+  return '' if $indexMode && !$paginateIndex;
   return '' if !$enabled;
   
   my $OUTPUT;
