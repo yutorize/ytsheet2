@@ -974,6 +974,10 @@ sub splitRecordListValues {
   return map { unescapeSeparator($_) }
     split /\Q$recordListSeparator\E/, $field, -1;
 }
+sub formatRecordListDisplay {
+  my ($display, @values) = @_;
+  return joinRecordListValues($display).$recordListDisplaySeparator.joinRecordListValues(@values);
+}
 sub formatRecordListNames {
   my ($displayName, $hasPageTitle, @names) = @_;
   $displayName = normalizeListName($displayName, undef, 108);
@@ -983,11 +987,10 @@ sub formatRecordListNames {
   unshift @names, escapeThanSign($displayName) unless $hasPageTitle;
   @names = limitRecordListCount(@names);
 
-  my $field = joinRecordListValues(@names);
   # 先頭の名称が空欄のときも、空の表示名を検索用の名称と分ける。
-  return joinRecordListValues($displayName).$recordListDisplaySeparator.$field
+  return formatRecordListDisplay($displayName, @names)
     if $hasPageTitle || ($displayName eq '' && @names);
-  return $field;
+  return joinRecordListValues(@names);
 }
 
 sub listTextPrefix {
