@@ -34,6 +34,9 @@ function otherValueListId(label, labelSet) {
 }
 
 function otherDefaultValues(category = form.category.value, subcategory = form.subcategory.value) {
-  const { itemDefaults } = otherSchema;
-  return category === 'item' && Object.hasOwn(itemDefaults, subcategory) ? itemDefaults[subcategory] : {};
+  const { itemDefaults, categoryDefaults } = otherSchema;
+  if(category === 'item'){
+    return Object.hasOwn(itemDefaults, subcategory) ? itemDefaults[subcategory] : {};
+  }
+  return Object.hasOwn(categoryDefaults, category) ? categoryDefaults[category] : {};
 }

@@ -106,8 +106,10 @@ function setupOtherRecord(record) {
   let activePreset;
 
   // 自動入力かどうかを記録していない保存済みデータでは、元のセットの初期値を基準にする。
-  const savedDefaults = custom.checked && selectedLabelSet.value
-    ? defaultsForOtherPreset('item', selectedLabelSet.value) : defaultsForOtherPreset();
+  const savedLabelSet = selectedLabelSet.value;
+  const savedCategory = Object.hasOwn(otherSchema.itemPresets, savedLabelSet) ? 'item' : savedLabelSet;
+  const savedDefaults = custom.checked && savedLabelSet
+    ? defaultsForOtherPreset(savedCategory, savedLabelSet) : defaultsForOtherPreset();
   for(const row of list.children){
     const source = row.querySelector('[data-field-source]');
     if(source?.value !== 'saved'){ continue; }

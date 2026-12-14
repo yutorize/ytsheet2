@@ -59,6 +59,7 @@ my %itemDefaults = (
   '防具'   => { '種別' => '防具' },
   '装身具' => { '種別' => '装身具' },
 );
+my %categoryDefaults = map { $_ => { '種別' => $categoryNames{$_} } } qw/trap object/;
 
 sub recordList { return data::other::recordList(); }
 sub categories { return map { $_->[0] } @categories; }
@@ -83,6 +84,7 @@ sub editorSchema {
     valueLists => \%valueLists,
     itemValueLists => \%itemValueLists,
     itemDefaults => \%itemDefaults,
+    categoryDefaults => \%categoryDefaults,
     noteHeadings => \%noteHeadings,
   };
 }
