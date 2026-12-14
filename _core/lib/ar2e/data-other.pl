@@ -44,7 +44,12 @@ my %valueLists = (
   'コスト'     => 'list-cost',
   'ＳＬ上限'   => 'list-skill-limit',
   '使用条件'   => 'list-reqd',
+  '重複'       => 'list-yes-no',
+  '構造'       => 'list-structure',
+  'カスタマイズ' => 'list-yes-no',
+  '条件'       => 'list-trap-condition',
 );
+my $trapTargetValueList = 'list-trap-target';
 my %itemValueLists = (
   '武器' => {
     '種別'     => 'list-weapon-type',
@@ -82,6 +87,7 @@ sub editorSchema {
     itemPresets => \%itemPresets,
     presets => \%presets,
     valueLists => \%valueLists,
+    trapTargetValueList => $trapTargetValueList,
     itemValueLists => \%itemValueLists,
     itemDefaults => \%itemDefaults,
     categoryDefaults => \%categoryDefaults,
@@ -95,7 +101,7 @@ sub fieldLabels {
 }
 
 sub valueListIds {
-  my %ids = map { $_ => 1 } (values %valueLists, map { values %$_ } values %itemValueLists);
+  my %ids = map { $_ => 1 } ($trapTargetValueList, values %valueLists, map { values %$_ } values %itemValueLists);
   return sort keys %ids;
 }
 

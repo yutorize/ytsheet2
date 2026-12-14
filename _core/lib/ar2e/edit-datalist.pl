@@ -145,6 +145,28 @@ my %options = (
     <option value="隠密">
     HTML
   'list-skill-limit' => join('', map { qq|<option value="$_">\n| } 1 .. 5),
+  'list-yes-no' => <<~'HTML',
+    <option value="○">
+    <option value="×">
+    HTML
+  'list-structure' => <<~'HTML',
+    <option value="物理">
+    <option value="魔術">
+    <option value="物理／魔術">
+    HTML
+  'list-trap-condition' => <<~'HTML',
+    <option value="トリガー型">
+    <option value="エンチャント型">
+    <option value="コンティニュ型">
+    HTML
+  'list-trap-target' => <<~'HTML',
+    <option value="単体">
+    <option value="範囲">
+    <option value="作動者">
+    <option value="接触">
+    <option value="設置">
+    <option value="効果参照">
+    HTML
 );
 
 sub render {

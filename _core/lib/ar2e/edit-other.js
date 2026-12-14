@@ -24,7 +24,8 @@ function otherPreset(category = form.category.value, subcategory = form.subcateg
   return Object.hasOwn(presets, category) ? presets[category] : emptyPreset;
 }
 
-function otherValueListId(label, labelSet) {
+function otherValueListId(label, labelSet, recordType) {
+  if(label === '対象' && recordType === 'トラップ'){ return otherSchema.trapTargetValueList; }
   const itemKind = labelSet || (form.category.value === 'item' ? form.subcategory.value : '');
   const { valueLists, itemValueLists } = otherSchema;
   if(Object.hasOwn(itemValueLists, itemKind) && Object.hasOwn(itemValueLists[itemKind], label)){

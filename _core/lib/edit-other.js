@@ -119,13 +119,19 @@ function setupOtherRecord(record) {
       ? (value === savedDefaults[label] ? 'auto' : 'manual') : '';
   }
 
-  function updateValueHints(row) {
-    const label = row.querySelector('[data-field-label]').value;
-    const value = row.querySelector('[data-field-value]');
-    value.setAttribute('aria-label', `${label || '項目'}の値`);
-    const listId = otherValueListId(label, selectedLabelSet.value);
-    if(listId){ value.setAttribute('list', listId); }
-    else { value.removeAttribute('list'); }
+  function updateValueHints() {
+    const fields = Array.from(list.children, row => ({
+      label: row.querySelector('[data-field-label]').value,
+      input: row.querySelector('[data-field-value]'),
+    }));
+    const typeField = fields.find(({ label, input }) => label.trim() === '種別' && input.value.trim() !== '');
+    const recordType = typeField?.input.value.trim();
+    for(const { label, input } of fields){
+      input.setAttribute('aria-label', `${label || '項目'}の値`);
+      const listId = otherValueListId(label, selectedLabelSet.value, recordType);
+      if(listId){ input.setAttribute('list', listId); }
+      else { input.removeAttribute('list'); }
+    }
   }
 
   function syncFields() {
@@ -142,8 +148,8 @@ function setupOtherRecord(record) {
       if(source){ source.name = field + 'Source'; }
       row.querySelector('.handle').hidden = !custom.checked;
       row.querySelector('[data-remove-field]').hidden = !custom.checked;
-      updateValueHints(row);
     });
+    updateValueHints();
     count.value = list.children.length;
   }
 
@@ -243,7 +249,9 @@ function setupOtherRecord(record) {
     const row = event.target.closest('.data-field');
     const source = row.querySelector('[data-field-source]');
     if(source){ source.value = 'manual'; }
-    if(event.target.matches('[data-field-label]')){ updateValueHints(row); }
+    if(event.target.matches('[data-field-label]') || row.querySelector('[data-field-label]').value.trim() === '種別'){
+      updateValueHints();
+    }
   });
   list.addEventListener('click', event => {
     if(!event.target.matches('[data-remove-field]')){ return; }
