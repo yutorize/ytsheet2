@@ -522,8 +522,8 @@ sub extractDivineMark {
 our %multilineTargets = (
   ''  => '「容姿・経歴・その他メモ」「履歴（自由記入）」「所持品」「収支履歴」',
   'm' => '「特殊能力」「解説」',
-  'i' => '「効果」「解説」',
-  'a' => '「効果」「備考」「由来・逸話など」',
+  'i' => '「概要（複数アイテム）」「効果」「解説」',
+  'a' => '「概要（複数魔法）」「効果」「備考」「由来・逸話など」',
 );
 ## 追加ルール
 sub renderAddTextRule {
@@ -867,7 +867,11 @@ my $itemRecords = data::record_list->new(
 
 sub itemRecordList { return $itemRecords; }
 
-sub selectItemData { return $itemRecords->select(@_); }
+sub selectItemData {
+  my ($item, $message) = $itemRecords->select(@_);
+  delete $item->{pageSummary} if $item;
+  return ($item, $message);
+}
 sub itemSheetName { return $itemRecords->sheetName(@_); }
 my $recordListDisplaySeparator = '␞';
 
@@ -986,7 +990,10 @@ sub selectMagicData {
   return (undef, '404:指定されたリンクIDの魔法は見つかりませんでした。')
     unless ($data->{category} // '') eq 'magic';
   my ($magic, $message) = $magicRecords->select($data, $linkId);
-  $magic->{artsName} = $magic->{magicName} if $magic;
+  if($magic){
+    $magic->{artsName} = $magic->{magicName};
+    delete $magic->{pageSummary};
+  }
   return ($magic, $message);
 }
 

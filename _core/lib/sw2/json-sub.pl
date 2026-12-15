@@ -17,6 +17,10 @@ sub addJsonData {
     %pc = %$record;
     $pc{sheetURL} = sheetURLWithRecord($pc{sheetURL}, $linkId) if $pc{sheetURL};
   }
+  elsif(($type eq 'i' && itemRecordList()->count(\%pc) == 1)
+    || ($type eq 'a' && (($pc{category} // '') ne 'magic' || magicRecordList()->count(\%pc) == 1))){
+    delete $pc{pageSummary};
+  }
   $pc{'gameVersion'} = $::SW2_0 ? '2.0' : '2.5';
   ### 魔物 --------------------------------------------------
   if ($pc{type} eq 'm'){

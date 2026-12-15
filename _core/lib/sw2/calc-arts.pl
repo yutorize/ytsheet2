@@ -34,7 +34,7 @@ sub dataCalc {
     # 他のカテゴリでは、既存の魔法一覧がある場合だけその採番を保持する。
     delete @pc{qw/magicNum magicOrder magicLastNumber/};
   }
-  delete $pc{magicPageTitle} if $magicNum == 1;
+  delete @pc{qw/magicPageTitle pageSummary/} if $magicNum == 1;
   my %NL;
 
   if($category eq 'magic'){
@@ -61,7 +61,7 @@ sub dataCalc {
 
   #### 改行を<br>に変換 --------------------------------------------------
   convertNewlinesToBrTag(\%pc,
-    qw/magicDescription
+    qw/pageSummary magicDescription
     godSymbol godDeity godNote godQnA
     schoolNote schoolItemNote schoolArtsNote schoolMagicNote schoolQnA
     skillRankB_effect skillRankA_effect skillRankS_effect skillRankSS_effect

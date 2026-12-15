@@ -86,6 +86,13 @@
         </div>
       </TMPL_IF>
 
+      <TMPL_IF hasPageSummary>
+        <section id="data-summary" class="box">
+          <h2><TMPL_VAR pageSummaryHeading></h2>
+          <div><TMPL_VAR pageSummary></div>
+        </section>
+      </TMPL_IF>
+
       <TMPL_IF multipleItems><ul class="item-list">
         <TMPL_LOOP Items><li><a href="#item-<TMPL_VAR ANCHOR>"><TMPL_VAR ICON><TMPL_VAR TOC_NAME></a>
         </TMPL_LOOP>

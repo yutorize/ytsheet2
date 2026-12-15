@@ -84,6 +84,12 @@ article {
 
 /* // MagicData
 ---------------------------------------------------------------------------------------------------- */
+#data-summary {
+  margin: .5em 0 1em;
+  padding: .5em 1em;
+  overflow-wrap: anywhere;
+}
+
 #magic > .magic-list {
   display: flex;
   flex-wrap: wrap;

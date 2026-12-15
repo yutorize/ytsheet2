@@ -6,7 +6,7 @@ let itemRecords;
 window.onload = function() {
   itemRecords = new RecordListEditor(document.getElementById('item-records'), {
     setupRecord: setupItemForm,
-    onChange: updateItemPageTitle,
+    onChange: updateItemPageFields,
   });
 
   changeColor();
@@ -37,10 +37,10 @@ function setupItemForm(item) {
   item.querySelector('.item-form-name input').addEventListener('input', setItemName);
 }
 
-function updateItemPageTitle(count) {
-  const multipleItems = count > 1;
-  document.getElementById('item-page-title').hidden = !multipleItems;
-  form.pageTitle.disabled = !multipleItems;
+function updateItemPageFields(count) {
+  const single = count <= 1;
+  document.getElementById('item-page-title').hidden = form.pageTitle.disabled = single;
+  document.getElementById('page-summary').hidden = form.pageSummary.disabled = single;
   setItemName();
 }
 
