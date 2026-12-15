@@ -46,10 +46,12 @@ sub dataCalc {
   my $name = formatRecordListNames($records->sheetName(\%pc), defined($records->sheetTitle(\%pc)), @names);
   my $author = normalizeListText($pc{author}, 25);
   my $sub = otherListSubcategoryField(\%pc, \@prefixes, $forbidden);
+  my $summary = formatListPageSummary($pc{pageSummary}, $forbidden);
 
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $name, $author, $category, $sub, formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
+    $summary,
   ).'<>';
   return %pc;
 }

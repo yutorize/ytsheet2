@@ -38,7 +38,9 @@ sub dataCalc {
   my $forbidden = $pc{forbidden} // '';
   $NL{type} = $pc{magic} ? '[ma]' : '';
   $NL{author}  = normalizeListText($pc{author}, 25);
-  $NL{summary} = normalizeListText($pc{summary}, 35);
+  $NL{summary} = $itemNum > 1
+    ? formatListPageSummary($pc{pageSummary}, $forbidden)
+    : normalizeListText($pc{summary}, 35);
   $NL{price}   = normalizeListText($pc{price}, 25);
   # 秘匿シートの製作時期は、従来どおり先頭アイテムの値を一覧に出す。
   my @agePrefixes = $forbidden ne '' ? ('') : @prefixes;

@@ -138,21 +138,23 @@ main nav {
 /* // List-Other
 ---------------------------------------------------------------------------------------------------- */
 .list.other table tr {
-  grid-template-columns: 26rem minmax(0, .3fr) 6em minmax(0, 1fr) 5em;
-  grid-template-areas: "NAME AUTHOR CATEGORY SUB DATE";
+  grid-template-columns: 26rem minmax(0, .4fr) 6em minmax(0, .6fr) minmax(0, 1fr) 5em;
+  grid-template-areas: "NAME AUTHOR CATEGORY SUB SUMMARY DATE";
   &:has(.tags:not(:empty)) {
     grid-template-areas:
-      "NAME AUTHOR CATEGORY SUB DATE"
-      "NAME TAGS TAGS TAGS DATE";
+      "NAME AUTHOR CATEGORY SUB SUMMARY DATE"
+      "NAME TAGS TAGS TAGS TAGS DATE";
   }
   .author   { grid-area: AUTHOR; }
   .category { grid-area: CATEGORY; }
   .sub      { grid-area: SUB; }
-  :is(.category, .sub, .author) { overflow-wrap: anywhere; }
+  .summary  { grid-area: SUMMARY; }
+  :is(.category, .sub, .author, .summary) { overflow-wrap: anywhere; }
+  td.summary { text-align: left; }
 }
 @media screen and (width <= 735px){
   .list.other table tr {
-    grid-template-columns: 18rem minmax(0, .3fr) 6em minmax(0, 1fr) 5em;
+    grid-template-columns: 18rem minmax(0, .4fr) 6em minmax(0, .6fr) minmax(0, 1fr) 5em;
   }
 }
 /* // List-Simple
