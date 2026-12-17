@@ -12,6 +12,7 @@ my %knownMagicClasses = map { $_ => 1 } grep { !/^LABEL=/ && $_ ne 'GROUPCLOSE' 
 my $magicRecords = magicRecordList();
 my $magicLinkId;
 (my $pcRef, my $SHEET) = setupViewBase(
+  unescapeLinesKeys => ['pageSummary'],
   unescapeLinesRe   => qr/(?:Effect|Description|Note|QnA)$/,
   unescapeSkipKeys  => ['schoolItemList', $magicRecords->orderKey()],
   maskSkipKeys      => ['category'],
@@ -54,6 +55,7 @@ sub setArtsName {
 ### 閲覧禁止データのマスク --------------------------------------------------
 sub maskPcData {
   my ($pc, $forbidden) = @_;
+  delete @$pc{qw/pageSummary head_pageSummary/};
   unless($forbidden eq 'battle'){
     $pc->{tags} = '';
   }
@@ -199,9 +201,12 @@ if($pc{category} eq 'magic'){
   my $multiple = $count > 1;
   my $sheetURL = $pc{modeDownload} || ($pc{forbiddenMode} && $pc{forbidden} eq 'all')
     ? undef : sheetViewURL();
-  if($multiple){
-    $SHEET->param(multipleMagics => 1, magicPageName => renderCharacterName($magicRecords->sheetName(\%pc)));
-  }
+  $SHEET->param(
+    multipleMagics => $multiple,
+    hasPageSummary => $multiple && (length($pc{pageSummary} // '') || defined $pc{head_pageSummary}),
+    pageSummaryHeading => $pc{head_pageSummary} // '概要',
+  );
+  $SHEET->param(magicPageName => renderCharacterName($magicRecords->sheetName(\%pc))) if $multiple;
   if(defined $magicLinkId && defined $sheetURL){
     $SHEET->param(magicSheetURL => $sheetURL);
   }

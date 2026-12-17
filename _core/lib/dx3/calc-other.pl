@@ -12,7 +12,7 @@ sub dataCalc {
   my $saving = ($::in{mode} // '') =~ /\A(?:make|save)\z/;
   if(my $formError = $records->normalizeForm(\%pc, requireLinkIds => $saving)){ error($formError); }
   my @prefixes = $records->prefixes(\%pc);
-  delete $pc{pageTitle} if @prefixes == 1;
+  delete @pc{qw/pageTitle pageSummary/} if @prefixes == 1;
 
   ### 分類と必須項目の確認 --------------------------------------------------
   my $category = $pc{category} // '';
@@ -31,7 +31,7 @@ sub dataCalc {
   delete $pc{miscSubcategory} unless $category eq 'misc';
 
   ### 改行を<br>に変換 --------------------------------------------------
-  convertNewlinesToBrTag(\%pc, map { "${_}note" } @prefixes);
+  convertNewlinesToBrTag(\%pc, 'pageSummary', map { "${_}note" } @prefixes);
   return %pc unless $::mode_save;
 
   ### エスケープ --------------------------------------------------
@@ -46,10 +46,12 @@ sub dataCalc {
   my $name = formatRecordListNames($records->sheetName(\%pc), defined($records->sheetTitle(\%pc)), @names);
   my $author = normalizeListText($pc{author}, 25);
   my $sub = otherListSubcategoryField(\%pc, \@prefixes, $forbidden);
+  my $summary = formatListPageSummary($pc{pageSummary}, $forbidden);
 
   $::updatedLine = join('<>',
     $pc{id}, $::file, $pc{birthTime}, $::now,
     $name, $author, $category, $sub, formatListTags($pc{tags}), ($pc{hide} ? 1 : ''),
+    $summary,
   ).'<>';
   return %pc;
 }

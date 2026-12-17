@@ -34,13 +34,16 @@ sub dataCalc {
     # 他のカテゴリでは、既存の魔法一覧がある場合だけその採番を保持する。
     delete @pc{qw/magicNum magicOrder magicLastNumber/};
   }
-  delete $pc{magicPageTitle} if $magicNum == 1;
+  delete @pc{qw/magicPageTitle pageSummary/} if $magicNum == 1;
   my %NL;
 
   if($category eq 'magic'){
     $NL{name} = $records->sheetName(\%pc);
-    if($pc{magicClass} =~ /^(?:呪印|貴格|城識)$/) { $NL{summary} = substr($pc{magicEffect}, 0, 35).'..'; }
-    else { $NL{summary} = $pc{magicSummary}; }
+    if($magicNum == 1){
+      $NL{summary} = $pc{magicClass} =~ /^(?:呪印|貴格|城識)$/
+        ? substr($pc{magicEffect}, 0, 35).'..'
+        : $pc{magicSummary};
+    }
   }
   elsif($category eq 'god'){
     $NL{name} = $pc{godName} // '';
@@ -61,7 +64,7 @@ sub dataCalc {
 
   #### 改行を<br>に変換 --------------------------------------------------
   convertNewlinesToBrTag(\%pc,
-    qw/magicDescription
+    qw/pageSummary magicDescription
     godSymbol godDeity godNote godQnA
     schoolNote schoolItemNote schoolArtsNote schoolMagicNote schoolQnA
     skillRankB_effect skillRankA_effect skillRankS_effect skillRankSS_effect
@@ -83,7 +86,9 @@ sub dataCalc {
 
   ### updatedLine --------------------------------------------------
   $NL{author}  = normalizeListText($pc{author}, 25);
-  $NL{summary} = normalizeListText($NL{summary}, 35);
+  $NL{summary} = $category eq 'magic' && $magicNum > 1
+    ? formatListPageSummary($pc{pageSummary}, $pc{forbidden})
+    : normalizeListText($NL{summary}, 35);
 
   if($category eq 'magic'){
     $NL{sub} = magicListSubcategory(\%pc);

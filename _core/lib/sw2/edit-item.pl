@@ -43,6 +43,8 @@ setDefaultColors(\%pc);
 
 ### 改行処理 --------------------------------------------------
 convertEscapedBrToNewlines(\%pc, 'description', map { $_.'effects' } $records->prefixes(\%pc));
+convertEscapedBrToNewlines(\%pc, 'pageSummary') unless $::in{backupJSON};
+$pc{pageSummary} = escapeThanSign($pc{pageSummary}) if defined $pc{pageSummary};
 my @itemOrder = $records->prepareForm(\%pc, $latest);
 
 ### フォーム表示 #####################################################################################
@@ -80,6 +82,10 @@ print <<"HTML";
       </dl>
     </div>
 
+    <div class="box" id="page-summary" @{[ $multipleItems ? '' : 'hidden' ]}>
+      <h2><label for="page-summary-text">概要</label></h2>
+      @{[ textarea 'pageSummary', '', 'id="page-summary-text"' . ($multipleItems ? '' : ' disabled') ]}
+    </div>
     @{[ renderRecordList($records, \@itemOrder, \&renderItemFields) ]}
     <div class="box">
       <h2 class="in-toc">由来・逸話</h2>

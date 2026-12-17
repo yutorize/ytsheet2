@@ -98,6 +98,12 @@
         <div id="tags">
           <TMPL_LOOP Tags><a class="tag" href="./?type=a&tag=<TMPL_VAR URL>"><TMPL_VAR TEXT></a></TMPL_LOOP>
         </div>
+        <TMPL_IF hasPageSummary>
+          <section id="data-summary" class="box">
+            <h2><TMPL_VAR pageSummaryHeading></h2>
+            <p><TMPL_VAR pageSummary></p>
+          </section>
+        </TMPL_IF>
         <TMPL_IF magicSheetURL><p class="small"><a href="<TMPL_VAR magicSheetURL ESCAPE=HTML>">シート全体を表示</a></p></TMPL_IF>
         <TMPL_IF multipleMagics><ul class="magic-list">
           <TMPL_LOOP Magics><li><a href="#magic-<TMPL_VAR RecordAnchor>"><TMPL_VAR Icon><TMPL_VAR DivineMark><TMPL_VAR TocName></a></li></TMPL_LOOP>
