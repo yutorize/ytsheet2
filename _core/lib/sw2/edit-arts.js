@@ -17,7 +17,7 @@ window.onload = function() {
   restoreMagicClass(sheetMagicClassSelect);
   magicRecords = new RecordListEditor(document.getElementById('magic-records'), {
     setupRecord: setupMagicRecord,
-    onChange: updateMagicPageTitle,
+    onChange: updateMagicPageFields,
   });
   checkCategory();
   setSchoolItemList();
@@ -92,9 +92,10 @@ function setName(){
 
 }
 
-function updateMagicPageTitle(count){
-  document.getElementById('magic-page-title').hidden = count <= 1;
-  form.magicPageTitle.disabled = count <= 1;
+function updateMagicPageFields(count){
+  const single = count <= 1;
+  document.getElementById('magic-page-title').hidden = form.magicPageTitle.disabled = single;
+  document.getElementById('page-summary').hidden = form.pageSummary.disabled = single;
   if(form.category.value === 'magic'){ setName(); }
 }
 

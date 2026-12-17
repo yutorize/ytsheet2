@@ -18,6 +18,7 @@ sub showOtherList {
     sub      => 7,
     tags     => 8,
     hide     => 9,
+    summary  => 10,
   });
 
   ### テンプレート読み込み #############################################################################
@@ -76,6 +77,7 @@ sub showOtherList {
       AUTHOR => $pc->{author},
       CATEGORY => $categoryName->($pc->{category}),
       SUB => $subcategory,
+      SUMMARY => trim($pc->{summary} // ''),
       TAGS => renderTagLinks($pc->{tags}),
       DATE => renderUpdateTime($pc->{date}),
       HIDE => $pc->{hide},

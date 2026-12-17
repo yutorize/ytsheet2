@@ -79,6 +79,8 @@ convertEscapedBrToNewlines(\%pc,
   ( map { "schoolMagic${_}Effect" } 1..$pc{schoolMagicNum} ),
   ( map { "skillRank${_}_effect"  } qw/B A S SS/ ),
 );
+convertEscapedBrToNewlines(\%pc, 'pageSummary') unless $::in{backupJSON};
+$pc{pageSummary} = escapeThanSign($pc{pageSummary}) if defined $pc{pageSummary};
 data::arts::upgrade(\%pc) if $::mode eq 'blanksheet' || !$pc{ver};
 my @magicOrder = $records->prepareForm(\%pc, $latest);
 
@@ -133,6 +135,10 @@ print <<"HTML";
           <dt>系統<dd>@{[ renderMagicClassFields('magic') ]} @{[ checkbox 'magicMinor','小魔法' ]}
         </dl>
         @{[ renderMagicDataCustomCheckbox('magic', 'updateMagicClass') ]}
+      </div>
+      <div class="box" id="page-summary" @{[ $multipleMagics ? '' : 'hidden' ]}>
+        <h2><label for="page-summary-text">概要</label></h2>
+        @{[ textarea 'pageSummary', '', 'id="page-summary-text"' . ($multipleMagics ? '' : ' disabled') ]}
       </div>
       @{[ renderRecordList($records, \@magicOrder, \&renderMagicFields) ]}
       <div class="box">

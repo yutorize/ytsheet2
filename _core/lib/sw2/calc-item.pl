@@ -14,7 +14,7 @@ sub dataCalc {
   if(my $formError = $records->normalizeForm(\%pc, requireLinkIds => $saving)){ error($formError); }
   my $itemNum = $records->count(\%pc);
   $pc{itemNum} = $itemNum;
-  delete $pc{pageTitle} if $itemNum == 1;
+  delete @pc{qw/pageTitle pageSummary/} if $itemNum == 1;
 
   #### カテゴリのランク正規化 --------------------------------------------------
   my @prefixes = $records->prefixes(\%pc);
@@ -24,7 +24,7 @@ sub dataCalc {
   }
 
   #### 改行を<br>に変換 --------------------------------------------------
-  convertNewlinesToBrTag(\%pc, 'description', map { "${_}effects" } @prefixes);
+  convertNewlinesToBrTag(\%pc, 'description', 'pageSummary', map { "${_}effects" } @prefixes);
   
   #### 保存処理でなければここまで --------------------------------------------------
   if(!$::mode_save){ return %pc; }
@@ -38,7 +38,9 @@ sub dataCalc {
   my $forbidden = $pc{forbidden} // '';
   $NL{type} = $pc{magic} ? '[ma]' : '';
   $NL{author}  = normalizeListText($pc{author}, 25);
-  $NL{summary} = normalizeListText($pc{summary}, 35);
+  $NL{summary} = $itemNum > 1
+    ? formatListPageSummary($pc{pageSummary}, $forbidden)
+    : normalizeListText($pc{summary}, 35);
   $NL{price}   = normalizeListText($pc{price}, 25);
   # 秘匿シートの製作時期は、従来どおり先頭アイテムの値を一覧に出す。
   my @agePrefixes = $forbidden ne '' ? ('') : @prefixes;

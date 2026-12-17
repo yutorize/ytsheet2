@@ -1870,6 +1870,10 @@ body[data-sheet-type="item"] {
     }
   }
 
+  textarea[name="pageSummary"] {
+    height: 6em;
+    padding: 2px;
+  }
   textarea[name$="effects"],
   textarea[name="description"] {
     height: 16em;

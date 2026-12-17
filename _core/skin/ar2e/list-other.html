@@ -26,6 +26,7 @@
             <th class="author"><a href="./?type=d<TMPL_VAR qLinks ESCAPE=HTML>&amp;sort=author">データ製作者</a>
             <th class="category"><span>大分類</span>
             <th class="sub"><span>小分類</span>
+            <th class="summary"><span>概要</span>
             <th class="date"><a href="./?type=d<TMPL_VAR qLinks ESCAPE=HTML>&amp;sort=date">更新日時</a>
           </thead>
           <tbody>
@@ -34,6 +35,7 @@
             <td class="author"><TMPL_VAR AUTHOR>
             <td class="category"><TMPL_VAR CATEGORY>
             <td class="sub"><TMPL_VAR SUB>
+            <td class="summary"><TMPL_VAR SUMMARY>
             <td class="tags"><TMPL_VAR TAGS></td>
             <td class="date"><div><TMPL_VAR DATE></div>
           </TMPL_LOOP>

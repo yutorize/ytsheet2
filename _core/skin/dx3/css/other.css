@@ -10,6 +10,10 @@
   text-shadow: 0 0 3px var(--bg-color);
 }
 
+#data-summary {
+  margin: .5em 0 1em;
+}
+
 .record-links {
   display: flex;
   flex-wrap: wrap;
