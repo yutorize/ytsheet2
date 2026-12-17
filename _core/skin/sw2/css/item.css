@@ -100,8 +100,6 @@ article:not(:has(.item-page-title)) .item-name {
 ---------------------------------------------------------------------------------------------------- */
 #data-summary {
   margin: .5em 0 1em;
-  padding: .5em 1em;
-  overflow-wrap: anywhere;
 }
 
 .item-list {

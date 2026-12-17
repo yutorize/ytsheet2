@@ -159,7 +159,10 @@ main nav {
   .category { grid-area: CATEGORY; }
   .sub      { grid-area: SUB; }
   .summary  { grid-area: SUMMARY; }
-  :is(.category, .sub, .author, .summary) { overflow-wrap: anywhere; }
+  td:is(.sub, .summary) {
+    font-size: 85%;
+    line-height: 1.3;
+  }
   td.summary { text-align: left; }
 }
 @media screen and (width <= 735px){
