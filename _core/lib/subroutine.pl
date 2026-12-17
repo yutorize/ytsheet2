@@ -944,6 +944,14 @@ sub normalizeListText {
   return defined($max) ? truncateListText($text, $max) : $text;
 }
 
+sub formatListPageSummary {
+  my ($summary, $forbidden) = @_;
+  return '' if $forbidden || !defined $summary;
+  my $text = unescapeTagsLines($summary);
+  $text =~ s/&lt;br&gt;|<[^>]*>/ /gi;
+  return escapeThanSign(normalizeListText($text, 35, sub { $_[0] =~ s/\s+/ /gr }));
+}
+
 sub normalizeListName {
   my ($name, $aka, $max) = @_;
   $name //= '';

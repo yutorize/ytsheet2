@@ -12,7 +12,7 @@ require $set::data_items;
 my $records = itemRecordList();
 my $itemLinkId;
 (my $pcRef, my $SHEET) = setupViewBase(
-  unescapeLinesKeys => ['description'],
+  unescapeLinesKeys => ['description', 'pageSummary'],
   unescapeLinesRe => qr/^(?:item[0-9]+_)?effects$/,
   unescapeSkipKeys => [$records->orderKey()],
   nameSub => sub {
@@ -36,6 +36,7 @@ setRecordViewParams($SHEET, $itemLinkId, $pc{itemName});
 ### 閲覧禁止データのマスク --------------------------------------------------
 sub maskPcData {
   my ($pc, $forbidden) = @_;
+  delete @$pc{qw/pageSummary head_pageSummary/};
   if($forbidden ne 'battle'){
     $pc->{tags} = '';
     $pc->{pageTitle} = '';
@@ -69,10 +70,12 @@ my $multipleItems = $itemCount > 1;
 my $sheetURL = $pc{modeDownload} || ($pc{forbiddenMode} && $pc{forbidden} eq 'all')
   ? undef : sheetViewURL();
 
-if($multipleItems){
-  $SHEET->param(multipleItems => 1);
-  $SHEET->param(itemPageTitle => renderCharacterName(itemSheetName(\%pc)));
-}
+$SHEET->param(
+  multipleItems => $multipleItems,
+  hasPageSummary => $multipleItems && (length($pc{pageSummary} // '') || defined $pc{head_pageSummary}),
+  pageSummaryHeading => $pc{head_pageSummary} // '概要',
+);
+$SHEET->param(itemPageTitle => renderCharacterName(itemSheetName(\%pc))) if $multipleItems;
 if(defined($itemLinkId) && defined($sheetURL)){
   $SHEET->param(itemSheetURL => $sheetURL);
 }

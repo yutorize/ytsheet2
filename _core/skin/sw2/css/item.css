@@ -98,6 +98,10 @@ article:not(:has(.item-page-title)) .item-name {
 
 /* // Item-List
 ---------------------------------------------------------------------------------------------------- */
+#data-summary {
+  margin: .5em 0 1em;
+}
+
 .item-list {
   display: flex;
   flex-wrap: wrap;
