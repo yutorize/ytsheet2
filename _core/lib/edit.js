@@ -1056,6 +1056,14 @@ function resizeTextarea(textarea) {
 
 const autosizeSelector = '.autosize textarea, textarea.autosize';
 const autoHeights = new WeakMap();
+const initialAutosizeObserver = new ResizeObserver((entries, observer) => {
+  for (const { target, contentRect } of entries) {
+    if (contentRect.width === 0) continue;
+
+    observer.unobserve(target);
+    autosizeUpdate(target);
+  }
+});
 
 function autosizeUpdate(textarea) {
   if (autoHeights.get(textarea) !== textarea.style.height) return;
@@ -1068,7 +1076,7 @@ function initAutosize(textarea) {
   if (autoHeights.has(textarea)) return;
 
   autoHeights.set(textarea, textarea.style.height);
-  autosizeUpdate(textarea);
+  initialAutosizeObserver.observe(textarea);
 
   const onInput = () => autosizeUpdate(textarea);
   textarea.addEventListener('input', onInput);
@@ -1077,6 +1085,7 @@ function initAutosize(textarea) {
     if (autoHeights.get(textarea) === textarea.style.height) return;
 
     autoHeights.set(textarea, null);
+    initialAutosizeObserver.unobserve(textarea);
     textarea.removeEventListener('input', onInput);
     observer.disconnect();
   });
