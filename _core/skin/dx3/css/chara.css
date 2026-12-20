@@ -473,6 +473,7 @@
       font-size: 90%;
       .relation{ width: 5.2em; } /* 関係 */
       .name    { width:  10em; } /* 名前 */
+      .state   { width: 3.2em; } /* 状態 */
     }
     > tbody {
       font-size: 90%;
@@ -542,13 +543,18 @@
     content: attr(data-state);
     display: inline-block;
     transform: scaleY(1.2);
+    @media screen and (width <= 735px){
+      margin: -10%;
+      transform: scale(0.8, 1.2);
+    }
   }
   &[data-state="ロイス"]  { background: hsla(120,100%,50%,0.05); }
   &[data-state="タイタス"]{ background: hsla(200,100%,50%,0.3); font-weight: bold; }
   &[data-state="昇華"]    { background: hsla( 50,100%,50%,0.3); font-weight: bold; }
 }
 #lois table tbody td.sperior span[data-state] {
-  padding-left: calc(1em + 2px);
+  --S-width: calc(1ch + 2px);
+  padding-left: var(--S-width);
   &::before {
     content: "S";
     position: absolute;
@@ -556,12 +562,12 @@
     display: grid;
     place-items: center;
     transform: scale(1.2);
-    width: 1em;
+    width: var(--S-width);
     font-weight: bold;
   }
-  &[data-state="ロイス"]  { background: linear-gradient(to right,hsla(0,100%,50%,0.3) 1.1em, hsla(120,100%,50%,0.05) 1.1em); }
-  &[data-state="タイタス"]{ background: linear-gradient(to right,hsla(0,100%,50%,0.3) 1.1em, hsla(200,100%,50%,0.3 ) 1.1em); }
-  &[data-state="昇華"]    { background: linear-gradient(to right,hsla(0,100%,50%,0.3) 1.1em, hsla( 50,100%,50%,0.3 ) 1.1em); }
+  &[data-state="ロイス"]  { background: linear-gradient(to right,hsla(0,100%,50%,0.3) var(--S-width), hsla(120,100%,50%,0.05) var(--S-width)); }
+  &[data-state="タイタス"]{ background: linear-gradient(to right,hsla(0,100%,50%,0.3) var(--S-width), hsla(200,100%,50%,0.3 ) var(--S-width)); }
+  &[data-state="昇華"]    { background: linear-gradient(to right,hsla(0,100%,50%,0.3) var(--S-width), hsla( 50,100%,50%,0.3 ) var(--S-width)); }
 }
 #lois table:not(:has(td.color:not(:empty))) .color {
   display: none;
