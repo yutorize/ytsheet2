@@ -259,13 +259,13 @@ print <<"HTML";
       <div class="annotate"><a href="https://karasuba-sei.biz/officialsite/?p=149#index_id2" target="_blank">⇒クラン用マギの一覧（サポートハブ）</a></div>
     </div>
 
-    <details class="box" id="free-note" @{[$pc{freeNote}?'open':'']}>
+    <details class="box autosize" id="free-note" @{[$pc{freeNote}?'open':'']}>
       <summary>その他メモ</summary>
       @{[ textarea 'freeNote' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeNote\')">最新のメモを適用する</button>' : '' ]}
     </details>
 
-    <details class="box" id="free-history" @{[$pc{freeHistory}?'open':'']}>
+    <details class="box autosize" id="free-history" @{[$pc{freeHistory}?'open':'']}>
       <summary>履歴（自由記入）</summary>
       @{[ textarea 'freeHistory' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeHistory\')">最新の履歴（自由記入）を適用する</button>' : '' ]}

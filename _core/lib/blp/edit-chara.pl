@@ -209,7 +209,7 @@ print <<"HTML";
         <dl class="box"><dt>使用武器  <dd>@{[input "weapon"]}    <dd>@{[input "weaponNote",'','','placeholder="備考"']}</dl>
       </div>
 
-      <dl id="scar" class="box">
+      <dl id="scar" class="box autosize">
         <dt class="in-toc">傷号
         <dd>@{[input "scarName",'','scarCheck']}
         <dd>@{[ textarea 'scarNote', '', 'placeholder="設定" rows="3"' ]}
@@ -435,13 +435,13 @@ print <<"HTML";
       </table>
     </div>
 
-    <details class="box" id="free-note" @{[$pc{freeNote}?'open':'']}>
+    <details class="box autosize" id="free-note" @{[$pc{freeNote}?'open':'']}>
       <summary class="in-toc">容姿・経歴・その他メモ</summary>
       @{[ textarea 'freeNote' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeNote\')">最新のメモを適用する</button>' : '' ]}
     </details>
 
-    <details class="box" id="free-history" @{[$pc{freeHistory}?'open':'']}>
+    <details class="box autosize" id="free-history" @{[$pc{freeHistory}?'open':'']}>
       <summary class="in-toc">履歴（自由記入）</summary>
       @{[ textarea 'freeHistory' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeHistory\')">最新の履歴（自由記入）を適用する</button>' : '' ]}

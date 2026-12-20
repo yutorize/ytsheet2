@@ -513,11 +513,12 @@
 }
 
 #items textarea {
-  height: 20em;
+  --textarea-base-height: 4em;
 }
 
 #cashbook textarea {
-  height: 16em;
+  --textarea-base-height: 4em;
+  --textarea-max-height: 16em;
 }
 #cashbook-total-value {
   font-size: 120%;
