@@ -286,6 +286,9 @@ function calcEffect() {
             exps['effect'] += -5;
           }
         }
+        if(type === 'break'){
+          exps['effect'] += 15; //ブレイクエフェクトは+15（取得30）
+        }
         else{
           free++; //任意習得エフェクトの数（コンストラクション用）
         }
@@ -297,6 +300,7 @@ function calcEffect() {
     if     (type == 'easy'      ){ bg.backgroundImage = 'linear-gradient(to right,hsla(120,100%, 50%,0.2),transparent)'; }
     else if(type == 'auto'      ){ bg.backgroundImage = 'linear-gradient(to right,hsla(200,100%, 50%,0.2),transparent)'; }
     else if(type == 'auto-dlois'){ bg.backgroundImage = 'linear-gradient(to right,hsla(  0,100%, 50%,0.2),transparent)'; }
+    else if(type == 'break'     ){ bg.backgroundImage = 'linear-gradient(to right,hsla( 30,100%, 50%,0.2),transparent)'; }
     else if(type == 'enemy'     ){ bg.backgroundImage = 'linear-gradient(to right,hsla(270,100%, 50%,0.2),transparent)'; }
     else { bg.backgroundImage = ''; }
   }
