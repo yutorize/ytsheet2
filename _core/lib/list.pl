@@ -653,7 +653,8 @@ sub makePager {
   my $count      = $args{count};
   my $page       = $args{page};
   my $enabled    = $args{enabled};
-  my $queryBase = $args{queryBase}.($::in{sort} ? "&sort=$::in{sort}" : '');
+  my $queryBase = $args{queryBase};
+  $queryBase .= '&sort='.uri_escape_utf8($::in{sort}) if $::in{sort};
 
   return '' if !$set::pagemax;
   return '' if $indexMode && !$paginateIndex;
