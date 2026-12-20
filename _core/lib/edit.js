@@ -1073,10 +1073,12 @@ function autosizeUpdate(textarea) {
 }
 
 function initAutosize(textarea) {
+  if (autoHeights.get(textarea) === null) return;
+
+  initialAutosizeObserver.observe(textarea);
   if (autoHeights.has(textarea)) return;
 
   autoHeights.set(textarea, textarea.style.height);
-  initialAutosizeObserver.observe(textarea);
 
   const onInput = () => autosizeUpdate(textarea);
   textarea.addEventListener('input', onInput);
@@ -1097,6 +1099,24 @@ function initAutosize(textarea) {
 }
 
 document.querySelectorAll(autosizeSelector).forEach(initAutosize);
+
+new MutationObserver(records => {
+  for (const { addedNodes, removedNodes } of records) {
+    for (const node of removedNodes) {
+      if (!(node instanceof Element) || form.contains(node)) continue;
+
+      if (node.matches('textarea')) initialAutosizeObserver.unobserve(node);
+      node.querySelectorAll('textarea').forEach(textarea => initialAutosizeObserver.unobserve(textarea));
+    }
+
+    for (const node of addedNodes) {
+      if (!(node instanceof Element) || !form.contains(node)) continue;
+
+      if (node.matches(autosizeSelector)) initAutosize(node);
+      node.querySelectorAll(autosizeSelector).forEach(initAutosize);
+    }
+  }
+}).observe(form, { childList: true, subtree: true });
 
 // 表示／非表示 ----------------------------------------
 function view(viewId){
