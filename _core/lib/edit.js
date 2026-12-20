@@ -366,13 +366,19 @@ async function setNewestHistoryData(){
   }
 }
 async function setNewestValue(name){
-  form[name].value = newestData[name]
-                   ? newestData[name]
-                      .replace(/&amp;/g,'&')
-                      .replace(/&lt;/g,'<')
-                      .replace(/&gt;/g,'>')
-                      .replace(/<br>/g,'\n')
-                   : '';
+  const field = form[name];
+  const value = newestData[name];
+  field.value = value
+    ? value
+      .replace(/&amp;/g,'&')
+      .replace(/&lt;/g,'<')
+      .replace(/&gt;/g,'>')
+      .replace(/<br>/g,'\n')
+    : '';
+
+  if (autoHeights.get(field) != null) {
+    autosizeResizeObserver.observe(field);
+  }
 }
 
 // チャットパレット ----------------------------------------
@@ -1056,7 +1062,7 @@ function resizeTextarea(textarea) {
 
 const autosizeSelector = '.autosize textarea, textarea.autosize';
 const autoHeights = new WeakMap();
-const initialAutosizeObserver = new ResizeObserver((entries, observer) => {
+const autosizeResizeObserver = new ResizeObserver((entries, observer) => {
   for (const { target, contentRect } of entries) {
     if (contentRect.width === 0) continue;
 
@@ -1075,7 +1081,7 @@ function autosizeUpdate(textarea) {
 function initAutosize(textarea) {
   if (autoHeights.get(textarea) === null) return;
 
-  initialAutosizeObserver.observe(textarea);
+  autosizeResizeObserver.observe(textarea);
   if (autoHeights.has(textarea)) return;
 
   autoHeights.set(textarea, textarea.style.height);
@@ -1087,7 +1093,7 @@ function initAutosize(textarea) {
     if (autoHeights.get(textarea) === textarea.style.height) return;
 
     autoHeights.set(textarea, null);
-    initialAutosizeObserver.unobserve(textarea);
+    autosizeResizeObserver.unobserve(textarea);
     textarea.removeEventListener('input', onInput);
     observer.disconnect();
   });
@@ -1105,8 +1111,8 @@ new MutationObserver(records => {
     for (const node of removedNodes) {
       if (!(node instanceof Element) || form.contains(node)) continue;
 
-      if (node.matches('textarea')) initialAutosizeObserver.unobserve(node);
-      node.querySelectorAll('textarea').forEach(textarea => initialAutosizeObserver.unobserve(textarea));
+      if (node.matches('textarea')) autosizeResizeObserver.unobserve(node);
+      node.querySelectorAll('textarea').forEach(textarea => autosizeResizeObserver.unobserve(textarea));
     }
 
     for (const node of addedNodes) {
