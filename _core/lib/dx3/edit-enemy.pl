@@ -791,6 +791,7 @@ sub renderDataList {
     <option value="80%">
     <option value="100%">
     <option value="120%" class="percent120">
+    <option value="120%、過負荷">
     <option value="Dロイス">
     <option value="リミット">
     <option value="RB">

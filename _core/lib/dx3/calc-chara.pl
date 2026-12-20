@@ -98,6 +98,9 @@ sub dataCalc {
             $pc{expUsedEffect} += -5;
           }
         }
+        if($type eq 'break'){
+          $pc{expUsedEffect} += 15; #ブレイクエフェクトは取得+15点（30点）
+        }
         else {
           $pc{fpUsedEffect}++;
         }

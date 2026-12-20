@@ -710,7 +710,7 @@
   font-style: normal;
   font-weight: bold;
   line-height: 1;
-  color: hsl(200,30%,50%);
+  color: hsl(200,30%,60%);
   white-space: nowrap;
   &::before {
     content: '自動';
@@ -722,7 +722,7 @@
   font-size: 0.66em;
   font-weight: bold;
   font-style: normal;
-  color: hsl(0,30%,50%);
+  color: hsl(0,70%,60%);
   &::before {
     display: block;
     content: '自動';
@@ -732,7 +732,20 @@
     content: 'Ｄロイス';
     display: block;
     margin: 0 -1em;
-    transform: scaleX(0.8);
+    transform: scaleX(0.75);
+  }
+}
+.ef-break {
+  display: block;
+  margin: -1em;
+  transform: scale(0.6, 1);
+  font-style: normal;
+  font-weight: bold;
+  line-height: 1;
+  color: hsl(30,80%,50%);
+  &::before {
+    content: 'BREAK';
+    display: block;
   }
 }
 .ef-easy {
@@ -742,14 +755,14 @@
   font-style: normal;
   font-weight: bold;
   line-height: 1;
-  color: hsl(100,30%,50%);
+  color: hsl(100,50%,50%);
   &::before {
     content: 'EA';
     display: block;
   }
   &::after {
-    content: 'SY';
     display: block;
+    content: 'SY';
   }
 }
 .ef-enemy {
@@ -759,7 +772,7 @@
   font-style: normal;
   font-weight: bold;
   line-height: 1;
-  color: hsl(270,30%,50%);
+  color: hsl(270,90%,70%);
   &:before {
     content: 'ENE';
     display: block;

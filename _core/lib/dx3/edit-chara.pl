@@ -553,7 +553,7 @@ print <<"HTML";
                   <td>@{[input "effect${num}Restrict",'','','placeholder="制限" list="list-restrict"']}
                 <tr><td colspan="9">
                   <div>
-                    <b>種別</b><select name="effect${num}Type" oninput="calcEffect()">@{[ option "effect${num}Type",'auto=>自動取得','auto-dlois=>自動取得:Dロイス','easy=>イージー','enemy=>エネミー' ]}</select>
+                    <b>種別</b><select name="effect${num}Type" oninput="calcEffect()">@{[ option "effect${num}Type",'auto=>自動取得','auto-dlois=>自動取得:Dロイス','break=>ブレイク','easy=>イージー','enemy=>エネミー' ]}</select>
                     <b class="small">経験点修正</b>@{[input "effect${num}Exp",'number','calcEffect']}
                     <b>効果</b>@{[input "effect${num}Note"]}
                   </div>
