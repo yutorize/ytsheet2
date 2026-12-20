@@ -1555,7 +1555,7 @@ print <<HTML;
         <dd>@{[ radio "fellowRewardCheck","","0","不要" ]}
       </dl>
     </div>
-    <div class="box" id="f-profile">
+    <div class="box autosize" id="f-profile">
       <h2>自己紹介</h2>
       @{[ textarea 'fellowProfile' ]}
     </div>
@@ -1626,7 +1626,7 @@ print <<HTML;
       </tr>
     </table>
     </div>
-    <div class="box" id="f-note">
+    <div class="box autosize" id="f-note">
       <h2>備考</h2>
       @{[ textarea 'fellowNote' ]}
     </div>
