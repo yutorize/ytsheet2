@@ -82,12 +82,12 @@ print <<"HTML";
       </dl>
     </div>
 
-    <div class="box" id="page-summary" @{[ $multipleItems ? '' : 'hidden' ]}>
+    <div class="box autosize" id="page-summary" @{[ $multipleItems ? '' : 'hidden' ]}>
       <h2><label for="page-summary-text">概要</label></h2>
       @{[ textarea 'pageSummary', '', 'id="page-summary-text"' . ($multipleItems ? '' : ' disabled') ]}
     </div>
     @{[ renderRecordList($records, \@itemOrder, \&renderItemFields) ]}
-    <div class="box">
+    <div class="box autosize">
       <h2 class="in-toc">由来・逸話</h2>
       @{[ textarea 'description' ]}
     </div>
@@ -127,7 +127,7 @@ sub renderItemFields ($prefix) {
       <dl><dt>製作時期<dd>@{[ input "${prefix}age",'text','','list="list-age"' ]}</dl>
       <dl><dt>概要    <dd>@{[ input "${prefix}summary" ]}</dl>
       <h3>効果</h3>
-      @{[ textarea "${prefix}effects" ]}
+      @{[ textarea "${prefix}effects",'','class="autosize"' ]}
       <h4>武器データ</h4>
       <table class="input-arms-data" id="$weapon-table" data-arms="$weapon">
         <thead>

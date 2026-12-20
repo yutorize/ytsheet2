@@ -1038,6 +1038,57 @@ function selectInputCheck(select){
   input.name = isFreeInput ? name : name+'Free';
 }
 
+// 入力欄拡張 ----------------------------------------
+function resizeTextarea(textarea) {
+  const previousOverflowY = textarea.style.overflowY;
+
+  textarea.style.overflowY = 'hidden';
+  textarea.style.height = 'auto';
+
+  const style = getComputedStyle(textarea);
+  const borderHeight =
+    parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+  const requiredHeight = textarea.scrollHeight + borderHeight;
+
+  textarea.style.height = `min(${requiredHeight}px, var(--textarea-max-height), var(--autosize-limit))`;
+  textarea.style.overflowY = previousOverflowY;
+}
+
+const autosizeSelector = '.autosize textarea, textarea.autosize';
+const autoHeights = new WeakMap();
+
+function autosizeUpdate(textarea) {
+  if (autoHeights.get(textarea) !== textarea.style.height) return;
+
+  resizeTextarea(textarea);
+  autoHeights.set(textarea, textarea.style.height);
+}
+
+function initAutosize(textarea) {
+  if (autoHeights.has(textarea)) return;
+
+  autoHeights.set(textarea, textarea.style.height);
+  autosizeUpdate(textarea);
+
+  const onInput = () => autosizeUpdate(textarea);
+  textarea.addEventListener('input', onInput);
+
+  const observer = new MutationObserver(() => {
+    if (autoHeights.get(textarea) === textarea.style.height) return;
+
+    autoHeights.set(textarea, null);
+    textarea.removeEventListener('input', onInput);
+    observer.disconnect();
+  });
+
+  observer.observe(textarea, {
+    attributes: true,
+    attributeFilter: ['style'],
+  });
+}
+
+document.querySelectorAll(autosizeSelector).forEach(initAutosize);
+
 // 表示／非表示 ----------------------------------------
 function view(viewId){
   let value = document.getElementById(viewId).style.display;

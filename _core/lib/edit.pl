@@ -1006,7 +1006,7 @@ sub renderChatPaletteForm {
               <option value="end"      @{[ $::pc{paletteInsertType} eq 'end'     ?'selected':'' ]}>プリセットの直後に挿入</option>
             </select>
           </p>
-          <textarea name="chatPalette" style="height:20em"$manualPaletteChange placeholder="例）&#13;&#10;2d6+{冒険者}+{器用}&#13;&#10;&#13;&#10;※入力がない場合、プリセットが自動的に反映されます。">$::pc{chatPalette}</textarea>
+          <textarea name="chatPalette" style="--textarea-base-height:12em;" class="autosize" $manualPaletteChange placeholder="例）&#13;&#10;2d6+{冒険者}+{器用}&#13;&#10;&#13;&#10;※入力がない場合、プリセットが自動的に反映されます。">$::pc{chatPalette}</textarea>
 
           <div class="palette-column">
           <h2>デフォルト変数 （自動的に末尾に出力されます）</h2>

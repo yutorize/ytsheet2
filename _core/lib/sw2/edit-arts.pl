@@ -136,19 +136,19 @@ print <<"HTML";
         </dl>
         @{[ renderMagicDataCustomCheckbox('magic', 'updateMagicClass') ]}
       </div>
-      <div class="box" id="page-summary" @{[ $multipleMagics ? '' : 'hidden' ]}>
+      <div class="box autosize" id="page-summary" @{[ $multipleMagics ? '' : 'hidden' ]}>
         <h2><label for="page-summary-text">概要</label></h2>
         @{[ textarea 'pageSummary', '', 'id="page-summary-text"' . ($multipleMagics ? '' : ' disabled') ]}
       </div>
       @{[ renderRecordList($records, \@magicOrder, \&renderMagicFields) ]}
-      <div class="box">
+      <div class="box autosize">
         <h2 class="in-toc">由来・逸話など</h2>
         @{[ textarea 'magicDescription' ]}
       </div>
     </div>
     <!-- 神格 -->
     <div class="data-area in-toc" id="data-god" data-content-title="神格の詳細">
-      <div class="box input-data">
+      <div class="box input-data autosize">
         <div id="image">
           <h2>聖印の画像</h2>
           <p>
@@ -188,7 +188,7 @@ print <<"HTML";
         <dl class="maxim "><dt>格言      <dd>「@{[ input "godMaxim1" ]}」<br>「@{[ input "godMaxim2" ]}」<br>「@{[ input "godMaxim3" ]}」</dl>
         <dl class="deity "><dt>備考      <dd>@{[ textarea 'godNote', '', 'placeholder="他神との関係やその他逸話、データの諸注意などなんでも"' ]}</dl>
       </div>
-      <div class="box input-data">
+      <div class="box input-data autosize">
         @{[ map {
           my $lv = $_;
           <<~"HTML";
@@ -205,14 +205,14 @@ print <<"HTML";
           HTML
         } (2,4,7,10,13) ]}
       </div>
-      <details class="box" $open{godQnA}>
+      <details class="box autosize" $open{godQnA}>
         <summary class="in-toc">Ｑ＆Ａ</summary>
         @{[ textarea 'godQnA' ]}
       </details>
     </div>
     <!-- 流派 -->
     <div class="data-area in-toc" id="data-school" data-content-title="流派の詳細">
-      <div class="box input-data">
+      <div class="box input-data autosize">
         <dl class="name  "><dt>名称      <dd>【@{[ input 'schoolName','',"setName" ]}】</dl>
         <dl class="area  "><dt>地域      <dd>@{[ input 'schoolArea','','','placeholder="大陸・地方など"' ]}</dl>
         <dl class="req   "><dt>入門条件  <dd>@{[ input 'schoolReq','','','list="list-school-req"' ]}</dl>
@@ -252,7 +252,7 @@ print <<"HTML";
           </table>
         </dl>
       </div>
-      <details class="box" $open{schoolArts}>
+      <details class="box autosize" $open{schoolArts}>
         <summary class="in-toc">流派秘伝</summary>
         @{[ textarea 'schoolArtsNote', '', 'placeholder="流派秘伝全体の注釈（あれば）"' ]}
         <hr style="margin:0">
@@ -281,7 +281,7 @@ print <<"HTML";
         </div>
       @{[ renderAddDelButtons('school-arts') ]}
       </details>
-      <details class="box" $open{schoolMagic}>
+      <details class="box autosize" $open{schoolMagic}>
         <summary class="in-toc">流派秘伝魔法</summary>
         @{[ textarea 'schoolMagicNote', '', 'placeholder="流派秘伝魔法全体の注釈（あれば）"' ]}
         <div id="school-magic-list">
@@ -306,14 +306,14 @@ print <<"HTML";
         </div>
         @{[ renderAddDelButtons('school-magic') ]}
       </details>
-      <details class="box" $open{schoolQnA}>
+      <details class="box autosize" $open{schoolQnA}>
         <summary class="in-toc">Ｑ＆Ａ</summary>
         @{[ textarea 'schoolQnA' ]}
       </details>
     </div>
     <!-- 特殊能力 -->
     <div class="data-area in-toc" id="data-skill" data-content-title="基本データ">
-      <div class="box input-data base">
+      <div class="box input-data base autosize">
         <dl class="name">
           <dt>名称
           <dd>「@{[ input 'skillName','','setName' ]}」
@@ -347,7 +347,7 @@ print <<"HTML";
             @{[ radios 'skillRankMode','checkRankMode','0=>ランク分けなし','1=>ランク分けあり' ]}
         </dl>
       </div>
-      <div class="details box">
+      <div class="details box autosize">
         <h2 class="in-toc" data-content-title="詳細"><span class="for-ranks">ランクごとの</span>詳細</h2>
         <dl class="ranks">
         @{[ map {
@@ -403,7 +403,7 @@ sub renderMagicFields ($recordPrefix) {
     <dl class="level"><dt>習得レベル<dd>@{[ input "${prefix}Level",'','', 'maxlength="6"' ]}</dl>
     @{[ renderMagicDataInputs($prefix) ]}
     <dl class="summary"><dt>概要<dd>@{[ input "${prefix}Summary" ]}</dl>
-    <dl class="effect"><dt>効果<dd>@{[ textarea "${prefix}Effect" ]}</dl>
+    <dl class="effect"><dt>効果<dd>@{[ textarea "${prefix}Effect",'','class="autosize"' ]}</dl>
   HTML
 }
 
