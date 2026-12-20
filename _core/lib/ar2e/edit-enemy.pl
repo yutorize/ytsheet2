@@ -172,11 +172,11 @@ print <<"HTML";
       @{[ renderAddDelButtons('attack') ]}
     </div>
 
-    <div class="box" id="skills">
+    <div class="box autosize" id="skills">
       <h2 class="in-toc">エネミースキル</h2>
       @{[ textarea "skills" ]}
     </div>
-    <div class="box" id="description">
+    <div class="box autosize" id="description">
       <h2 class="in-toc">解説</h2>
       @{[ textarea "description" ]}
     </div>
