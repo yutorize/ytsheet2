@@ -109,7 +109,7 @@ print <<"HTML";
         <dl><dt>小分類<dd>@{[ input 'miscSubcategory', 'text', '', 'aria-label="小分類"' ]}</dl>
       </fieldset>
     </div>
-    <div class="box" id="page-summary" @{[ $single ? 'hidden' : '' ]}>
+    <div class="box autosize" id="page-summary" @{[ $single ? 'hidden' : '' ]}>
       <h2><label for="page-summary-text">概要</label></h2>
       @{[ textarea 'pageSummary', '', 'id="page-summary-text"' . ($single ? ' disabled' : '') ]}
     </div>
@@ -153,7 +153,7 @@ sub renderOtherFields {
       @{[ map { renderOtherFieldRow("${prefix}data".($_ + 1), $rows[$_]) } 0 .. $#rows ]}
     </div>
     <button type="button" data-add-field hidden>項目を追加</button>
-    <dl class="data-note">
+    <dl class="data-note autosize">
       <dt><label for="$noteId">$noteHeading</label>
       <dd>@{[ textarea $noteId, '', qq|id="$noteId"| ]}
     </dl>

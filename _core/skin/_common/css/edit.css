@@ -95,6 +95,17 @@ fieldset {
   border-style: solid;
 }
 
+:root {
+  --autosize-limit: calc(100vh - 20vh - 300px);
+  --textarea-padding: 0;
+  --textarea-base-height: 2em;
+  --textarea-max-height: 28em;
+}
+textarea.autosize,
+.autosize textarea {
+  min-height: calc(var(--textarea-base-height) + var(--textarea-padding) * 2);
+}
+
 /* // フォーム設定
 ---------------------------------------------------------------------------------------------------- */
 html {
@@ -644,6 +655,8 @@ article > form > hr {
 /* // ボックス
 ---------------------------------------------------------------------------------------------------- */
 .box {
+  --input-padding: 2px;
+  --textarea-padding: var(--input-padding);
   & input[type="text"],
   & input[type="url"],
   & input[type="number"],
@@ -652,7 +665,7 @@ article > form > hr {
     width: calc(100% - 4px);
     min-width: 3em;
     margin: 2px;
-    padding: 2px;
+    padding: var(--input-padding);
   }
   & input[type="text"],
   & input[type="url"],
@@ -1064,7 +1077,7 @@ input[type="number"] {
   padding-bottom: 0;
   > textarea {
     display: block;
-    height: 18em;
+    --textarea-base-height: 4em;
   }
 }
 #history {

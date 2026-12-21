@@ -176,6 +176,12 @@ body:not(.gospel-bullet) .gospel-only {
   grid-template-rows: auto auto;
 }
 
+.partner-promise textarea {
+  display: block;
+  --textarea-base-height: 2em;
+  --textarea-max-height: 6em;
+}
+
 .partner-table input[readonly] {
   border-color: transparent;
   background: rgba(125,125,125,0.2);

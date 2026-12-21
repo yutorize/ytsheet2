@@ -371,7 +371,7 @@ print <<"HTML";
       </ul>
     </details>
 
-    <details class="box box-union" id="items" $open{item}>
+    <details class="box box-union autosize" id="items" $open{item}>
       <summary class="in-toc">装備</summary>
       <div class="box" id="weapon">
         <table class="edit-table no-border-cells" id="weapon-table">
@@ -553,7 +553,7 @@ print <<"HTML";
                   DD
                 } 1 .. 5 ]}
               </dl>
-              <div class="combo-note">@{[ textarea "combo${num}Note", '', 'rows="3" placeholder="解説"' ]}</div>
+              <div class="combo-note autosize">@{[ textarea "combo${num}Note", '', 'rows="3" placeholder="解説"' ]}</div>
               <div class="combo-other">@{[ checkbox "combo${num}Manual",'技能レベル・能力値を自動挿入しない',"calcCombo(${num})" ]}
               @{[ checkbox "combo${num}DBManual",'侵蝕ダイスボーナスを自動挿入しない',"calcCombo(${num})" ]}
               <span class="button" onclick="addCombo($num)">コンボ複製</span></div>
@@ -565,7 +565,7 @@ print <<"HTML";
       @{[ renderAddDelButtons('combo') ]}
     </details>
 
-    <details class="box" id="free-note" @{[ $pc{freeNote} ? 'open' : '' ]}>
+    <details class="box autosize" id="free-note" @{[ $pc{freeNote} ? 'open' : '' ]}>
       <summary class="in-toc">解説・戦闘プランなど</summary>
       @{[ textarea 'freeNote' ]}
     </details>

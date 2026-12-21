@@ -250,7 +250,7 @@ print <<"HTML";
       <dl><dt>コア部位<dd>@{[ input 'coreParts','','','list="list-of-core-part"' ]}</dl>
       <datalist id="list-of-core-part"></datalist>
     </div>
-    <div class="box">
+    <div class="box autosize">
       <h2 class="in-toc">特殊能力</h2>
       @{[ textarea 'skills' ]}
       <div class="annotate">
@@ -296,7 +296,7 @@ print <<"HTML";
       </div>
       @{[ renderAddDelButtons('loots') ]}
     </div>
-    <div class="box">
+    <div class="box autosize">
       <h2 class="in-toc">解説</h2>
       @{[ textarea 'description' ]}
     </div>
