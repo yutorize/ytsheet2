@@ -314,7 +314,7 @@ print <<"HTML";
               <dt>相手への感情2<dd>@{[ input 'toPartner1Emotion2','','','list="list-emotion2"' ]}
             </dl>
         </dl>
-        <dl class="partner-promise">
+        <dl class="partner-promise autosize">
           <dt>最初の<br>思い出
           <dd>@{[ textarea 'partner1Memory' ]}
         </dl>
@@ -377,7 +377,7 @@ print <<"HTML";
               <dt>相手への感情2<dd>@{[ input 'toPartner2Emotion2','','','list="list-emotion2"' ]}
             </dl>
         </dl>
-        <dl class="partner-promise">
+        <dl class="partner-promise autosize">
           <dt><span class="h-only">協定</span><span class="o-only">最初の<br>思い出</span>
           <dd>@{[ textarea 'partner2Memory' ]}
         </dl>
@@ -482,13 +482,13 @@ print <<"HTML";
       @{[ renderAddDelButtons('kizuato') ]}
     </div>
 
-    <details class="box" id="free-note" @{[$pc{freeNote}?'open':'']}>
+    <details class="box autosize" id="free-note" @{[$pc{freeNote}?'open':'']}>
       <summary class="in-toc">容姿・経歴・その他メモ</summary>
       @{[ textarea 'freeNote' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeNote\')">最新のメモを適用する</button>' : '' ]}
     </details>
 
-    <details class="box" id="free-history" @{[$pc{freeHistory}?'open':'']}>
+    <details class="box autosize" id="free-history" @{[$pc{freeHistory}?'open':'']}>
       <summary class="in-toc">履歴（自由記入）</summary>
       @{[ textarea 'freeHistory' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeHistory\')">最新の履歴（自由記入）を適用する</button>' : '' ]}

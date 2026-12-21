@@ -440,6 +440,10 @@ dd.area-tags {
 #battle {
   margin-top: var(--box-v-gap);
 }
+#battle textarea {
+  display: block;
+  --textarea-max-height: 6em;
+}
 #battle #armaments tbody th,
 #battle #battle-rolls tbody th {
   border-top: unset;
@@ -682,10 +686,11 @@ dd.area-tags {
   border-top-right-radius: 0;
 }
 #items textarea {
-  height: 20em;
+  --textarea-base-height: 4em;
 }
 #cashbook textarea {
-  height: 16em;
+  --textarea-base-height: 4em;
+  --textarea-max-height: 16em;
 }
 #cashbook-total-value {
   font-size: 120%;

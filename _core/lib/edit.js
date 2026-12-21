@@ -366,13 +366,19 @@ async function setNewestHistoryData(){
   }
 }
 async function setNewestValue(name){
-  form[name].value = newestData[name]
-                   ? newestData[name]
-                      .replace(/&amp;/g,'&')
-                      .replace(/&lt;/g,'<')
-                      .replace(/&gt;/g,'>')
-                      .replace(/<br>/g,'\n')
-                   : '';
+  const field = form[name];
+  const value = newestData[name];
+  field.value = value
+    ? value
+      .replace(/&amp;/g,'&')
+      .replace(/&lt;/g,'<')
+      .replace(/&gt;/g,'>')
+      .replace(/<br>/g,'\n')
+    : '';
+
+  if (autoHeights.get(field) != null) {
+    autosizeResizeObserver.observe(field);
+  }
 }
 
 // チャットパレット ----------------------------------------
@@ -1037,6 +1043,86 @@ function selectInputCheck(select){
   select.name = isFreeInput ? name+'Select' : name;
   input.name = isFreeInput ? name : name+'Free';
 }
+
+// 入力欄拡張 ----------------------------------------
+function resizeTextarea(textarea) {
+  const previousOverflowY = textarea.style.overflowY;
+
+  textarea.style.overflowY = 'hidden';
+  textarea.style.height = 'auto';
+
+  const style = getComputedStyle(textarea);
+  const borderHeight =
+    parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+  const requiredHeight = textarea.scrollHeight + borderHeight;
+
+  textarea.style.height = `min(${requiredHeight}px, var(--textarea-max-height), var(--autosize-limit))`;
+  textarea.style.overflowY = previousOverflowY;
+}
+
+const autosizeSelector = '.autosize textarea, textarea.autosize';
+const autoHeights = new WeakMap();
+const autosizeResizeObserver = new ResizeObserver((entries, observer) => {
+  for (const { target, contentRect } of entries) {
+    if (contentRect.width === 0) continue;
+
+    observer.unobserve(target);
+    autosizeUpdate(target);
+  }
+});
+
+function autosizeUpdate(textarea) {
+  if (autoHeights.get(textarea) !== textarea.style.height) return;
+
+  resizeTextarea(textarea);
+  autoHeights.set(textarea, textarea.style.height);
+}
+
+function initAutosize(textarea) {
+  if (autoHeights.get(textarea) === null) return;
+
+  autosizeResizeObserver.observe(textarea);
+  if (autoHeights.has(textarea)) return;
+
+  autoHeights.set(textarea, textarea.style.height);
+
+  const onInput = () => autosizeUpdate(textarea);
+  textarea.addEventListener('input', onInput);
+
+  const observer = new MutationObserver(() => {
+    if (autoHeights.get(textarea) === textarea.style.height) return;
+
+    autoHeights.set(textarea, null);
+    autosizeResizeObserver.unobserve(textarea);
+    textarea.removeEventListener('input', onInput);
+    observer.disconnect();
+  });
+
+  observer.observe(textarea, {
+    attributes: true,
+    attributeFilter: ['style'],
+  });
+}
+
+document.querySelectorAll(autosizeSelector).forEach(initAutosize);
+
+new MutationObserver(records => {
+  for (const { addedNodes, removedNodes } of records) {
+    for (const node of removedNodes) {
+      if (!(node instanceof Element) || form.contains(node)) continue;
+
+      if (node.matches('textarea')) autosizeResizeObserver.unobserve(node);
+      node.querySelectorAll('textarea').forEach(textarea => autosizeResizeObserver.unobserve(textarea));
+    }
+
+    for (const node of addedNodes) {
+      if (!(node instanceof Element) || !form.contains(node)) continue;
+
+      if (node.matches(autosizeSelector)) initAutosize(node);
+      node.querySelectorAll(autosizeSelector).forEach(initAutosize);
+    }
+  }
+}).observe(form, { childList: true, subtree: true });
 
 // 表示／非表示 ----------------------------------------
 function view(viewId){

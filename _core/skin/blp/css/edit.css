@@ -109,6 +109,17 @@ body:not(.type-human  ) .h-only { display: none; }
   background-color: transparent;
 }
 
+#scar {
+  grid-template-rows: max-content 1fr;
+  dd {
+    align-content: start;
+  }
+  textarea {
+    display: block;
+    --textarea-max-height: 8em;
+  }
+}
+
 @media screen and (width <= 735px){
   #status {
     grid-template-columns: 1fr 2fr;
