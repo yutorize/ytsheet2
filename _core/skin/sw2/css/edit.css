@@ -1152,7 +1152,7 @@ body[data-system="sw2.0"] [data-stage="2.5"] {
 }
 
 #items textarea {
-  height: 20em;
+  --textarea-base-height: 4em;
 }
 
 #cashbook-others {
@@ -1160,7 +1160,8 @@ body[data-system="sw2.0"] [data-stage="2.5"] {
 }
 #cashbook textarea,
 #cashbook-others textarea {
-  height: 16em;
+  --textarea-base-height: 4em;
+  --textarea-max-height: 16em;
 }
 #cashbook-others div {
   margin-top: 0;
@@ -1383,9 +1384,6 @@ article > form > hr {
 #f-profile {
   margin-top: var(--box-v-gap);
 }
-#f-profile textarea {
-  height: 10em;
-}
 
 #f-actions {
   margin-top: var(--box-v-gap);
@@ -1422,9 +1420,6 @@ article > form > hr {
   min-height: auto;
   margin-top: var(--box-v-gap);
 }
-#f-note textarea {
-  height: 10em;
-}
 
 #palette-optional {
   border-top-width: 1px;
@@ -1457,7 +1452,7 @@ article > form > hr {
       width: max-content;
     }
     & textarea {
-      height: 16em;
+      --textarea-base-height: 3em;
     }
   }
 }
@@ -1701,14 +1696,9 @@ body[data-sheet-type="mons"] {
   }
 
   textarea[name="skills"] {
-    height: 16em;
-    padding: 2px;
+    --textarea-base-height: 4em;
   }
 
-  textarea[name="description"] {
-    height: 16em;
-    padding: 2px;
-  }
   div#loots-list {
     display: grid;
     grid-template-columns: 7em auto;
@@ -1868,16 +1858,6 @@ body[data-sheet-type="item"] {
     &:checked + span {
       font-weight: bold;
     }
-  }
-
-  textarea[name="pageSummary"] {
-    height: 6em;
-    padding: 2px;
-  }
-  textarea[name$="effects"],
-  textarea[name="description"] {
-    height: 16em;
-    padding: 2px;
   }
 
   @media screen and (width <= 735px){

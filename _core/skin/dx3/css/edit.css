@@ -717,6 +717,10 @@ body:not(.mode-crc) .crc-only {
 }
 #combo .combo-table .combo-note {
   padding-top: .5rem;
+
+  > textarea {
+    --textarea-max-height: 12em;
+  }
 }
 #combo .annotate {
   padding-top: .2em;
@@ -826,6 +830,9 @@ body:not(.mode-crc) .crc-only {
   #item-total-stock,
   #item-max-stock { text-wrap: nowrap; }
   
+  textarea {
+    --textarea-max-height: 8em;
+  }
 }
 @media screen and (width <= 735px){
   #items .box { overflow-x: auto; }

@@ -605,7 +605,7 @@ print <<"HTML";
     </div>
 
     <div class="box-union in-toc" id="battle" data-content-title="装備品">
-      <div class="box" id="armaments">
+      <div class="box autosize" id="armaments">
         <table class="edit-table line-tbody no-border-cells">
           <colgroup>
             <col class="head  ">
@@ -711,7 +711,7 @@ print <<"HTML";
           </tbody>
         </table>
       </div>
-      <div class="box" id="battle-rolls">
+      <div class="box autosize" id="battle-rolls">
         <table class="edit-table line-tbody no-border-cells">
           <colgroup>
             <col class="head  ">
@@ -904,7 +904,7 @@ print <<"HTML";
           <dd>@{[ checkbox 'moneyAuto', '自動計算', 'calcCash' ]}
           <dd>@{[ input 'money' ]} G
         </dl>
-        <div class="box" id="items">
+        <div class="box autosize" id="items">
           <h2 class="in-toc">携帯品・所持品</h2>
           @{[ textarea 'items', 'calcWeight()', 'placeholder="例）冒険者セット @[5]&#13;&#10;　　HPポーション @[1]&#13;&#10;　　MPポーションx2 @[2]"' ]}
           <ul class="annotate">
@@ -912,7 +912,7 @@ print <<"HTML";
             （<code>n</code>には数値を入れてください）<br>
           </ul>
         </div>
-        <details class="box" id="cashbook" @{[ $pc{cashbook} || $pc{money} =~ /^(?:自動|auto)$/i ? 'open' : '' ]}>
+        <details class="box autosize" id="cashbook" @{[ $pc{cashbook} || $pc{money} =~ /^(?:自動|auto)$/i ? 'open' : '' ]}>
           <summary class="in-toc">収支履歴</summary>
           @{[ textarea 'cashbook', 'calcCash()', 'placeholder="例）冒険者セット::-10&#13;&#10;　　HPポーション売却::+15"' ]}
           <p>
@@ -927,7 +927,7 @@ print <<"HTML";
       </div>
 
       <div id="relations">
-        <div class="box" id="geises">
+        <div class="box autosize" id="geises">
           <h2 class="in-toc">誓約</h2>
           <table class="edit-table no-border-cells" id="geises-table">
             <colgroup>
@@ -995,13 +995,13 @@ print <<"HTML";
       </div>
     </div>
 
-    <details class="box" id="free-note" @{[$pc{freeNote}?'open':'']}>
+    <details class="box autosize" id="free-note" @{[$pc{freeNote}?'open':'']}>
       <summary class="in-toc">容姿・経歴・その他メモ</summary>
       @{[ textarea 'freeNote' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeNote\')">最新のメモを適用する</button>' : '' ]}
     </details>
 
-    <details class="box" id="free-history" @{[$pc{freeHistory}?'open':'']}>
+    <details class="box autosize" id="free-history" @{[$pc{freeHistory}?'open':'']}>
       <summary class="in-toc">履歴（自由記入）</summary>
       @{[ textarea 'freeHistory' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeHistory\')">最新の履歴（自由記入）を適用する</button>' : '' ]}

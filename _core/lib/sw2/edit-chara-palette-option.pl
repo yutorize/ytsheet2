@@ -36,7 +36,7 @@ sub renderChatPaletteFormOptional {
   $html .= <<~"HTML";
       </table>
     </div>
-    <details id="palette-insert" @{[ $pc{chatPaletteInsert1} ? 'open' : '' ]}>
+    <details class="autosize" id="palette-insert" @{[ $pc{chatPaletteInsert1} ? 'open' : '' ]}>
       <summary class="header2">追加挿入</summary>
       <ul>
   HTML

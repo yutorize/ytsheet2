@@ -1251,7 +1251,7 @@ print <<"HTML";
           <dd>@{[ checkbox 'depositAuto', '自動計算', 'calcCash' ]}
           <dd>@{[ input 'deposit' ]} G
         </dl>
-        <div class="box" id="items">
+        <div class="box autosize" id="items">
           <h2 class="in-toc">所持品</h2>
           @{[ textarea 'items', '', 'onchange="changeEquipMod()"' ]}
           <ul class="annotate">
@@ -1379,7 +1379,7 @@ print <<"HTML";
         </div>
       </div>
     </div>
-    <details class="box" id="cashbook" @{[ $pc{cashbook} || $pc{money} =~ /^(?:自動|auto)$/i ? 'open' : '' ]}>
+    <details class="box autosize" id="cashbook" @{[ $pc{cashbook} || $pc{money} =~ /^(?:自動|auto)$/i ? 'open' : '' ]}>
       <summary class="in-toc">収支履歴</summary>
       @{[ textarea 'cashbook', 'calcCash()', 'placeholder="例）冒険者セット  ::-100&#13;&#10;　　剣のかけら売却::+200"' ]}
       <p>
@@ -1395,7 +1395,7 @@ print <<"HTML";
       </ul>
     </details>
 
-    <details class="box" id="cashbook-others" @{[ (grep { $pc{"cashbookOther${_}Name"} } 1 .. $pc{cashbookOtherNum}) ? 'open' : '' ]}>
+    <details class="box autosize" id="cashbook-others" @{[ (grep { $pc{"cashbookOther${_}Name"} } 1 .. $pc{cashbookOtherNum}) ? 'open' : '' ]}>
       <summary class="in-toc">収支履歴（任意の通貨・ポイント等）</summary>
       <div id="cashbook-others-list">
         @{[ renderTemplateLoop(
@@ -1421,13 +1421,13 @@ print <<"HTML";
       @{[ renderAddDelButtons('cashbook-other') ]}
     </details>
 
-    <details class="box" id="free-note" @{[$pc{freeNote}?'open':'']}>
+    <details class="box autosize" id="free-note" @{[$pc{freeNote}?'open':'']}>
       <summary class="in-toc">容姿・経歴・その他メモ</summary>
       @{[ textarea 'freeNote' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeNote\')">最新のメモを適用する</button>' : '' ]}
     </details>
 
-    <details class="box" id="free-history" @{[$pc{freeHistory}?'open':'']}>
+    <details class="box autosize" id="free-history" @{[$pc{freeHistory}?'open':'']}>
       <summary class="in-toc">履歴（自由記入）</summary>
       @{[ textarea 'freeHistory' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeHistory\')">最新の履歴（自由記入）を適用する</button>' : '' ]}
@@ -1555,7 +1555,7 @@ print <<HTML;
         <dd>@{[ radio "fellowRewardCheck","","0","不要" ]}
       </dl>
     </div>
-    <div class="box" id="f-profile">
+    <div class="box autosize" id="f-profile">
       <h2>自己紹介</h2>
       @{[ textarea 'fellowProfile' ]}
     </div>
@@ -1626,7 +1626,7 @@ print <<HTML;
       </tr>
     </table>
     </div>
-    <div class="box" id="f-note">
+    <div class="box autosize" id="f-note">
       <h2>備考</h2>
       @{[ textarea 'fellowNote' ]}
     </div>

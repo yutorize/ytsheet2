@@ -223,7 +223,7 @@ print <<"HTML";
       @{[ renderAddDelButtons('facility') ]}
     </div>
 
-    <div class="box" id="free-note">
+    <div class="box autosize" id="free-note">
       <h2 class="in-toc">設定・メモ</h2>
       @{[ textarea 'freeNote' ]}
     </div>

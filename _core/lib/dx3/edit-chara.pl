@@ -646,7 +646,7 @@ print <<"HTML";
                   DD
                 } 1 .. 5 ]}
               </dl>
-              <div class="combo-note">@{[ textarea "combo${num}Note", '', 'rows="3" placeholder="解説"' ]}</div>
+              <div class="combo-note autosize">@{[ textarea "combo${num}Note", '', 'rows="3" placeholder="解説"' ]}</div>
               <div class="combo-other">@{[ checkbox "combo${num}Manual",'技能レベル・能力値を自動挿入しない',"calcCombo(${num})" ]} <span class="button" onclick="addCombo($num)">コンボ複製</span></div>
             </div>
             ROW
@@ -656,7 +656,7 @@ print <<"HTML";
       @{[ renderAddDelButtons('combo') ]}
     </details>
 
-    <details class="box box-union" id="items" $open{item}>
+    <details class="box box-union autosize" id="items" $open{item}>
     <summary class="in-toc" data-content-title="アイテム">アイテム [<span id="exp-item">0</span>]</summary>
     <div class="box">
       <table class="edit-table no-border-cells" id="weapon-table">
@@ -773,13 +773,13 @@ print <<"HTML";
     </div>
     </details>
 
-    <details class="box" id="free-note" @{[$pc{freeNote}?'open':'']}>
+    <details class="box autosize" id="free-note" @{[$pc{freeNote}?'open':'']}>
       <summary class="in-toc">容姿・経歴・その他メモ</summary>
       @{[ textarea 'freeNote' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeNote\')">最新のメモを適用する</button>' : '' ]}
     </details>
 
-    <details class="box" id="free-history" @{[$pc{freeHistory}?'open':'']}>
+    <details class="box autosize" id="free-history" @{[$pc{freeHistory}?'open':'']}>
       <summary class="in-toc">履歴（自由記入）</summary>
       @{[ textarea 'freeHistory' ]}
       @{[ ($::in{log} || $::in{overwrite}) ? '<button type="button" class="set-newest" onclick="setNewestSingleData(\'freeHistory\')">最新の履歴（自由記入）を適用する</button>' : '' ]}
