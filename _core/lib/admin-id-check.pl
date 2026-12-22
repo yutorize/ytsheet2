@@ -25,10 +25,12 @@ if (($::in{mode} // '') eq 'admin-id-check') {
   my $pass = $is_post ? eval { decode('UTF-8', $::in{pass} // '', FB_CROAK) } : '';
   my $authorized = $is_master || ($is_post && defined($pass) && $set::masterkey && $pass eq $set::masterkey);
   my $status;
-  my $message = '';
+  my $message = $set::masterid && !$has_master_id
+    ? '設定エラー。管理ユーザーID（masterid）を _core/config.cgi の共通設定に追加してください。'
+    : '';
   if (!$has_master_id && !$set::masterkey) {
     $status = '403 Forbidden';
-    $message = '管理パスワードを設定するか、管理ユーザーID（masterid）をユーザー一覧に対応する管理者IDファイルに登録してください。';
+    $message ||= '管理パスワードを設定するか、_core/config.cgi で管理ユーザーID（masterid）を設定してください。';
   } elsif (!$authorized && $is_post) {
     $status = '403 Forbidden';
     $message = '管理パスワードが一致しないか、管理者としてログインしていません。';

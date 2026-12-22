@@ -7,7 +7,6 @@ use Digest::SHA qw(hmac_sha256_hex sha256_hex);
 use List::Util qw/max min any/;
 use Fcntl qw(:DEFAULT :flock);
 use Errno qw(EEXIST);
-use Cwd qw(abs_path);
 use File::Copy qw/move/;
 use File::Basename qw/dirname/;
 use File::Spec ();
@@ -656,20 +655,9 @@ sub createSalt {
 }
 
 ### ログイン --------------------------------------------------
-sub sharedAdminId {
-  my ($id) = @_;
-  my $userfile = abs_path($set::userfile) // $set::userfile;
-  open my $READ, '<', "$userfile.admins.cgi" or return $!{ENOENT} ? 0 : undef;
-  while (my $line = <$READ>) {
-    $line =~ s/\r?\n\z//;
-    return 1 if $line eq $id;
-  }
-  return 0;
-}
-
 sub isMasterAccount {
   my ($id) = @_;
-  return $id && $set::masterid && $id eq $set::masterid && sharedAdminId($id);
+  return $id && $set::masterid && $id eq $set::masterid && set::isSharedMasterId($id);
 }
 
 sub registrationIdRules {
@@ -686,10 +674,7 @@ sub registrationIdError {
   my %rules = registrationIdRules();
   return $rules{registrationIdHelp} unless defined $id && $id =~ /\A(?:$rules{registrationIdPattern})\z/;
   return 'そのIDは使用されています。'
-    if any { defined $_ && $_ eq $id } ($set::masterid, @set::reserved_registration_ids);
-  my $reserved = sharedAdminId($id);
-  error('500:予約されたIDを確認できませんでした。') unless defined $reserved;
-  return 'そのIDは使用されています。' if $reserved;
+    if set::isSharedMasterId($id) || any { defined $_ && $_ eq $id } ($set::masterid, @set::reserved_registration_ids);
   return '';
 }
 

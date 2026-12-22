@@ -1,14 +1,16 @@
 ################# デフォルト設定：全体 #################
 use strict;
 use utf8;
+use Errno ();
 
 package set;
 
 ## ●管理パスワード
   our $masterkey = '';
 
-## ●管理人ユーザーID (ユーザー一覧に対応する管理者IDファイルへの登録も必要)
+## ●管理ユーザーID（共通設定で指定または予約）
   our $masterid = '';
+  our @shared_master_ids = ();
 
 
 ## ●登録関係
@@ -135,5 +137,19 @@ package set;
   our $lib_json     = $::core_dir . '/lib/json.pl'; # JSON出力
 
   our $lib_admin_id_check = $::core_dir . '/lib/admin-id-check.pl'; # 管理者用ID重複チェック
+
+## 共通設定を読み込み、設置先の設定で $masterid が上書きされる前に予約IDを確定する。
+  my $shared_config = $::core_dir . '/config.cgi';
+  if (lstat $shared_config) {
+    require $shared_config;
+  } elsif (!$!{ENOENT}) {
+    die "共通設定ファイルを確認できませんでした ($shared_config): $!\n";
+  }
+  my %shared_master_ids = map { $_ => 1 } grep { defined $_ && length $_ } ($masterid, @shared_master_ids);
+
+  sub isSharedMasterId {
+    my ($id) = @_;
+    return defined $id && exists $shared_master_ids{$id};
+  }
 
 1;

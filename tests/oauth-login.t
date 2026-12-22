@@ -10,12 +10,25 @@ binmode Test::More->builder->output, ':encoding(UTF-8)';
 binmode Test::More->builder->failure_output, ':encoding(UTF-8)';
 binmode Test::More->builder->todo_output, ':encoding(UTF-8)';
 
+my $workdir = tempdir('oauth-login-XXXXXXXX', DIR => "$FindBin::Bin/..", CLEANUP => 1);
+open my $config, '>', "$workdir/config.cgi" or die $!;
+print $config <<'CONFIG';
+package set;
+our $masterid = '12345';
+our @shared_master_ids = qw(OtherSiteAdmin ReservedAdmin);
+1;
+CONFIG
+close $config or die $!;
+
 our $core_dir = "$FindBin::Bin/../_core";
-require "$core_dir/lib/config-default.pl";
+my $defaults = "$core_dir/lib/config-default.pl";
+{
+  local $core_dir = $workdir;
+  require $defaults;
+}
 require "$core_dir/lib/subroutine.pl";
 require "$core_dir/lib/oauth.pl";
 
-my $workdir = tempdir('oauth-login-XXXXXXXX', DIR => "$FindBin::Bin/..", CLEANUP => 1);
 $set::userfile = "$workdir/users.cgi";
 $set::login_users = "$workdir/login_users.cgi";
 $set::tokenfile = "$workdir/token.cgi";
@@ -52,16 +65,32 @@ subtest '両方の新規登録で使うIDの条件' => sub {
 };
 
 subtest '管理者IDの権限と予約を設置先間で共有する' => sub {
-  local $set::masterid = '12345';
-  ok(!isMasterAccount('12345'), '共有ファイルへの登録までは管理権限を付けない');
-  open my $admins, '>', "$set::userfile.admins.cgi" or die $!;
-  print $admins "12345\nReservedAdmin\n";
-  close $admins or die $!;
-  ok(isMasterAccount('12345'), '共有ファイルに登録した管理者IDで管理できる');
-  local $set::masterid = 'DifferentAdmin';
-  ok(registrationIdError('12345'), '別の設置先でも共有の管理者IDを予約する');
+  ok(isMasterAccount('12345'), '共通設定の masterid だけで管理できる');
+  ok(!isMasterAccount('OtherSiteAdmin'), '予約だけでは管理権限を付けない');
   ok(registrationIdError('ReservedAdmin'), 'まだ存在しないアカウントのIDも予約する');
-  ok(!isMasterAccount('12345'), '共有先が指定した管理者IDだけにその設置先の管理権限を付ける');
+  {
+    local $set::masterid = 'OtherSiteAdmin';
+    ok(isMasterAccount('OtherSiteAdmin'), '設置先で選んだ予約済みのIDで管理できる');
+    ok(!isMasterAccount('12345'), '設置先の設定で共通の管理者を上書きできる');
+    ok(registrationIdError('12345'), '上書きした設置先でも共通の管理者IDを予約する');
+  }
+  {
+    local $set::masterid = '';
+    ok(!isMasterAccount('12345'), '設置先で管理者IDによる権限を無効にできる');
+    ok(registrationIdError('12345'), '管理者を無効にした設置先でも共通の管理者IDを予約する');
+  }
+  {
+    local $set::masterid = 'UnreservedAdmin';
+    local @set::shared_master_ids = ('UnreservedAdmin');
+    ok(!isMasterAccount('UnreservedAdmin'), '設置先から共通の予約一覧を上書きできない');
+  }
+  {
+    no warnings 'redefine';
+    local *error = sub { die $_[0] };
+    local %::in = (mode => 'register', id => 'ReservedAdmin');
+    do "$core_dir/lib/register.pl";
+    like($@, qr/^400:/, 'パスワードの新規登録で共通の予約IDを拒否する');
+  }
 };
 
 ok(!canResetPassword(12345, $hash, ''), '旧形式の数字のみのIDは認証元を確認するまで再設定できない');
@@ -98,7 +127,9 @@ subtest '初回の外部認証は利用者が選んだIDで登録する' => sub 
              MIME::Base64::encode_base64url(JSON::PP::encode_json($profile)));
   is_deeply(oauthRegistrationProfile($ticket, $scope), $profile, '認証済みの情報を登録時に読み込む');
 
-  my $registration = { id => '12345', ticket => $ticket, scope => $scope };
+  my $registration = { id => 'ReservedAdmin', ticket => $ticket, scope => $scope };
+  ok(!defined oauthUserId('Google', $profile, undef, $registration), 'OAuthの新規登録で共通の予約IDを拒否する');
+  $registration->{id} = '12345';
   ok(!defined oauthUserId('Google', $profile, undef, $registration), '使用済みのIDは登録できない');
   is_deeply(oauthRegistrationProfile($ticket, $scope), $profile, 'IDの重複時は登録をやり直せる');
   $registration->{id} = 'ChosenID42';
