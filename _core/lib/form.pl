@@ -6,15 +6,14 @@ use open ":utf8";
 use HTML::Template;
 
 my $mode = $::in{mode};
-my $LOGIN_ID = check;
-if($LOGIN_ID && $mode =~ /register|login/){ print "Location: ./\n\n"; }
+my $session = getLoginSession();
+my $LOGIN_ID = $session ? $session->{id} : 0;
+if($LOGIN_ID && $mode =~ /register|login/){ print "Location: ./\n\n"; exit; }
 
 my $token = randomId(12);
 
 if($mode eq 'register'){
-  sysopen (my $FH, $set::tokenfile, O_WRONLY | O_APPEND | O_CREAT);
-  print $FH $token."<>".(time + 60*60*24)."<>\n";
-  close($FH);
+  storeToken($token, time + 86400);
 }
 if($mode eq 'reset'){
   $token = $::in{code};
@@ -26,17 +25,50 @@ my $INDEX = HTML::Template->new( filename => $set::skin_tmpl, utf8 => 1,
   die_on_bad_params => 0, die_on_missing_include => 0, case_sensitive => 1);
 
 $INDEX->param(modeRegister => 1) if $mode eq 'register';
+$INDEX->param(modeOAuthRegister => 1) if $mode eq 'oauth-register';
 $INDEX->param(modeLogin    => 1) if $mode eq 'login';
 $INDEX->param(modeReminder => 1) if $mode eq 'reminder';
 $INDEX->param(modeReset    => 1) if $mode eq 'reset';
-$INDEX->param(modeOption   => 1) if $mode eq 'option';
-$INDEX->param(modeOption   => 1) if $mode eq 'passchange';
+$INDEX->param(modeOption   => 1) if $mode =~ /\A(?:option|passchange|passadd)\z/;
 $INDEX->param(modeConvert  => 1) if $mode eq 'convertform';
 
-if($mode eq 'option' || $mode eq 'passchange'){
+if($mode eq 'reminder'){
+  $INDEX->param(PASSWORD_RESET_AVAILABLE => defined passwordResetUrl());
+}
+
+if($mode eq 'register' || $mode eq 'oauth-register'){
+  $INDEX->param(registrationIdRules());
+}
+if($mode eq 'oauth-register'){
+  $INDEX->param(%{$main::oauth_registration});
+}
+
+if($session && $mode =~ /\A(?:option|passchange|passadd)\z/){
+  my (undef, $hash, $name, $mail, undef, $source, $stored) = getLoginAccount($LOGIN_ID);
+  my $password_account = passwordLoginEnabled() && userHasPassword($hash, $source);
+  my $password_available = passwordLoginEnabled() && !$password_account;
+  my $recent = isRecentLogin($session);
+  my $identities = accountOAuthIdentities($LOGIN_ID, $source, $stored);
+  my $link_token = $recent ? accountActionToken($session, 'oauth-link') : '';
+  my @providers = map {{
+    service => $_, linked => exists $identities->{$_}, linkToken => $link_token,
+  }} grep { oauthProviderConfig($_) } qw(Google Discord X);
+
   $INDEX->param(setMessage => $main::set_message);
-  $INDEX->param(userName => (getPlayerName($LOGIN_ID))[0]);
-  $INDEX->param(userMail => (getPlayerName($LOGIN_ID))[1]);
+  $INDEX->param(userName => $name, userMail => $mail);
+  $INDEX->param(accountToken => accountActionToken($session, 'account-info'));
+  $INDEX->param(ACCOUNT_PROVIDERS => \@providers);
+  $INDEX->param(LOGIN_METHODS => $password_available || @providers > 0);
+  $INDEX->param(ADD_PASSWORD => $password_available && $recent);
+  $INDEX->param(REAUTH_TO_ADD => !$recent && ($password_available || scalar grep { !$_->{linked} } @providers));
+  $INDEX->param(PASSWORD_ACCOUNT => $password_account);
+  if ($password_available && $recent) {
+    $INDEX->param(passAddToken => accountActionToken($session, 'passadd'));
+  }
+  if ($password_account) {
+    $INDEX->param(passChangeToken => accountActionToken($session, 'passchange'));
+    $INDEX->param(deleteToken => accountActionToken($session, 'delete-account'));
+  }
 }
 elsif($mode eq 'convertform'){
   my @urls;
@@ -51,8 +83,7 @@ elsif($mode eq 'edit-help'){
 }
 
 $INDEX->param(LOGIN_ID => $LOGIN_ID);
-$INDEX->param(OAUTH_MODE => $set::oauth_service);
-$INDEX->param(OAUTH_LOGIN_URL => $set::oauth_login_url);
+setLoginTemplate($INDEX);
 
 $INDEX->param(token => $token);
 $INDEX->param(registerkey => 1) if $set::registerkey;
@@ -64,6 +95,7 @@ $INDEX->param(gameDir => $set::game);
 $INDEX->param(systemId => $set::system_id || $set::game);
 
 ### 出力 #############################################################################################
+print "Cache-Control: no-store\n" if $mode =~ /\A(?:option|passchange|passadd)\z/;
 print "Content-Type: text/html\n\n";
 print outputTemplate($INDEX);
 

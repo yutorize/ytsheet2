@@ -7,13 +7,17 @@ package set;
 ## ●管理パスワード
   our $masterkey = '';
 
-## ●管理人ユーザーID (指定したIDは非表示のシートの閲覧や全シートの編集ができます)
+## ●管理人ユーザーID (ユーザー一覧に対応する管理者IDファイルへの登録も必要)
   our $masterid = '';
 
 
 ## ●登録関係
  # 登録キー
   our $registerkey = '';
+ # この設置先の追加予約ID
+  our @reserved_registration_ids = ();
+ # ユーザー一覧の未分類の数字IDがすべてパスワード登録由来と確認できた場合のみ有効にする
+  our $legacy_numeric_ids_are_password_accounts = 0;
  # データ作成・編集にユーザー登録（ログイン状態）を必須にする
   our $user_reqd = 0;
  # シートのIDをランダムではなくユーザーID＋番号(001,002..)にする(キャラ以外はm001..やi001..になる)
@@ -21,7 +25,12 @@ package set;
 
 
 ## ●OAuth2 でのログイン関係
- # OAuth2 を提供するサービスの名称。現在 Discord と Google のみ対応
+ # パスワードログインの有効化。未指定の場合、旧形式のOAuth設定のみ使用しているときは無効
+  our $password_login;
+ # OAuth2 プロバイダー別設定。キーは Google、Discord、X。設定例は OAuthLogin.md を参照
+  our %oauth_providers = ();
+
+ # 以下は単一プロバイダー用の旧形式
   our $oauth_service = '';
  # OAuth2 で利用するサービスにユーザがログインするための URL
   our $oauth_login_url = '';
@@ -72,6 +81,7 @@ package set;
 ## ●sendmail
   our $sendmail = '/usr/sbin/sendmail'; # sendmailのパス
   our $admimail = 'noreply@yutorize.work'; # 管理者（システムメールの送信元）メールアドレス
+  our $password_reset_url = ''; # 設置先の index.cgi のHTTPS URL。空欄時は同じ設置先のOAuth設定から取得
 
 
 ## ●フォント

@@ -3,10 +3,14 @@ use strict;
 use utf8;
 use open ":utf8";
 use CGI::Cookie;
+use Digest::SHA qw(hmac_sha256_hex sha256_hex);
 use List::Util qw/max min any/;
 use Fcntl qw(:DEFAULT :flock);
+use Errno qw(EEXIST);
+use Cwd qw(abs_path);
 use File::Copy qw/move/;
 use File::Basename qw/dirname/;
+use File::Spec ();
 use Encode qw/encode decode/;
 use IO::Compress::Zip;
 use IO::Uncompress::Unzip;
@@ -90,7 +94,7 @@ sub authSheet {
         || (&verifyCrypt($_[1], $pass)) # パス一致
         || ($pass eq "[$_[2]]") # 編集権アカウント一致
         || ($set::masterkey && $_[1] eq $set::masterkey) # 管理者パス一致
-        || ($set::masterid && $_[2] eq $set::masterid) # 管理者アカウント一致
+        || isMasterAccount($_[2]) # 管理者アカウント一致
       ) {
         my $user;
         if($pass =~ /^\[(.+?)\]$/){ $user =$1; }
@@ -138,8 +142,9 @@ sub overwriteFile {
     my $tmpfile;
     my $WRITE;
     while (1) {
-      $tmpfile = dirname($filePath)."/tmp_$::in{mode}$::in{type}_".randomId(16);
+      $tmpfile = dirname($filePath)."/tmp_".randomId(16);
       last if sysopen $WRITE, $tmpfile, O_WRONLY | O_EXCL | O_CREAT;
+      error('500:一時ファイルを作成できませんでした。') unless $! == EEXIST;
     }
     # ファイル読込
     sysopen my $READ, $filePath, O_RDONLY | O_CREAT
@@ -148,10 +153,13 @@ sub overwriteFile {
     my $returnValue;
     $returnValue = $code->($READ, $WRITE); # 戻り値はエラーメッセージ
     close($READ);
-    close($WRITE);
-    if($returnValue =~ /^[0-9]{3}:/){ unlink $tmpfile; error($returnValue); }
+    my $closed = close($WRITE);
+    if(($returnValue // '') =~ /^[0-9]{3}:/){ unlink $tmpfile; error($returnValue); }
     # 保存（一時ファイルから上書き差替）
-    rename $tmpfile, $filePath;
+    if(!$closed || !rename($tmpfile, $filePath)){
+      unlink $tmpfile;
+      error('500:ファイルを保存できませんでした。');
+    }
   });
 }
 sub appendFile {
@@ -162,7 +170,7 @@ sub appendFile {
       or error "500:ファイルのオープンに失敗しました。//subroutine".__LINE__;
     # 処理
     $code->($WRITE);
-    close($WRITE);
+    close($WRITE) or error('500:ファイルを保存できませんでした。');
   });
 }
 ### typeによって各ファイル・ディレクトリを変更 --------------------------------------------------
@@ -648,117 +656,347 @@ sub createSalt {
 }
 
 ### ログイン --------------------------------------------------
-sub logIn {
-  if($set::oauth_service){ error("$set::oauth_serviceでのログインのみ有効です。"); }
-  my $key = getKey($_[0],$_[1]);
-  if($key){
-    my $flag = 0;
-    sysopen (my $FH, $set::login_users, O_RDWR | O_CREAT);
-      flock($FH, 2);
-      my @list = <$FH>;
-      seek($FH, 0, 0);
-      foreach (@list){
-        my @line = (split/<>/, $_);
-        if (time - $line[2] < 60*60*24*365){
-          print $FH $_;
-        }
-      }
-      print $FH "$_[0]<>$key<>".time."<>\n";
-      truncate($FH, tell($FH));
-    close ($FH);
-    print &setCookie($set::cookie,$_[0],$key,'+365d');
+sub sharedAdminId {
+  my ($id) = @_;
+  my $userfile = abs_path($set::userfile) // $set::userfile;
+  open my $READ, '<', "$userfile.admins.cgi" or return $!{ENOENT} ? 0 : undef;
+  while (my $line = <$READ>) {
+    $line =~ s/\r?\n\z//;
+    return 1 if $line eq $id;
   }
-  else { error('ログインできませんでした。'); }
+  return 0;
+}
 
+sub isMasterAccount {
+  my ($id) = @_;
+  return $id && $set::masterid && $id eq $set::masterid && sharedAdminId($id);
+}
+
+sub registrationIdRules {
+  my $max = 64;
+  return (
+    registrationIdPattern => "(?!0\$)[0-9A-Za-z]{1,$max}",
+    registrationIdMaxLength => $max,
+    registrationIdHelp => "半角英数字1〜${max}文字で入力してください。「0」だけのIDは使用できません。",
+  );
+}
+
+sub registrationIdError {
+  my ($id) = @_;
+  my %rules = registrationIdRules();
+  return $rules{registrationIdHelp} unless defined $id && $id =~ /\A(?:$rules{registrationIdPattern})\z/;
+  return 'そのIDは使用されています。'
+    if any { defined $_ && $_ eq $id } ($set::masterid, @set::reserved_registration_ids);
+  my $reserved = sharedAdminId($id);
+  error('500:予約されたIDを確認できませんでした。') unless defined $reserved;
+  return 'そのIDは使用されています。' if $reserved;
+  return '';
+}
+
+sub passwordLoginEnabled {
+  return $set::password_login if defined $set::password_login;
+  return !$set::oauth_service || keys(%set::oauth_providers) > 0;
+}
+
+sub oauthProviderConfig {
+  my ($provider) = @_;
+  return unless $provider =~ /\A(?:Google|Discord|X)\z/;
+  if (keys %set::oauth_providers) {
+    my $config = $set::oauth_providers{$provider};
+    return unless ref($config) eq 'HASH';
+    return unless $config->{client_id} && $config->{client_secret} && $config->{redirect_url};
+    return $config;
+  }
+  return unless $provider eq $set::oauth_service;
+  return unless $set::oauth_client_id && $set::oauth_secret_id && $set::oauth_redirect_url;
+  return {
+    client_id => $set::oauth_client_id,
+    client_secret => $set::oauth_secret_id,
+    redirect_url => $set::oauth_redirect_url,
+    scope => $set::oauth_scope,
+    login_url => $set::oauth_login_url,
+  };
+}
+
+sub httpsResetEndpoint {
+  my ($configured_url) = @_;
+  return unless defined $configured_url && $configured_url =~ m{\Ahttps://[^\x00-\x20\x7f\\]+\z}i;
+  require URI;
+  my $url = URI->new($configured_url);
+  return unless $url->host && !defined $url->userinfo
+    && !defined $url->query && !defined $url->fragment;
+  my $authority = $url->authority // '';
+  return unless $authority =~ /\A(?:\[([^\[\]]+)\]|[^:\[\]]+)(?::([0-9]+))?\z/;
+  my ($ipv6, $port) = ($1, $2);
+  if (defined $ipv6) {
+    require Socket;
+    return unless defined Socket::inet_pton(Socket::AF_INET6(), $ipv6);
+  }
+  return if defined $port && ($port < 1 || $port > 65535);
+  return $url;
+}
+
+sub passwordResetUrl {
+  if (length($set::password_reset_url // '')) {
+    return httpsResetEndpoint($set::password_reset_url);
+  }
+
+  my $reset_url;
+  foreach my $provider (qw(Google Discord X)){
+    my $config = oauthProviderConfig($provider) or next;
+    my $url = httpsResetEndpoint($config->{redirect_url}) or return;
+    my $path = $url->path;
+    return unless $path =~ s{/oauth\.cgi\z}{/index.cgi};
+    $url->path($path);
+    return if defined $reset_url && $url->canonical->as_string ne $reset_url->canonical->as_string;
+    $reset_url //= $url;
+  }
+  return $reset_url;
+}
+
+sub setLoginTemplate {
+  my ($template) = @_;
+  my @providers = map { { service => $_ } } grep { oauthProviderConfig($_) } qw(Google Discord X);
+  $template->param(PASSWORD_LOGIN => passwordLoginEnabled());
+  $template->param(OAUTH_PROVIDERS => \@providers);
+}
+
+sub accountOAuthIdentities {
+  my ($id, $source, $stored) = @_;
+  my %identities;
+  if (($source // '') eq 'Account') {
+    foreach my $entry (split /,/, ($stored // '')) {
+      my ($provider, $subject) = $entry =~ /\A(Google|Discord|X):([0-9]{1,64})\z/;
+      $identities{$provider} = $subject if defined $provider;
+    }
+  }
+  elsif (($source // '') =~ /\A(?:Google|Discord|X)\z/) {
+    # 単一サービスで登録されたIDや、移行済みの従来の数字IDを読み込む。
+    my $prefix = 'oauth-'.lc($source).'-';
+    my ($subject) = $id =~ /\A(?:\Q$prefix\E)?([0-9]{1,64})\z/;
+    $identities{$source} = $subject if defined $subject;
+  }
+  return \%identities;
+}
+
+sub setAccountIdentities {
+  my ($row, $identities) = @_;
+  $row->[1] = '' unless userHasPassword($row->[1], $row->[5]);
+  $row->[5] = 'Account';
+  $row->[6] = join(',', map { "$_:$identities->{$_}" } sort keys %$identities);
+}
+
+sub userHasPassword {
+  my ($hash, $provider) = @_;
+  $provider //= '';
+  return $hash && $hash ne 'DELETED'
+    && ($provider eq 'Account' || $provider eq 'Password' || $provider !~ /\S/);
+}
+
+sub canResetPassword {
+  my ($id, $hash, $provider) = @_;
+  return 0 unless userHasPassword($hash, $provider);
+  return 1 unless isUnmarkedNumericId($id, $provider);
+  # 旧OAuthアカウントと区別できないため、ユーザー一覧の由来を管理者が確認した場合のみ許可する。
+  return $set::legacy_numeric_ids_are_password_accounts && !$set::oauth_service && !keys(%set::oauth_providers);
+}
+
+sub isUnmarkedNumericId {
+  my ($id, $provider) = @_;
+  return ($provider // '') !~ /\S/ && $id =~ /\A[0-9]{1,64}\z/;
+}
+
+sub passwordResetScope {
+  my ($account) = @_;
+  return 'password-reset:'.sha256_hex(encode('UTF-8', join("\0", map { $_ // '' } @$account[0,1,3,7,8])));
+}
+
+sub loginAccountLine {
+  my ($account) = @_;
+  return join('<>', map { $_ // '' } @$account[0..8])."<>\n";
+}
+
+sub getLoginAccount {
+  my ($id) = @_;
+  open my $READ, '<', $set::userfile or return;
+  while (my $line = <$READ>) {
+    next unless index($line, "$id<>") == 0;
+    $line =~ s/\r?\n\z//;
+    return split /<>/, $line, -1;
+  }
+  return;
+}
+
+sub logIn {
+  my ($id, $password) = @_;
+  if(!passwordLoginEnabled()){ error('403:パスワードログインは無効です。'); }
+  my ($key, $generation) = getKey($id, $password);
+  error('ログインできませんでした。') unless $key;
+
+  print startLoginSession($id, 'Password', '', $key, $generation);
   if($set::url_home){ print "Location: $set::url_home\n\n"; }
   else { print "Location: ./\n\n"; }
 }
 
+my $login_session_version = 'protected-cookie';
+
+sub startLoginSession {
+  my ($id, $method, $guild, $key, $expected_generation) = @_;
+  $key //= secureRandomHex(32);
+  overwriteFile($set::login_users, sub {
+    my ($READ, $WRITE) = @_;
+    my $generation = loginSessionGeneration($id, $method, $guild);
+    return '401:ログインに失敗しました。'
+      if !defined $generation || (defined $expected_generation && $generation ne $expected_generation);
+    my $now = time;
+    while (my $line = <$READ>){
+      my (undef, undef, $created, undef, undef, undef, $version) = split /<>/, $line;
+      print $WRITE $line if ($version // '') eq $login_session_version && $now - ($created // 0) < 86400 * 365;
+    }
+    print $WRITE "$id<>$key<>$now<>$method<>$guild<>$generation<>$login_session_version<>\n";
+  });
+  return setCookie($set::cookie, $id, $key, '+365d');
+}
+
+sub loginSessionGeneration {
+  my ($id, $method, $guild) = @_;
+  my ($user_id, $hash, undef, undef, undef, $source, $stored, $generation) = getLoginAccount($id);
+  return undef unless defined $user_id && defined $hash && $hash ne 'DELETED';
+  $generation //= '';
+  return undef unless $method;
+  if ($method eq 'Password') {
+    return passwordLoginEnabled() && userHasPassword($hash, $source) ? $generation : undef;
+  }
+  return undef unless oauthProviderConfig($method) && exists accountOAuthIdentities($id, $source, $stored)->{$method};
+  if ($method eq 'Discord' && @set::oauth_discord_login_servers) {
+    return undef unless defined($guild) && length($guild) && (any { $_ eq $guild } @set::oauth_discord_login_servers);
+  }
+  return $generation;
+}
+
+sub secureRandomHex {
+  my ($length) = @_;
+  open my $RANDOM, '<:raw', '/dev/urandom'
+    or error('500:認証に必要な乱数を取得できませんでした。');
+  my $bytes;
+  read($RANDOM, $bytes, $length) == $length
+    or error('500:認証に必要な乱数を取得できませんでした。');
+  close($RANDOM);
+  return unpack('H*', $bytes);
+}
+
 ### キー取得 --------------------------------------------------
 sub getKey {
-  my $in_id  = $_[0];
-  my $in_pass= $_[1];
-  open (my $FH, '<', $set::userfile);
-  while (my $line = <$FH>) {
-    my ($id, $pass) = (split /<>/, $line)[0,1];
-    if ($in_id eq $id && (&verifyCrypt($in_pass, $pass))) {
-      close($FH);
-      my $s;
-      my @salt = ('0'..'9','A'..'Z','a'..'z','.','/');
-      1 while (length($s .= $salt[rand(@salt)] ) < 12);
-      if($USE_ARGON2 && $pass !~ /^\$argon2id\$/){ updatePasswordHash($in_id,$in_pass); }
-      return $s;
-    }
+  my ($id, $password) = @_;
+  my (undef, $hash, undef, undef, undef, $provider, undef, $generation) = getLoginAccount($id);
+  return 0 unless userHasPassword($hash, $provider) && verifyCrypt($password, $hash);
+  my $upgrade = $USE_ARGON2 && $hash !~ /^\$argon2id\$/;
+  if ($upgrade || isUnmarkedNumericId($id, $provider)) {
+    my $new_hash = $upgrade ? encrypt($password) : $hash;
+    return 0 unless updatePasswordRecord($id, $hash, $new_hash);
   }
-  close($FH);
-  return 0;
+  my $key = secureRandomHex(32);
+  return wantarray ? ($key, $generation // '') : $key;
 }
-sub updatePasswordHash {
-  my ($id, $pass) = @_;
+sub updatePasswordRecord {
+  my ($id, $old_hash, $new_hash) = @_;
+  my $updated = 0;
   overwriteFile($set::userfile, sub {
     my ($READ, $WRITE) = @_;
-    foreach (<$READ>){
-      if(index($_, "$id<") == 0){
-        my @data = split(/<>/, $_, -1);
-        @data[1] = encrypt($pass);
+    while (my $line = <$READ>){
+      my @data = split(/<>/, $line, -1);
+      if($data[0] eq $id && userHasPassword($data[1], $data[5]) && $data[1] eq $old_hash){
+        $data[1] = $new_hash;
+        $data[5] = 'Password' unless ($data[5] // '') =~ /\S/;
+        $data[6] //= "\n";
         print $WRITE join('<>', @data);
+        $updated = 1;
       }
       else{
-        print $WRITE $_;
+        print $WRITE $line;
       }
+    }
+  });
+  return $updated;
+}
+
+### ログアウト --------------------------------------------------
+sub endLoginSessions {
+  my ($id, $key) = @_;
+  return unless $id;
+  overwriteFile($set::login_users, sub {
+    my ($READ, $WRITE) = @_;
+    while (my $line = <$READ>) {
+      my ($user_id, $session_key) = split /<>/, $line;
+      next if $user_id eq $id && (!defined($key) || $session_key eq $key);
+      print $WRITE $line;
     }
   });
 }
 
-### ログアウト --------------------------------------------------
 sub logOut {
-  my ($id, $key) = &getCookie;
-  my $key  = $::in{key};
-  open (my $FH, '+<', $set::login_users);
-  flock($FH, 2);
-  my @list = <$FH>;
-  seek($FH, 0, 0);
-  foreach (@list){
-    my @line = (split/<>/, $_);
-    if($id eq $line[0] && $key eq $line[1]){
-    }
-    else {
-      print $FH $_;
-    }
-  }
-  truncate($FH, tell($FH));
-  close($FH);
-  print &setCookie($set::cookie,$id,$key,'Thu, 1-Jan-1970 00:00:00 GMT');
+  my ($id, $key) = getCookie();
+  endLoginSessions($id, $key) if $id && $key;
+  print setCookie($set::cookie, '', '', '-1d');
 
-  if($::in{mode} eq 'delete-account'){ info('アカウントの削除が完了しました') }
-  elsif($set::url_home){ print "Location: $set::url_home\n\n"; }
+  if($set::url_home){ print "Location: $set::url_home\n\n"; }
   else { print "Location: ./\n\n"; }
 }
 ### ログインチェック --------------------------------------------------
 sub check {
+  my $session = getLoginSession();
+  return $session ? $session->{id} : 0;
+}
+
+sub getLoginSession {
   my ($in_id, $in_key) = &getCookie;
-  return 0 if !$in_id || !$in_key;
-  open (my $FH, $set::login_users) or 0;
+  return if !$in_id || !$in_key;
+  open my $FH, '<', $set::login_users or return;
   while (my $line = <$FH>){
-    if(index($line, "$in_id<") == 0){
-      my @data = (split/<>/, $line);
-      if ($in_key eq $data[1] && time - $data[2] < 86400*365) {
-        close($FH);
-        return ($in_id);
-      }
+    next unless index($line, "$in_id<>") == 0;
+    $line =~ s/\r?\n\z//;
+    my (undef, $key, $created, $method, $guild, $generation, $version) = split /<>/, $line, -1;
+    next unless ($version // '') eq $login_session_version;
+    if ($in_key eq $key && time - $created < 86400 * 365) {
+      my $current_generation = loginSessionGeneration($in_id, $method, $guild);
+      return unless defined $current_generation && ($generation // '') eq $current_generation;
+      return { id => $in_id, key => $key, created => $created, method => $method, generation => $current_generation };
     }
   }
-  close($FH);
-  return 0;
+  return;
+}
+
+sub isRecentLogin {
+  my ($session) = @_;
+  return $session && $session->{method} && $session->{created} <= time
+    && time - $session->{created} < 900;
+}
+
+sub accountActionToken {
+  my ($session, $purpose) = @_;
+  return hmac_sha256_hex(encode('UTF-8', join("\0", $session->{id}, $purpose)), $session->{key});
+}
+
+sub requireAccountAction {
+  my ($token, $purpose) = @_;
+  my $session = getLoginSession() or error('401:ログインしてください。');
+  error('403:アカウント画面を開き直してから操作してください。')
+    unless ($ENV{REQUEST_METHOD} // '') eq 'POST' && defined $token
+      && $token eq accountActionToken($session, $purpose);
+  return $session;
 }
 
 ### Cookieセット --------------------------------------------------
 sub setCookie {
   my $value   = "$_[1]<>$_[2]";
+  my $https = ($ENV{HTTPS} // '') =~ /\A(?:on|1)\z/i || ($ENV{SERVER_PORT} // '') eq '443';
   my $cookie = new CGI::Cookie(
     -name    => $_[0] ,
     -value   => $value ,
     -expires => $_[3] ,
+    -httponly => 1,
+    -secure => $https,
+    -samesite => 'Lax',
   );
   return ("Set-Cookie: $cookie\n");
 }
@@ -781,12 +1019,22 @@ sub randomId {
 # 『-』は使用可能にしないこと
 
 ### トークンチェック --------------------------------------------------
+sub storeToken {
+  my ($token, $expires, $scope, $payload) = @_;
+  appendFile($set::tokenfile, sub {
+    my ($WRITE) = @_;
+    flock($WRITE, LOCK_EX) or error('500:認証情報を保存できませんでした。');
+    print $WRITE join('<>', $token, $expires, $scope // '', defined $payload ? ($payload, '') : (), "\n")
+      or error('500:認証情報を保存できませんでした。');
+  });
+}
+
 sub checkToken {
   my $in_token = shift;
   my $scope = shift // '';
   my $flag = 0;
-  open (my $FH, '+<', $set::tokenfile);
-  flock($FH, 2);
+  open my $FH, '+<', $set::tokenfile or return 0;
+  flock($FH, LOCK_EX) or error('500:認証情報を確認できませんでした。');
   my @list = <$FH>;
   seek($FH, 0, 0);
   foreach (@list){
@@ -812,14 +1060,17 @@ sub sendmail {
   $to      =~ s/\r|\n//g;
   $subject =~ s/\r|\n//g;
 
-  open (my $MA, "|$set::sendmail -t") or &error("500:sendmailの起動に失敗しました。");
-  print $MA "To: $to\n";
-  print $MA "From: $from\n";
-  print $MA "Subject: $subject\n";
-  print $MA "Content-Transfer-Encoding: 8bit\n";
-  print $MA "Content-Type: text/plain; charset=utf-8\n\n";
-  print $MA $message;
-  close($MA);
+  my $null = File::Spec->devnull;
+  open (my $MA, "|($set::sendmail -t) > $null") or return 0;
+  local $SIG{PIPE} = 'IGNORE';
+  my $written = print $MA "To: $to\n",
+    "From: $from\n",
+    "Subject: $subject\n",
+    "Content-Transfer-Encoding: 8bit\n",
+    "Content-Type: text/plain; charset=utf-8\n\n",
+    $message;
+  my $submitted = close($MA);
+  return $written && $submitted;
 }
 
 ### URIエスケープ --------------------------------------------------
@@ -1678,7 +1929,7 @@ sub importSheetData {
       unless(
         (!$pc{forbidden}) ||
         ($pc{protect} eq 'none') ||
-        ($author && ($author eq $LOGIN_ID || $set::masterid eq $LOGIN_ID))
+        ($author && ($author eq $LOGIN_ID || isMasterAccount($LOGIN_ID)))
       ){
         return $returnError->('403:閲覧・編集に制限がかかっており、コンバートできないデータです。');
       }

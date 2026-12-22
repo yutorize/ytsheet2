@@ -1,0 +1,456 @@
+use strict;
+use warnings;
+use utf8;
+use File::Temp qw(tempdir);
+use FindBin;
+use Test::More;
+no warnings 'once';
+
+binmode Test::More->builder->output, ':encoding(UTF-8)';
+binmode Test::More->builder->failure_output, ':encoding(UTF-8)';
+binmode Test::More->builder->todo_output, ':encoding(UTF-8)';
+
+our $core_dir = "$FindBin::Bin/../_core";
+require "$core_dir/lib/config-default.pl";
+require "$core_dir/lib/subroutine.pl";
+require "$core_dir/lib/oauth.pl";
+
+my $workdir = tempdir('oauth-login-XXXXXXXX', DIR => "$FindBin::Bin/..", CLEANUP => 1);
+$set::userfile = "$workdir/users.cgi";
+$set::login_users = "$workdir/login_users.cgi";
+$set::tokenfile = "$workdir/token.cgi";
+$set::cookie = 'ytsheet_auth_test';
+%set::oauth_providers = map {
+  $_ => { client_id => 'test', client_secret => 'test', redirect_url => 'https://example.test/oauth.cgi' }
+} qw(Google Discord X);
+
+my $password = 'TestPassword';
+my $hash = encrypt($password);
+open my $users, '>', $set::userfile or die $!;
+print $users "12345<>${hash}<>Local<>local\@example.test<>1<>\n";
+print $users "56789<><>Legacy<>legacy\@example.test<>1<>Google<>\n";
+for my $provider (qw(Google Discord X)) {
+  my $id = 'oauth-'.lc($provider).'-12345';
+  print $users "$id<><>$provider<><>1<>Account<>$provider:12345<>\n";
+}
+close $users or die $!;
+
+ok(passwordLoginEnabled(), '外部サービスとパスワードログインを併用できる');
+subtest '両方の新規登録で使うIDの条件' => sub {
+  ok(!registrationIdError('A'), '半角英数字1文字を使用できる');
+  ok(!registrationIdError('aB0123' x 10 . '7890'), '64文字まで使用できる');
+  ok(!registrationIdError('00'), '0を含む複数文字のIDを使用できる');
+  ok(registrationIdError('0'), '0だけのIDは使用できない');
+  ok(registrationIdError(''), '空欄のIDは使用できない');
+  ok(registrationIdError('a' x 65), '65文字のIDは使用できない');
+  ok(registrationIdError('A_b'), '記号は使用できない');
+  ok(registrationIdError('Ａ１'), '全角英数字は使用できない');
+  local $set::masterid = 'AdminAccount';
+  local @set::reserved_registration_ids = ('OtherAdmin');
+  ok(registrationIdError('AdminAccount'), 'この設置先の管理者IDは一般登録で予約される');
+  ok(registrationIdError('OtherAdmin'), '共有先の予約IDも一般登録で予約される');
+};
+
+subtest '管理者IDの権限と予約を設置先間で共有する' => sub {
+  local $set::masterid = '12345';
+  ok(!isMasterAccount('12345'), '共有ファイルへの登録までは管理権限を付けない');
+  open my $admins, '>', "$set::userfile.admins.cgi" or die $!;
+  print $admins "12345\nReservedAdmin\n";
+  close $admins or die $!;
+  ok(isMasterAccount('12345'), '共有ファイルに登録した管理者IDで管理できる');
+  local $set::masterid = 'DifferentAdmin';
+  ok(registrationIdError('12345'), '別の設置先でも共有の管理者IDを予約する');
+  ok(registrationIdError('ReservedAdmin'), 'まだ存在しないアカウントのIDも予約する');
+  ok(!isMasterAccount('12345'), '共有先が指定した管理者IDだけにその設置先の管理権限を付ける');
+};
+
+ok(!canResetPassword(12345, $hash, ''), '旧形式の数字のみのIDは認証元を確認するまで再設定できない');
+ok(canResetPassword('local1', $hash, ''), '英字を含む旧形式のパスワードIDは再設定できる');
+{
+  local $set::legacy_numeric_ids_are_password_accounts = 1;
+  ok(!canResetPassword(12345, $hash, ''), 'OAuthを使う設置先では認証元を確認する');
+  local %set::oauth_providers;
+  ok(canResetPassword(12345, $hash, ''), '由来が確認できたパスワード専用の一覧では旧IDを再設定できる');
+  ok(!canResetPassword(56789, $hash, 'Google'), '記録済みのOAuthアカウントはパスワード再設定から除外される');
+}
+my $password_key = getKey('12345', $password);
+ok($password_key, '旧形式の数字のみのIDでパスワードログインできる');
+my (undef, $confirmed_hash, undef, undef, undef, $source) = getLoginAccount('12345');
+is($source, 'Password', 'パスワードの確認後に認証元を記録する');
+ok(canResetPassword(12345, $confirmed_hash, $source), '認証元の記録後はパスワードを再設定できる');
+
+is(oauthUserId('Google', { id => '56789', name => 'Legacy' }), '56789', '認証元を記録した旧OAuthアカウントのIDを保持する');
+my %ids = map { $_ => oauthUserId($_, { id => '12345', name => $_ }) } qw(Google Discord X);
+is($ids{Google}, 'oauth-google-12345', 'GoogleとパスワードのIDを分離する');
+is($ids{Discord}, 'oauth-discord-12345', 'DiscordのIDを分離する');
+is($ids{X}, 'oauth-x-12345', 'XのIDを分離する');
+is(oauthUserId('X', { id => '12345', name => 'X' }), $ids{X}, '同じ外部アカウントを再利用する');
+
+subtest '初回の外部認証は利用者が選んだIDで登録する' => sub {
+  no warnings 'redefine';
+  local *error = sub { die $_[0] };
+  my $profile = { id => '88888', name => 'User' };
+  ok(!defined oauthUserId('Google', $profile), '外部認証直後はアカウントを作成しない');
+
+  my $scope = oauthRegistrationScope('Google', $set::oauth_providers{Google});
+  my $ticket = secureRandomHex(32);
+  storeToken($ticket, time + 60, $scope,
+             MIME::Base64::encode_base64url(JSON::PP::encode_json($profile)));
+  is_deeply(oauthRegistrationProfile($ticket, $scope), $profile, '認証済みの情報を登録時に読み込む');
+
+  my $registration = { id => '12345', ticket => $ticket, scope => $scope };
+  ok(!defined oauthUserId('Google', $profile, undef, $registration), '使用済みのIDは登録できない');
+  is_deeply(oauthRegistrationProfile($ticket, $scope), $profile, 'IDの重複時は登録をやり直せる');
+  $registration->{id} = 'ChosenID42';
+  is(oauthUserId('Google', $profile, undef, $registration), 'ChosenID42', '希望のIDを使って登録する');
+  ok(!defined oauthRegistrationProfile($ticket, $scope), '登録済みの認証情報は再利用できない');
+  is(oauthUserId('Google', $profile), 'ChosenID42', '2回目からは登録済みのIDでログインする');
+
+  eval { oauthUserId('Google', $profile, undef, $registration) };
+  like($@, qr/^400:/, '使用済みの登録情報は再送しても利用できない');
+};
+
+sub session_cookie {
+  my ($header) = @_;
+  return ($header =~ /\ASet-Cookie: ([^;]+)/)[0];
+}
+
+my $password_cookie = session_cookie(startLoginSession('12345', 'Password', '', $password_key));
+my $google_cookie = session_cookie(startLoginSession($ids{Google}, 'Google', ''));
+my $x_cookie = session_cookie(startLoginSession($ids{X}, 'X', ''));
+my $unrestricted_discord = session_cookie(startLoginSession($ids{Discord}, 'Discord', ''));
+my $verified_discord;
+{
+  local @set::oauth_discord_login_servers = ('15');
+  $verified_discord = session_cookie(startLoginSession($ids{Discord}, 'Discord', '15'));
+}
+
+for my $session (
+  [ $password_cookie, '12345' ], [ $google_cookie, $ids{Google} ],
+  [ $x_cookie, $ids{X} ], [ $unrestricted_discord, $ids{Discord} ],
+) {
+  local $ENV{HTTP_COOKIE} = $session->[0];
+  is(check(), $session->[1], "併用設定で $session->[1] のセッションを受け入れる");
+}
+
+{
+  local %set::oauth_providers = (Discord => $set::oauth_providers{Discord});
+  local $set::password_login = 0;
+  local @set::oauth_discord_login_servers = ('15');
+  for my $cookie ($password_cookie, $google_cookie, $x_cookie, $unrestricted_discord) {
+    local $ENV{HTTP_COOKIE} = $cookie;
+    is(check(), 0, '制限された設置先では条件を満たすセッションが必要');
+  }
+  local $ENV{HTTP_COOKIE} = $verified_discord;
+  is(check(), $ids{Discord}, '所属を確認したセッションを受け入れる');
+}
+
+endLoginSessions('12345');
+{
+  local $ENV{HTTP_COOKIE} = $password_cookie;
+  is(check(), 0, 'アカウントのセッションを削除できる');
+}
+{
+  local $ENV{HTTP_COOKIE} = $google_cookie;
+  is(check(), $ids{Google}, 'セッション削除は別のアカウントに影響しない');
+}
+
+subtest 'パスワードと3サービスを同じIDに連携できる' => sub {
+  my %subjects = (Google => '44444', Discord => '44444', X => '44444');
+  for my $provider (sort keys %subjects) {
+    my $profile = { id => $subjects{$provider}, name => 'Profile' };
+    is(oauthUserId($provider, $profile, { id => '12345' }), '12345', "$provider を既存のIDに連携する");
+    is(oauthUserId($provider, $profile), '12345', "$provider のログインで同じIDを取得する");
+    my $cookie = session_cookie(startLoginSession('12345', $provider, ''));
+    local $ENV{HTTP_COOKIE} = $cookie;
+    is(check(), '12345', "$provider のセッションも同じIDになる");
+  }
+  my (undef, $hash, $name, $mail, undef, $source, $stored) = getLoginAccount('12345');
+  is_deeply(accountOAuthIdentities('12345', $source, $stored), \%subjects, '3サービスの連携を保存する');
+  ok(verifyCrypt($password, $hash), 'パスワードを引き続き使える');
+  is($name, 'Local', '表示名を維持する');
+  is($mail, 'local@example.test', 'メールアドレスを維持する');
+  ok(updatePasswordRecord('12345', $hash, encrypt('ChangedPassword')), '連携後のパスワードを更新する');
+  is(oauthUserId('X', { id => '44444' }), '12345', 'パスワード更新後も連携を維持する');
+};
+
+subtest '移行済みのOAuthアカウントに認証先を追加できる' => sub {
+  is(oauthUserId('Discord', { id => '99999' }, { id => '56789' }), '56789', '従来のアカウントIDを保持する');
+  is(oauthUserId('Google', { id => '56789' }), '56789', '元の認証先を保持する');
+  my (undef, $hash, undef, undef, undef, $source) = getLoginAccount('56789');
+  ok(!userHasPassword($hash, $source), '外部サービスの連携だけではパスワードは設定されない');
+};
+
+subtest '連携済みの外部IDの移動と上書きを拒否する' => sub {
+  no warnings 'redefine';
+  local *error = sub { die $_[0] };
+  eval { oauthUserId('X', { id => '12345' }, { id => '56789' }) };
+  like($@, qr/^409:/, '別アカウントの認証先は移動しない');
+  eval { oauthUserId('Google', { id => '67890' }, { id => '56789' }) };
+  like($@, qr/^409:/, '同じサービスの連携先は上書きしない');
+  is(oauthUserId('X', { id => '12345' }), $ids{X}, '元の所有アカウントでログインできる');
+  is(oauthUserId('Google', { id => '56789' }), '56789', '元の連携先を保持する');
+};
+
+subtest '外部連携は開始時のログインセッションに限定する' => sub {
+  no warnings 'redefine';
+  local *error = sub { die $_[0] };
+  my $state = 'Google-link-'.secureRandomHex(32);
+  my $second_cookie = session_cookie(startLoginSession($ids{Google}, 'Google', ''));
+  local $ENV{HTTP_COOKIE} = $google_cookie;
+  my $binding = accountActionToken(getLoginSession(), $state);
+  is(checkOAuthLinkSession($state, $binding)->{id}, $ids{Google}, '開始時のセッションで連携できる');
+  local $ENV{HTTP_COOKIE} = $second_cookie;
+  eval { checkOAuthLinkSession($state, $binding) };
+  like($@, qr/^403:/, '同じアカウントでも、別のセッションからは連携できない');
+};
+
+subtest 'HTTPSで発行・削除するログインCookieを保護する' => sub {
+  local $ENV{HTTPS} = 'on';
+  local $ENV{SERVER_PORT} = 80;
+  for my $header (setCookie('test', '12345', 'key', '+365d'), setCookie('test', '', '', '-1d')) {
+    like($header, qr/;\s*httponly(?:;|\s|$)/i, 'HttpOnlyを付与する');
+    like($header, qr/;\s*secure(?:;|\s|$)/i, 'HTTPSではSecureを付与する');
+    like($header, qr/;\s*samesite=Lax(?:;|\s|$)/i, 'SameSite=Laxを付与する');
+  }
+  local $ENV{HTTPS} = 'off';
+  unlike(setCookie('test', '12345', 'key', '+365d'), qr/;\s*secure(?:;|\s|$)/i, 'HTTPのテスト環境でもCookieを使える');
+};
+
+subtest 'Cookieを保護する前のセッションを受け入れない' => sub {
+  my $old_key = secureRandomHex(32);
+  open my $sessions, '>>', $set::login_users or die $!;
+  print $sessions "12345<>$old_key<>".time."<>Password<><>\n";
+  close $sessions or die $!;
+  local $ENV{HTTP_COOKIE} = session_cookie(setCookie($set::cookie, '12345', $old_key, '+365d'));
+  is(check(), 0, '旧形式のログイン情報には再ログインが必要');
+  $ENV{HTTP_COOKIE} = session_cookie(startLoginSession('12345', 'Password', ''));
+  is(check(), '12345', '再発行したログイン情報を受け入れる');
+};
+
+subtest '再設定メールは設定済みの公開URLを使用する' => sub {
+  no warnings 'redefine';
+  local *info = sub { die "success\n" };
+  local *error = sub { die $_[0] };
+  my $mail;
+  local *sendmail = sub { $mail = $_[2] };
+  local %::in = (id => '12345');
+  local $ENV{HTTP_HOST} = 'other.example.test';
+
+  local $set::password_reset_url = '';
+  local $set::oauth_service = '';
+  local %set::oauth_providers;
+  do "$core_dir/lib/reminder.pl";
+  like($@, qr/^500:/, '信頼できる公開URL設定がない場合は再設定メールを送信しない');
+  ok(!defined $mail, '不明なURLをメールに含めない');
+
+  my $config = { client_id => 'test', client_secret => 'test',
+                 redirect_url => 'https://oauth.example.test/game/oauth.cgi' };
+  %set::oauth_providers = (Google => $config, X => $config);
+  do "$core_dir/lib/reminder.pl";
+  is($@, "success\n", '同じOAuthコールバックURLを再利用してメールを送信する');
+  like($mail, qr{^https://oauth\.example\.test/game/index\.cgi\?mode=reset&code=12345-[a-f0-9]{64}$}m,
+    '再設定先にはOAuthのコールバック先と同じディレクトリを使う');
+
+  $set::password_reset_url = 'https://public.example.test/game/index.cgi';
+  do "$core_dir/lib/reminder.pl";
+  is($@, "success\n", '設定済みの公開URLでメールを送信する');
+  like($mail, qr{^https://public\.example\.test/game/index\.cgi\?mode=reset&code=12345-[a-f0-9]{64}$}m,
+    '明示した再設定URLを優先する');
+
+  undef $mail;
+  $set::password_reset_url = 'http://public.example.test/game/index.cgi';
+  do "$core_dir/lib/reminder.pl";
+  like($@, qr/^500:/, 'HTTPで明示されたURLは受け付けない');
+  ok(!defined $mail, '明示した設定が無効ならOAuthのURLで代用しない');
+
+  for my $port ('abc', '0', '65536') {
+    local $set::password_reset_url = "https://public.example.test:$port/game/index.cgi";
+    ok(!passwordResetUrl(), "無効なポート $port を拒否する");
+  }
+  {
+    local $set::password_reset_url = 'https://public.example.test:8443/game/index.cgi';
+    is(passwordResetUrl()->port, 8443, '有効な明示ポートを保持する');
+    $set::password_reset_url = 'https://[2001:db8::1]:443/game/index.cgi';
+    is(passwordResetUrl()->port, 443, 'IPv6アドレス付きのURLも有効なポートを受け入れる');
+    $set::password_reset_url = 'https://[2001:db8:::1]/game/index.cgi';
+    ok(!passwordResetUrl(), '書式が不正なIPv6アドレスを拒否する');
+    $set::password_reset_url = 'https://[example.test]/game/index.cgi';
+    ok(!passwordResetUrl(), 'IPv6アドレスの位置に指定されたホスト名を拒否する');
+  }
+
+  $set::password_reset_url = '';
+  $set::oauth_providers{X} = { %$config, redirect_url => 'https://oauth.example.test/another/oauth.cgi' };
+  ok(!passwordResetUrl(), 'OAuthのコールバックURLが一致しない場合は再設定先を推測しない');
+  delete $set::oauth_providers{Google};
+  $set::oauth_providers{X} = { %$config, redirect_url => 'http://oauth.example.test/game/oauth.cgi' };
+  ok(!passwordResetUrl(), 'HTTPのOAuthコールバックURLは再利用しない');
+
+  %set::oauth_providers = ();
+  local $set::oauth_service = 'Google';
+  local $set::oauth_client_id = 'test';
+  local $set::oauth_secret_id = 'test';
+  local $set::oauth_redirect_url = 'https://legacy.example.test/game/oauth.cgi';
+  is(passwordResetUrl()->as_string, 'https://legacy.example.test/game/index.cgi',
+    '旧形式の単一OAuth設定も再利用する');
+};
+
+subtest 'メール送信コマンドの失敗時は完了を表示せず再設定トークンを失効させる' => sub {
+  no warnings 'redefine';
+  local *info = sub { die "success\n" };
+  local *error = sub { die $_[0] };
+  my $mailer = "$workdir/test-sendmail";
+  open my $script, '>', $mailer or die $!;
+  print $script <<'SH';
+#!/bin/sh
+cat > "$YTSHEET_TEST_MAIL_FILE"
+printf 'test mail diagnostic\n'
+exit "$YTSHEET_TEST_MAIL_EXIT"
+SH
+  close $script or die $!;
+  chmod 0700, $mailer or die $!;
+  local $set::sendmail = '"$YTSHEET_TEST_MAILER"';
+  local $ENV{YTSHEET_TEST_MAILER} = $mailer;
+  local $ENV{YTSHEET_TEST_MAIL_FILE} = "$workdir/mail.txt";
+  local $ENV{YTSHEET_TEST_MAIL_EXIT} = 75;
+  local $set::password_reset_url = 'https://example.test/index.cgi';
+  local %::in = (id => '12345');
+  do "$core_dir/lib/reminder.pl";
+  like($@, qr/^500:メールを送信できませんでした。/, '再設定メールの送信失敗を表示する');
+
+  open my $sent, '<', $ENV{YTSHEET_TEST_MAIL_FILE} or die $!;
+  my ($link) = grep { /[?&]code=/ } <$sent>;
+  close $sent or die $!;
+  my ($token) = $link =~ /[?&]code=(12345-[0-9a-f]{64})/;
+  ok(defined $token, '失敗したメールで発行したトークンを取得する');
+  my @account = getLoginAccount('12345');
+  ok(!checkToken($token, passwordResetScope(\@account)), '送信に失敗した再設定トークンは使えない');
+
+  %::in = (mail => 'local@example.test');
+  do "$core_dir/lib/reminder.pl";
+  like($@, qr/^500:メールを送信できませんでした。/, 'ID通知メールの送信失敗を表示する');
+
+  my $program = <<'PERL';
+require shift @ARGV;
+$set::sendmail = q{"$YTSHEET_TEST_MAILER"};
+$set::admimail = 'fixture@example.test';
+my $sent = sendmail('fixture@example.test', 'Fixture', 'Fixture');
+print $sent ? "success\n" : "failure\n";
+PERL
+  open my $child, '-|', $^X, '-e', $program, "$core_dir/lib/subroutine.pl" or die $!;
+  my $response = do { local $/; <$child> };
+  close $child or die $!;
+  is($response, "failure\n", 'メール送信コマンドの標準出力がCGI出力に混ざらない');
+
+  $ENV{YTSHEET_TEST_MAIL_EXIT} = 0;
+  do "$core_dir/lib/reminder.pl";
+  is($@, "success\n", '送信に成功したときは完了を表示する');
+};
+
+subtest 'パスワードの再設定で以前のセッションとURLを失効させる' => sub {
+  no warnings 'redefine';
+  local *info = sub { die "success\n" };
+  local *error = sub { die $_[0] };
+  local %::in;
+
+  my @account = getLoginAccount('12345');
+  my $scope = passwordResetScope(\@account);
+  my $first_code = '12345-'.secureRandomHex(32);
+  my $second_code = '12345-'.secureRandomHex(32);
+  storeToken($_, time + 60, $scope) for ($first_code, $second_code);
+  my ($old_key, $old_generation) = getKey('12345', 'ChangedPassword');
+  my $old_password_cookie = session_cookie(startLoginSession('12345', 'Password', '', $old_key, $old_generation));
+  my $old_oauth_cookie = session_cookie(startLoginSession('12345', 'Google', ''));
+  local $ENV{HTTP_COOKIE};
+
+  %::in = (code => $first_code, password => 'RecoveredPassword', password_confirm => 'RecoveredPassword');
+  do "$core_dir/lib/reminder.pl";
+  is($@, "success\n", '最初のURLで再設定できる');
+  @account = getLoginAccount('12345');
+  isnt(passwordResetScope(\@account), $scope, '再設定後は以前のURLの有効範囲が一致しない');
+
+  $::in{code} = $second_code;
+  do "$core_dir/lib/reminder.pl";
+  like($@, qr/^400:/, '再設定前に発行した別のURLは使えない');
+  for my $cookie ($old_password_cookie, $old_oauth_cookie) {
+    local $ENV{HTTP_COOKIE} = $cookie;
+    is(check(), 0, '再設定前に発行したセッションは使えない');
+  }
+  eval { startLoginSession('12345', 'Password', '', $old_key, $old_generation) };
+  like($@, qr/^401:/, '再設定前のパスワード認証結果からセッションを発行できない');
+  eval { oauthUserId('X', { id => '44444' }, { id => '12345', generation => $old_generation }) };
+  like($@, qr/^401:/, '再設定前のセッションから認証先を追加できない');
+
+  my ($key, $generation) = getKey('12345', 'RecoveredPassword');
+  ok($key, '再設定したパスワードでログインできる');
+  is(oauthUserId('X', { id => '44444' }, { id => '12345', generation => $generation }),
+    '12345', '再ログイン後は連携できる');
+  is((getLoginAccount('12345'))[7], $generation, '連携しても再設定後のセッション世代を保持する');
+  for my $cookie (
+    session_cookie(startLoginSession('12345', 'Password', '', $key, $generation)),
+    session_cookie(startLoginSession('12345', 'Google', '')),
+  ) {
+    local $ENV{HTTP_COOKIE} = $cookie;
+    is(check(), '12345', '再ログインしたセッションは使える');
+  }
+};
+
+subtest 'パスワード変更とメールアドレス変更で過去の認証情報を失効させる' => sub {
+  no warnings 'redefine';
+  local *info = sub { die "success\n" };
+  local *error = sub { die $_[0] };
+  local %::in;
+  local $ENV{REQUEST_METHOD} = 'POST';
+  my ($old_key, $old_generation) = getKey('12345', 'RecoveredPassword');
+  local $ENV{HTTP_COOKIE} = session_cookie(startLoginSession('12345', 'Password', '', $old_key, $old_generation));
+  my $old_oauth_cookie = session_cookie(startLoginSession('12345', 'Google', ''));
+  my @account = getLoginAccount('12345');
+  my $first_reset_scope = passwordResetScope(\@account);
+  my $initial_mail = $account[3];
+  my $form = "$workdir/form.pl";
+  open my $FORM, '>', $form or die $!;
+  print $FORM "1;\n";
+  close $FORM or die $!;
+  local $set::lib_form = $form;
+
+  for my $mail ('new@example.test', $initial_mail) {
+    %::in = (mode => 'option', _token => accountActionToken(getLoginSession(), 'account-info'), name => 'Local', mail => $mail);
+    ok(do("$core_dir/lib/register.pl"), 'メールアドレスの変更を保存できる') or diag($@);
+  }
+  @account = getLoginAccount('12345');
+  is($account[3], $initial_mail, '元のメールアドレスに戻せる');
+  isnt(passwordResetScope(\@account), $first_reset_scope, '元のメールアドレスに戻しても以前のURLは失効したまま');
+
+  my $reset_scope = passwordResetScope(\@account);
+  %::in = (mode => 'passchange', _token => accountActionToken(getLoginSession(), 'passchange'),
+           password => 'RecoveredPassword', new_password => 'FinalPassword', new_password_confirm => 'FinalPassword');
+  my $header = '';
+  {
+    open my $output, '>', \$header or die $!;
+    local *STDOUT = $output;
+    do "$core_dir/lib/register.pl";
+  }
+  is($@, "success\n", 'パスワードを変更できる');
+  like($header, qr/^Set-Cookie: /m, '操作中のCookieも失効させる');
+  is(check(), 0, 'パスワード変更前のセッションを拒否する');
+  {
+    local $ENV{HTTP_COOKIE} = $old_oauth_cookie;
+    is(check(), 0, 'パスワード変更前に発行した外部認証セッションも拒否する');
+  }
+  eval { startLoginSession('12345', 'Password', '', $old_key, $old_generation) };
+  like($@, qr/^401:/, '変更前のパスワード認証結果からセッションを発行できない');
+  @account = getLoginAccount('12345');
+  isnt(passwordResetScope(\@account), $reset_scope, '変更前の再設定URLの有効範囲が一致しない');
+  ok(getKey('12345', 'FinalPassword'), '変更後のパスワードでログインできる');
+};
+
+open my $tokens, '>', $set::tokenfile or die $!;
+my $expiry = time + 60;
+print $tokens "registration<>${expiry}<>\npassword<>${expiry}<>password-reset<>\n";
+close $tokens or die $!;
+ok(checkToken('registration'), '登録トークンを従来の用途で利用できる');
+ok(!checkToken('password'), '再設定トークンは割り当てられた用途に限定される');
+ok(checkToken('password', 'password-reset'), '再設定トークンを消費できる');
+ok(!checkToken('password', 'password-reset'), '使用済みの再設定トークンは無効になる');
+
+done_testing;

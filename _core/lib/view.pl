@@ -154,7 +154,7 @@ sub setupViewBase {
   }
   ## プレイヤー名 
   if($set::playerlist && $set::id_type){
-    my $plId = (split(/-/, $::in{id}))[0];
+    my $plId = uri_escape_utf8(($::in{id} // '') =~ s/-[^-]+\z//r);
     $SHEET->param(playerName => qq|<a href="$set::playerlist?id=$plId">$pc{playerName}</a>|);
   }
   ## グループ
@@ -460,7 +460,7 @@ sub loadSheetData {
   ##
   if(!$::in{checkView} && (
     ($pc{protect} eq 'none') || 
-    ($author && ($author eq $LOGIN_ID || $set::masterid eq $LOGIN_ID))
+    ($author && ($author eq $LOGIN_ID || isMasterAccount($LOGIN_ID)))
   )){
     $pc{yourAuthor} = 1;
   }

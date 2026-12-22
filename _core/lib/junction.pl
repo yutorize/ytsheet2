@@ -13,6 +13,15 @@ for (param()){ $in{$_} = param($_); }
 my $mode = $in{mode};
 $ENV{HTML_TEMPLATE_ROOT} = $FindBin::Bin;
 
+if($mode eq 'reset'){
+  print "Cache-Control: no-store\n";
+  print "Referrer-Policy: no-referrer\n";
+}
+
+if($mode =~ /\A(?:register|passadd|passchange|reminder|reset|delete-account)\z/ && !passwordLoginEnabled()){
+  error('403:パスワードログインは無効です。');
+}
+
 #if ( $mode eq 'register'
 #  || $mode eq 'option'
 #  || $mode eq 'passchange'
@@ -30,15 +39,19 @@ $ENV{HTML_TEMPLATE_ROOT} = $FindBin::Bin;
 #}
 
 if($mode eq 'register'){
-  if($in{id})    { require $set::lib_register; }    #登録処理
-  else           { require $set::lib_form; }        #新規登録フォーム
+  if(defined $in{id} || ($ENV{REQUEST_METHOD} // '') eq 'POST'){
+    require $set::lib_register;                    #登録処理
+  }
+  else {
+    require $set::lib_form;                        #新規登録フォーム
+  }
 }
 elsif($mode eq 'option'){
   if($in{name})  { require $set::lib_register; }    #オプション変更処理
   else           { require $set::lib_form; }        #オプションフォーム
 }
-elsif($mode eq 'passchange'){
-  require $set::lib_register;    #パスワード変更処理
+elsif($mode eq 'passchange' || $mode eq 'passadd'){
+  require $set::lib_register;    #パスワード設定・変更処理
 }
 elsif($mode eq 'login')   {
   if($in{id}) { &logIn($in{id},$in{password}); }  #ログイン

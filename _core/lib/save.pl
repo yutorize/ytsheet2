@@ -33,7 +33,7 @@ our $newId;
 
 ## 管理者モード判定
 my $hasMasterKey;
-if(($set::masterid && $LOGIN_ID eq $set::masterid) || ($set::masterkey && $pass eq $set::masterkey)){
+if(isMasterAccount($LOGIN_ID) || ($set::masterkey && $pass eq $set::masterkey)){
   $hasMasterKey = 1;
 }
 

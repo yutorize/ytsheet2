@@ -1,144 +1,102 @@
-# 外部サービスからログインする設定
+# 外部サービスでログインする設定
 
-エンドユーザが外部のサービスを利用してゆとシートにログイン・利用することを可能にする設定が可能です。
-現時点では外部のサービスとして Google および Discord を利用することが可能です。
+Google、X（Twitter）、Discordを利用できます。設定したサービスは、IDとパスワードによるログインと同じ画面に表示されます。1つのゆとシートアカウントに、パスワードと、各サービスの外部アカウントを1つずつ設定できます。
 
-外部サービスを利用してのログインを利用するとエンドユーザはゆとシートにログインするための ID・パスワードを管理する必要がなくなります。
-ただし、この機能を使う場合、通常の方法でのアカウント作成・ログインはできません。
-そのため、利用する外部サービスのアカウントを持っていないエンドユーザはゆとシートにログインすることができなくなります。
+## 外部サービスでアカウントを作る
 
-## 基本的な設定手順
+ログイン画面でGoogle、X、Discordのいずれかを選び、外部サービスで認証します。初回は、認証後に表示される登録画面で希望のゆとシートIDを入力してください。新規登録時のIDの条件は、パスワードで登録する場合も外部サービスで登録する場合も共通です。半角英数字1〜64文字で、「0」単体を除く未使用のIDを選んでください。後からパスワードを追加した場合も、このIDでログインします。
 
-`config.cgi` を編集し、末尾に以下の6つの変数を追加することで設定が可能です。
+## 同じアカウントで使えるログイン方法を追加する
 
-```perl
-  our $oauth_service = "利用する外部サービスの名称";
-  our $oauth_login_url = "利用する外部サービスの確認画面の URL";
-  our $oauth_client_id = "利用する外部サービスから払い出される Client ID";
-  our $oauth_secret_id = "利用する外部サービスから払い出される Secret ID";
-  our $oauth_redirect_url = "ゆとシートの oauth.cgi の URL";
-  our $oauth_scope = "利用するサービスのどの情報へのアクセスを許可するか";
-```
+1. シートやマイリストを使っているアカウントでログインし、メニューの「アカウント」を開きます。
+2. 「ログイン方法」から、追加する外部サービスの連携ボタンを押して、そのサービスで認証します。外部サービスから作成したアカウントは「パスワードを設定」からパスワードも追加できます。
+3. 次回からは、連携した外部サービスか、アカウント画面に表示されるIDとパスワードで、同じアカウントにログインできます。ログイン方法を追加する際にログインし直すよう表示された場合は、現在使える方法で再ログインしてください。
 
-どの外部サービスを利用するとしても原則として Client ID 等を払い出した上でそれを config.cgi に記載する、という手順を踏みます。
+未連携の外部アカウントを既存のゆとシートアカウントに追加する場合は、先に既存アカウントにログインし、アカウント画面から連携を始めてください。
 
-また、どの外部サービスを利用するとしても `$oauth_redirect_url` の値は変わりません。
-ゆとシートの URL が `http://my-ytsheet-sample.example.com/ytsheet2/sw2.5/` なのであれば
-末尾に `oauth.cgi` を付け、`http://my-ytsheet-sample.example.com/ytsheet2_sw2.5/sw2.5/oauth.cgi` としてください。
+## 基本設定
 
+各サービスでウェブアプリケーション用のOAuth 2.0クライアントを作成します。コールバックURLには、設置先の `oauth.cgi` のURLを登録してください。以下の例のように同じコールバックURLを各サービスで使用できます。
 
-## Google でログインする場合の設定手順
-
-### Client ID 等の払い出し
-
-Google APIs の OAuch 2.0 クライアント ID を作成・取得します。
-
-[Google Developers Console](https://console.developers.google.com/) にアクセスし、
-プロジェクトを新規作成します。
-
-#### OAuth 同意画面の作成
-
-新規作成できたら「OAuth 同意画面」を編集し、いくつかの設定を行います。以下のように設定すると良いでしょう。
-
-* アプリケーション名は設置するゆとシート2につける名前を記載してください
-* Google API のスコープには email と profile を最低限設定してください
-* 承認済みドメインにはゆとシートを設置したサーバのドメイン名を設定してください。例えば `my-ytsheet.sakura.ne.jp` 等になるでしょう
-* アプリケーションホームページリンクには設置したゆとシートの URL を設定してください
-* アプリケーションプライバシーポリシーリンクにはあなたのサイトの利用規約へのリンクを設定してください。なければアプリケーションホームページリンクと同じ値を入力しておきましょう
-* アプリケーション利用規約にもアプリケーションプライバシーポリシーリンクと同じ値を入力しておきましょう
-
-「OAuth 同意画面」の設定が終わったら「認証情報」から OAuth2.0 クライアント ID を作成します。
-
-#### OAuth クライアント ID の作成
-
-「認証情報」の画面を開き、画面上部の「認証情報を作成」から「OAuth クライアント ID」を選択します。
-アプリケーションの種類を問われるので「ウェブアプリケーション」を選択してください。さらに以下のように情報を入力します。
-
-* 名前には先の OAuth 同意画面で設定したアプリケーション名と同じものを入れてください
-* 承認済みの JavaScript 生成元にはゆとシートの URL のドメイン部分までを入れてください。例えば `http://my-ytsheet-sample.example.com` です
-* 承認済みのリダイレクト URI にはゆとシートの URL の末尾に `oauth.cgi` を追加したものを入れてください。例えば `http://my-ytsheet-sample.example.com/ytsheet2_sw2.5/oauth.cgi` です
-
-これらを入力し「作成」をクリックすると「クライアント ID」と「クライアントシークレット」が表示されますので、これを控えてください。
-
-### 確認画面 URL の生成
-
-[確認画面 URL の生成ツール](http://shunshun94.web.fc2.com/util/OAuthUrl.html)等を使ってログイン用の URL を生成してください。
-
-この際、スコープは `https://www.googleapis.com/auth/userinfo.profile+email` としてください。
-
-### config.cgi の設定
-
-以下のように `config.cgi` に追記してください。
+`config.cgi` の `package set` 内に、使うサービスだけを設定します。`redirect_url` は各サービスに登録したコールバックURLと完全に一致させてください。
 
 ```perl
-  our $oauth_service = "Google";
-  our $oauth_login_url = "前のステップで生成した確認画面の URL";
-  our $oauth_client_id = "OAuth クライアント ID 取得のステップで入手したクライアント ID";
-  our $oauth_secret_id = "OAuth クライアント ID 取得のステップで入手したクライアントシークレット";
-  our $oauth_redirect_url = "ゆとシートの oauth.cgi の URL";
-  our $oauth_scope = "https://www.googleapis.com/auth/userinfo.profile+email";
+  our %oauth_providers = (
+    Google => {
+      client_id     => 'GoogleのクライアントID',
+      client_secret => 'Googleのクライアントシークレット',
+      redirect_url  => 'https://example.com/ytsheet2/sw2.5/oauth.cgi',
+    },
+    X => {
+      client_id     => 'XのOAuth 2.0クライアントID',
+      client_secret => 'XのOAuth 2.0クライアントシークレット',
+      redirect_url  => 'https://example.com/ytsheet2/sw2.5/oauth.cgi',
+    },
+    Discord => {
+      client_id     => 'DiscordのクライアントID',
+      client_secret => 'Discordのクライアントシークレット',
+      redirect_url  => 'https://example.com/ytsheet2/sw2.5/oauth.cgi',
+    },
+  );
 ```
 
-この config.cgi をゆとシートに配置することで Google でのログインが可能となります。
+この設定ではパスワードログインとユーザー登録が有効です。外部サービスのみに限定する場合は `our $password_login = 0;` を追加してください。
 
-## Discord でログインする場合の設定手順
+HTTPSをリバースプロキシで終端する場合は、HTTPSリクエストのCGI環境変数 `HTTPS` を `on` に設定すると、ログインCookieに `Secure` が付きます。
 
-### Client ID 等の払い出し
+### 管理者IDの登録
 
-[Discord Developer Portal](https://discord.com/developers/applications) の「New Application」からアプリケーションを新規作成してください。
+管理者アカウントの所有者を確認し、そのIDを `config.cgi` の `$masterid` と、ユーザー一覧に対応する管理者IDファイルの両方に登録します。ファイル名はユーザー一覧のパスに `.admins.cgi` を付けた名前です。既定では `_core/data/users.cgi.admins.cgi` です。IDは1行に1つ記載してください。
 
-新規作成後、画面右側のメニュー、「General Information」からCLIENT ID および CLIENT SECRET が取得できます。
-これを取得し、控えておきます。
+同じユーザー一覧を使う設置先は、このファイルを共通で参照します。記載されたIDはすべての設置先で新規登録から予約され、各設置先の `$masterid` にも指定されたアカウントに管理権限が付きます。既存の管理者も、更新時にこのファイルへ登録してください。管理者IDファイルは、ユーザー一覧と同じくWebからの直接アクセスを拒否する場所に置いてください。
 
-### リダイレクト先を設定する
+### パスワード再設定メールのURL
 
-次に画面左側のメニューより「OAuth2」を選択してください。これによって開く画面上で OAuth2 の設定をしていきます。
-「Redirects」にゆとシートの URL の末尾に `oauth.cgi` を追加したものを入れてください。例えば `http://my-ytsheet-sample.example.com/ytsheet2/sw2.5/oauth.cgi` です。
-
-追加したら画面下部の「Save Changes」を押して保存してください。
-
-### 確認画面 URL の作成
-
-続けて「OAuth2」から確認画面の URL を生成できます。画面下の方、「OAuth2 URL Generator」から以下を設定し、画面下部の「Copy」をクリックすることで確認画面 URL を取得できます。
-
-* SELECT REDIRECT URL は前のステップで設定したリダイレクト先を選択してください
-* SCOPES は「identify」「email」「guilds」を選択してください
-
-確認画面の URL を取得したら控えておいてください。
-
-### config.cgi の設定
-
-以下のように `config.cgi` に追記してください。
+設定済みのOAuthサービスが同じHTTPSの `oauth.cgi` をコールバック先に使っている場合は、同じディレクトリの `index.cgi` が再設定先になります。OAuthを利用していない設置先や、コールバック先がサービスごとに異なる設置先では、`config.cgi` に再設定先のHTTPS URLを設定してください。明示したURLが優先されます。
 
 ```perl
-  our $oauth_service = "Discord";
-  our $oauth_login_url = "前のステップで生成した確認画面の URL";
-  our $oauth_client_id = "General Information で取得した CLIENT ID";
-  our $oauth_secret_id = "General Information で取得した CLIENT SECRET";
-  our $oauth_redirect_url = "ゆとシートの oauth.cgi の URL";
-  our $oauth_scope = "identify+guilds+email";
+  our $password_reset_url = 'https://example.com/ytsheet2/sw2.5/index.cgi';
 ```
 
-この config.cgi をゆとシートに配置することで Discord でのログインが可能となります。
+## サービスごとの設定
 
-## Discord の特定サーバに加入している人のみ利用可能にする 
+- **Google** ではウェブアプリケーション用のOAuthクライアントIDを作成し、「承認済みのリダイレクト URI」にコールバックURLを登録します。既定のスコープは `https://www.googleapis.com/auth/userinfo.profile` と `https://www.googleapis.com/auth/userinfo.email` です。[Google Cloud Console](https://console.cloud.google.com/apis/credentials)
+- **X** ではユーザー認証設定で、OAuth 2.0 の機密クライアントにあたる「Web App, Automated App or Bot」を選びます。読み取り権限を付与してコールバックURLを登録してください。既定のスコープは `tweet.read` と `users.read` です。[X Developer Console](https://console.x.com/)
+- **Discord** ではアプリケーションを作成し、OAuth2の「Redirects」にコールバックURLを登録します。既定のスコープは `identify`、`email`、`guilds` です。[Discord Developer Portal](https://discord.com/developers/applications)
 
-自分のコミュニティの人のみに利用させるために、 Discord の特定サーバに加入していなければゆとシートにデータを追加できないようにすることができます。
+スコープを変更する場合は、対象サービスの設定に、空白区切りで `scope => '...'` を追加してください。認可画面のURLはゆとシートが生成します。
 
-Discord でログインするように設定した上でさらに `config.cgi` に次のように追記してください。
+## Discordのサーバー所属でログインを制限する
+
+Discordログインを指定したサーバーのメンバーに限定するには、`config.cgi` にサーバーIDを追加します。
 
 ```perl
-  our $user_reqd = 1;
-  our @oauth_discord_login_servers = ("サーバーのID");
+  our @oauth_discord_login_servers = ('463088353794064384', '302452071993442307');
 ```
 
-`$user_reqd` を1にすることでログインしていなければデータの編集・追加ができないようになります。
+指定したサーバーのいずれかに所属しているメンバーがDiscordでログインできます。この条件はDiscordログインに適用されます。データの作成・編集を指定サーバーのメンバーのみに許可するには、Discordだけを設定し、`our $password_login = 0;` と `our $user_reqd = 1;` を追加してください。
 
-`@oauth_discord_login_servers` にサーバのIDを挿入することで、そのサーバに所属しているメンバーのみにログインを許可することができます。
-さらに、以下のようにカンマで区切ることで複数のサーバのいずれかのメンバーならログインを許可する、というように設定することができます。
+Cookieとログイン情報を複数の設置先で共有する場合も、各設置先の設定でセッションを確認します。サーバー所属の制限がある設置先では、その設定で許可されているサーバーの所属をDiscordログイン時に確認したセッションが必要です。
 
-```perl
-  our $user_reqd = 1;
-  our @oauth_discord_login_servers = ("463088353794064384", "302452071993442307");
+## 旧設定から移行する
+
+`$oauth_service`、`$oauth_client_id`、`$oauth_secret_id`、`$oauth_redirect_url` を使う従来の単一サービス設定も読み込めます。旧設定だけを使う場合、既定では従来どおり外部サービス専用です。パスワードログインを併用するには `our $password_login = 1;` を設定します。複数の外部サービスを使う場合は `%oauth_providers` に切り替えてください。このハッシュを設定すると、認証サービスにはハッシュ内の設定が使われます。
+
+旧形式のOAuthアカウントがある場合は、このバージョンで外部ログインを使い始める前に、ユーザー一覧（`$userfile`、既定は `_core/data/users.cgi`）をバックアップし、認証元を確認できたアカウントの行を更新してください。同じユーザー一覧を共有する設置先では、この変更がすべての設置先に反映されます。
+
+- 対象アカウントのユーザーID、名前、メールアドレス、登録日時をそのまま残します。
+- 2番目のパスワードハッシュ欄を空にし、登録日時の後の欄にサービス名（`Google`、`Discord`、`X`）を入れます。各欄の区切りは `<>` です。
+
+```text
+12345<><>表示名<>example@example.com<>1700000000<>Google<>
 ```
 
+この例では、GoogleのユーザーIDが `12345` の利用者が従来のゆとシートのアカウントとしてログインし、既存のシートを編集できます。認証元の記載がない場合は、外部サービスでの認証後に新規登録画面が表示されます。
+
+認証元の記載がない数字のみのIDでパスワードを使っていた利用者は、従来のパスワードで一度ログインすると、認証元に `Password` が記録され、パスワード再設定が使えるようになります。管理者も、パスワードで登録されたことを確認できたIDに `Password` を記録できます。その場合はパスワードハッシュを残してください。
+
+パスワード専用の設置先で、共有先も含めたユーザー一覧の未分類の数字のみのIDがすべてパスワード登録で作られたと確認できる場合は、`our $legacy_numeric_ids_are_password_accounts = 1;` を設定すると、それらのIDでもパスワード再設定ができます。再設定が完了したアカウントには `Password` が記録されます。
+
+更新前のログインセッションは失効します。利用者は更新後に一度ログインし直してください。更新前に発行されたパスワード再設定URLは、更新後に再発行してください。
+
+パスワードを変更または再設定すると、そのアカウントの過去のログインセッションと発行済みの再設定URLが失効します。連携した方法でログインし直すと、同じアカウントを利用できます。メールアドレスを変更した場合も、発行済みの再設定URLは失効します。

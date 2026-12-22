@@ -8,10 +8,8 @@
     <li class="mylist <TMPL_IF modeMylist>current</TMPL_IF>"><a href='<TMPL_VAR mylistURL DEFAULT="./?mode=mylist">'><span class="icon"><span class="material-symbols-outlined" aria-hidden="true">article_person</span></span><span class="label">マイリスト</span></a>
     <li class="small <TMPL_IF modeOption>current</TMPL_IF>"><a href="./?mode=option"><span class="icon"><span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span></span><span class="label">アカウント</span></a>
   <TMPL_ELSE>
-    <TMPL_IF OAUTH_MODE>
-      <li class="small"><a href="<TMPL_VAR OAUTH_LOGIN_URL>"><span class="icon"><span class="material-symbols-outlined" aria-hidden="true">login</span></span><span class="label">ログイン</span></a>
-    <TMPL_ELSE>
-      <li class="small <TMPL_IF modeLogin>current</TMPL_IF>"><a href="./?mode=login"><span class="icon"><span class="material-symbols-outlined" aria-hidden="true">login</span></span><span class="label">ログイン</span></a>
+    <li class="small <TMPL_IF modeLogin>current</TMPL_IF>"><a href="./?mode=login"><span class="icon"><span class="material-symbols-outlined" aria-hidden="true">login</span></span><span class="label">ログイン</span></a>
+    <TMPL_IF PASSWORD_LOGIN>
       <li class="small <TMPL_IF modeRegister>current</TMPL_IF>"><a href="./?mode=register"><span class="icon"><span class="material-symbols-outlined" aria-hidden="true">person_add</span></span><span class="label">ユーザー登録</span></a>
     </TMPL_IF>
     <li class="small <TMPL_IF modeOption>current</TMPL_IF>"><a href="./?mode=option"><span class="icon"><span class="material-symbols-outlined" aria-hidden="true">settings</span></span><span class="label">設定</span></a>

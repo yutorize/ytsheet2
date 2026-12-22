@@ -36,7 +36,7 @@ sub outputChatPalette {
     my $LOGIN_ID = check;
     unless(
       ($pc{protect} eq 'none') || 
-      ($author && ($author eq $LOGIN_ID || $set::masterid eq $LOGIN_ID))
+      ($author && ($author eq $LOGIN_ID || isMasterAccount($LOGIN_ID)))
     ){
       print "Content-type: text/plain; charset=UTF-8\n\n";
       say "エラー：閲覧権限がありません。\n";
