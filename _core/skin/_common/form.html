@@ -209,7 +209,8 @@
       <TMPL_IF LOGIN_METHODS>
         <section class="form">
           <h2>ログイン方法</h2>
-          <TMPL_IF REAUTH_FOR_LOGIN_METHODS><p>ログイン方法を変更するには、ログインし直してください。</p></TMPL_IF>
+          <TMPL_IF REAUTH_TO_LINK><p>外部サービスを連携するには、ログインし直してください。</p></TMPL_IF>
+          <TMPL_IF REAUTH_FOR_LOGIN_METHODS><p>連携の解除やパスワードの設定には、ログインし直してください。</p></TMPL_IF>
           <TMPL_IF ACCOUNT_PROVIDERS>
             <ul>
               <TMPL_LOOP ACCOUNT_PROVIDERS>

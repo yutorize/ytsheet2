@@ -1006,9 +1006,12 @@ sub getLoginSession {
 }
 
 sub isRecentLogin {
-  my ($session) = @_;
-  return $session && $session->{method} && $session->{created} <= time
-    && time - $session->{created} < 900;
+  my ($session, $max_age) = @_;
+  $max_age = 900 unless defined $max_age && $max_age =~ /\A[0-9]+\z/;
+  my $now = time;
+  return $session && $session->{method} && defined $session->{created}
+    && $session->{created} <= $now
+    && ($max_age == 0 || $now - $session->{created} < $max_age);
 }
 
 sub accountActionToken {

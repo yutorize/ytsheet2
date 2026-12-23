@@ -51,7 +51,8 @@ sub runOAuthLogin {
   my $link_session;
   if ($method eq 'POST' && $mode eq 'link') {
     $link_session = requireAccountAction(scalar param('_token'), 'oauth-link');
-    error('403:ログインし直してから、外部サービスを連携してください。') unless isRecentLogin($link_session);
+    error('403:ログインし直してから、外部サービスを連携してください。')
+      unless isRecentLogin($link_session, $set::oauth_link_max_age);
   }
   elsif ($method ne 'GET') {
     error('400:ログインリクエストが無効です。');
@@ -185,7 +186,8 @@ sub checkOAuthLinkSession {
   my ($state, $binding) = @_;
   my $session = getLoginSession();
   error('403:アカウント画面から連携をやり直してください。')
-    unless isRecentLogin($session) && defined $binding && $binding eq accountActionToken($session, $state);
+    unless isRecentLogin($session, $set::oauth_link_max_age)
+      && defined $binding && $binding eq accountActionToken($session, $state);
   return $session;
 }
 

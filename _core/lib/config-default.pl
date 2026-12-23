@@ -29,6 +29,8 @@ package set;
 ## ●OAuth2 でのログイン関係
  # パスワードログインの有効化。未指定の場合、旧形式のOAuth設定のみ使用しているときは無効
   our $password_login;
+ # 外部ログインの連携を追加できるログイン後の秒数。0で時間制限を無効化
+  our $oauth_link_max_age = 900;
  # OAuth2 プロバイダー別設定。キーは Google、Discord、X。設定例は OAuthLogin.md を参照
   our %oauth_providers = ();
 

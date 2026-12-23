@@ -49,12 +49,16 @@ if($session && $mode =~ /\A(?:option|passchange|passadd)\z/){
   my $password_available = passwordLoginEnabled() && !$password_account;
   my $recent = isRecentLogin($session);
   my $identities = accountOAuthIdentities($LOGIN_ID, $source, $stored);
-  my $link_token = $recent ? accountActionToken($session, 'oauth-link') : '';
-  my @providers = map {{
-    service => $_, linked => exists $identities->{$_}, linkToken => $link_token,
-    unlinkToken => $recent && canUnlinkOAuthProvider($_, $identities, $password_account, $session->{method})
-      ? accountActionToken($session, "oauth-unlink:$_") : '',
-  }} grep { exists $identities->{$_} || oauthProviderConfig($_) } qw(Google Discord X);
+  my $link_token = isRecentLogin($session, $set::oauth_link_max_age)
+    ? accountActionToken($session, 'oauth-link') : '';
+  my @providers = map {
+    my $can_unlink = canUnlinkOAuthProvider($_, $identities, $password_account, $session->{method});
+    +{
+      service => $_, linked => exists $identities->{$_}, linkToken => $link_token,
+      canUnlink => $can_unlink,
+      unlinkToken => $recent && $can_unlink ? accountActionToken($session, "oauth-unlink:$_") : '',
+    }
+  } grep { exists $identities->{$_} || oauthProviderConfig($_) } qw(Google Discord X);
 
   $INDEX->param(setMessage => $main::set_message);
   $INDEX->param(userName => $name, userMail => $mail);
@@ -62,7 +66,8 @@ if($session && $mode =~ /\A(?:option|passchange|passadd)\z/){
   $INDEX->param(ACCOUNT_PROVIDERS => \@providers);
   $INDEX->param(LOGIN_METHODS => $password_available || @providers > 0);
   $INDEX->param(ADD_PASSWORD => $password_available && $recent);
-  $INDEX->param(REAUTH_FOR_LOGIN_METHODS => !$recent && ($password_available || @providers > 0));
+  $INDEX->param(REAUTH_TO_LINK => !$link_token && scalar grep { !$_->{linked} } @providers);
+  $INDEX->param(REAUTH_FOR_LOGIN_METHODS => !$recent && ($password_available || scalar grep { $_->{canUnlink} } @providers));
   $INDEX->param(PASSWORD_ACCOUNT => $password_account);
   if ($password_available && $recent) {
     $INDEX->param(passAddToken => accountActionToken($session, 'passadd'));

@@ -16,4 +16,8 @@ package set;
  # 例として our @shared_master_ids = qw(AdminA AdminB); のように指定します。
   our @shared_master_ids = ();
 
+## ●外部ログインの連携を追加できるログイン後の秒数
+ # 既定は900秒（15分）。有効なログイン中の時間制限をなくす場合は0に設定します。
+ # our $oauth_link_max_age = 900;
+
 1;
