@@ -54,6 +54,35 @@ Windows版Perlでログインやパスワード再設定を使う場合は、同
 
 HTTPSをリバースプロキシで終端する場合は、HTTPSリクエストのCGI環境変数 `HTTPS` を `on` に設定すると、ログインCookieに `Secure` が付きます。
 
+### ログインボタンの画像とSVG
+
+`_core/config.cgi` または設置先の `config.cgi` の `package set` に `%oauth_login_buttons` を設定できます。認証が有効なサービスは、従来どおり `%oauth_providers` または旧形式のOAuth設定で決まります。
+
+```perl
+  our %oauth_login_buttons = (
+    Google => {
+      label        => 'Googleでログイン',
+      button_image => '/assets/google-sign-in-ja.png',
+    },
+    X => {
+      logo => '/assets/x-logo.svg',
+    },
+    Discord => {
+      svg => <<'DISCORD_SVG',
+<!-- ここを公式ロゴの <svg> … </svg> に置き換えてください -->
+DISCORD_SVG
+    },
+  );
+```
+
+- `button_image` はボタン全体の画像です。`label` を画像の代替テキストに使います。
+- `svg` はラベルと一緒に表示するインラインSVGです。管理者が確認したSVGを `<svg>` 要素ごと貼り付けてください。設定したマークアップはそのままページに埋め込まれます。
+- `logo` はラベルと一緒に表示するロゴ画像です。PNGなどの画像ファイルやSVGファイルを指定できます。相対URLはログイン画面を基準に解決されます。
+
+同じサービスに複数指定した場合は `button_image`、`svg`、`logo` の順で優先されます。画像を設定しない場合もテキストのボタンが表示されます。`label` を省略すると「Googleでログイン」のような既定の文言を使います。共通設定から特定のサービスだけを差し替える場合は、設置先で `our %oauth_login_buttons;` を宣言し、`$oauth_login_buttons{Google}` のように対象の項目を設定してください。
+
+各サービスの公式素材と利用条件に従ってください。Googleはロゴに加え、ボタン全体の文言や配色、余白にも規定があります。[Google のブランドガイド](https://developers.google.com/identity/branding-guidelines?hl=ja)・[X Brand Toolkit](https://about.x.com/en/who-we-are/brand-toolkit)・[Discord Branding](https://discord.com/branding)
+
 ### 管理者IDの登録
 
 共通設定を使う場合は、`_core/config.cgi.default` を `_core/config.cgi` にリネームしてください。すでに `_core/config.cgi` がある場合は、そのファイルを編集してください。この共通設定は、各設置先の `index.cgi` と `oauth.cgi` が、その設置先の `config.cgi` より先に読み込みます。

@@ -84,6 +84,70 @@ section.form {
     padding-left: 1em;
   }
 }
+.oauth-login-buttons {
+  display: grid;
+  justify-items: center;
+  gap: .75rem;
+  padding: 0 .5rem;
+  margin-block: 1.5rem;
+  list-style: none;
+
+  > li {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+.oauth-login {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .75em;
+  min-height: 44px;
+  max-width: 100%;
+  padding: .5em 1em;
+  border: 1px solid #747775;
+  border-radius: .375rem;
+  background: #fff;
+  color: #1f1f1f;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    background: #f3f5f7;
+    color: #1f1f1f;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--text-color);
+    outline-offset: 2px;
+  }
+}
+.oauth-login--image {
+  padding: 0;
+  border: 0;
+  background: none;
+
+  &:hover {
+    background: none;
+  }
+  > img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+}
+.oauth-login-logo {
+  display: inline-flex;
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+
+  > :is(img, svg) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
 aside#login-state {
   max-width: none !important;
   margin: 30px 10% !important;

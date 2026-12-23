@@ -31,6 +31,8 @@ package set;
   our $password_login;
  # OAuth2 プロバイダー別設定。キーは Google、Discord、X。設定例は OAuthLogin.md を参照
   our %oauth_providers = ();
+ # ログインボタンの表示設定。認証設定とは別に指定できる
+  our %oauth_login_buttons = ();
 
  # 以下は単一プロバイダー用の旧形式
   our $oauth_service = '';

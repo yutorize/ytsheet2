@@ -16,4 +16,9 @@ package set;
  # 例として our @shared_master_ids = qw(AdminA AdminB); のように指定します。
   our @shared_master_ids = ();
 
+## ●外部ログインボタン
+ # ロゴ画像は logo、インラインSVGは svg、ボタン全体の画像は button_image に指定します。
+ # 設定例は OAuthLogin.md を参照してください。
+ # our %oauth_login_buttons = ();
+
 1;

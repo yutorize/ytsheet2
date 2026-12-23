@@ -52,6 +52,47 @@ ok(passwordLoginEnabled(), '外部サービスとパスワードログインを�
 like(createSalt(16, 1), qr/\A[.\/0-9A-Za-z]{16}\z/, 'crypt() 用ソルトには対応する文字だけを使う');
 like(secureRandomHex(16), qr/\A[0-9a-f]{32}\z/, '認証用の乱数を既存の16進表現で返す');
 
+subtest '外部ログインボタンに画像とインラインSVGを指定できる' => sub {
+  local $set::skin_tmpl = "$core_dir/skin/_common/form.html";
+  local $ENV{HTTP_COOKIE} = '';
+  local %::in = (mode => 'login');
+  local %set::oauth_login_buttons = (
+    Google => { button_image => '/assets/google.png?light&ja', label => 'Google <ログイン>', logo => '/ignored.svg' },
+    Discord => { svg => '<svg viewBox="0 0 24 24"><path d="M0 0h24v24z"/></svg>', logo => '/ignored.svg' },
+    X => { logo => '/assets/x.svg' },
+  );
+  my $render_login = sub {
+    my $output = '';
+    open my $stdout, '>:encoding(UTF-8)', \$output or die $!;
+    {
+      local *STDOUT = $stdout;
+      do "$core_dir/lib/form.pl" or die $@ || $!;
+    }
+    close $stdout or die $!;
+    return Encode::decode('UTF-8', $output);
+  };
+  my $page = $render_login->();
+  like($page, qr{href="\./oauth\.cgi\?provider=Google">\s*<img src="/assets/google\.png\?light&amp;ja" alt="Google &lt;ログイン&gt;">},
+    'ボタン画像とエスケープした代替テキストを表示する');
+  like($page, qr{href="\./oauth\.cgi\?provider=Discord">\s*<span class="oauth-login-logo" aria-hidden="true"><svg.*?</svg></span>\s*<span>Discordでログイン</span>}s,
+    'SVG要素とログインのラベルを表示する');
+  like($page, qr{href="\./oauth\.cgi\?provider=X">\s*<span class="oauth-login-logo"><img src="/assets/x\.svg" alt=""></span>\s*<span>Xでログイン</span>},
+    'ロゴ画像とログインのラベルを表示する');
+  unlike($page, qr{/ignored\.svg}, 'ボタン画像やインラインSVGを優先する');
+
+  local %set::oauth_providers;
+  local $set::oauth_service = 'Discord';
+  local $set::oauth_client_id = 'test';
+  local $set::oauth_secret_id = 'test';
+  local $set::oauth_redirect_url = 'https://example.test/oauth.cgi';
+  $page = $render_login->();
+  like($page, qr{provider=Discord">\s*<span[^>]*><svg}, '旧設定のプロバイダーにも表示設定を適用する');
+  unlike($page, qr{provider=(?:Google|X)"}, '表示設定だけがあるプロバイダーは表示しない');
+
+  local %set::oauth_login_buttons;
+  like($render_login->(), qr{provider=Discord">\s*<span>Discordでログイン</span>}, '表示設定がなくてもログインボタンを表示する');
+};
+
 SKIP: {
   skip 'Windowsでは実際のシステムAPIを使う', 1 if $^O eq 'MSWin32';
   subtest 'Windowsの認証用乱数はシステムAPIから取得する' => sub {

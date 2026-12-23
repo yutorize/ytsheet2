@@ -763,7 +763,19 @@ sub passwordResetUrl {
 
 sub setLoginTemplate {
   my ($template) = @_;
-  my @providers = map { { service => $_ } } grep { oauthProviderConfig($_) } qw(Google Discord X);
+  my @providers;
+  foreach my $provider (qw(Google Discord X)) {
+    next unless oauthProviderConfig($provider);
+    my $button = $set::oauth_login_buttons{$provider};
+    $button = {} unless ref($button) eq 'HASH';
+    push @providers, {
+      service => $provider,
+      loginLabel => $button->{label} || "${provider}でログイン",
+      loginButtonImage => $button->{button_image},
+      loginLogo => $button->{logo},
+      loginLogoSvg => $button->{svg},
+    };
+  }
   $template->param(PASSWORD_LOGIN => passwordLoginEnabled());
   $template->param(OAUTH_PROVIDERS => \@providers);
 }
