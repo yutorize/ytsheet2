@@ -3,6 +3,7 @@ use strict;
 use utf8;
 use open ":utf8";
 use CGI::Cookie;
+use Cwd ();
 use Digest::SHA qw(hmac_sha256_hex sha256_hex);
 use List::Util qw/max min any/;
 use Fcntl qw(:DEFAULT :flock);
@@ -815,6 +816,17 @@ sub setAccountIdentities {
   $row->[6] = join(',', map { "$_:$identities->{$_}" } sort keys %$identities);
 }
 
+sub oauthUnlinkRemainingMethod {
+  my ($provider, $identities, $password_account, $session_method) = @_;
+  return unless exists $identities->{$provider} && oauthProviderConfig($provider);
+  # 所属制限のあるDiscordは、現在の設置先で有効なDiscordセッションがある場合に残せる。
+  return 'oauth' if any {
+    $_ ne $provider && oauthProviderConfig($_) &&
+      ($_ ne 'Discord' || !@set::oauth_discord_login_servers || $session_method eq 'Discord')
+  } keys %$identities;
+  return $password_account ? 'password' : undef;
+}
+
 sub userHasPassword {
   my ($hash, $provider) = @_;
   $provider //= '';
@@ -854,6 +866,16 @@ sub getLoginAccount {
     return split /<>/, $line, -1;
   }
   return;
+}
+
+sub userFilePathForWrite {
+  my $path = $set::userfile;
+  return $path unless -l $path;
+  # リンク自体を更新せず、共有元と同じファイルとロックを使う。
+  my $target = Cwd::abs_path($path);
+  error('500:ユーザー一覧の参照先を確認できませんでした。')
+    unless defined $target && !-l $target;
+  return $target;
 }
 
 sub logIn {
@@ -951,7 +973,7 @@ sub getKey {
 sub updatePasswordRecord {
   my ($id, $old_hash, $new_hash) = @_;
   my $updated = 0;
-  overwriteFile($set::userfile, sub {
+  overwriteFile(userFilePathForWrite(), sub {
     my ($READ, $WRITE) = @_;
     while (my $line = <$READ>){
       my @data = split(/<>/, $line, -1);

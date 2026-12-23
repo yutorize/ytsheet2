@@ -27,7 +27,7 @@ if($mode eq 'register'){
 
   my $hash = encrypt($::in{password});
 
-  appendFile($set::userfile, sub {
+  appendFile(userFilePathForWrite(), sub {
     my ($WRITE) = @_;
     my $id_error = registrationIdError($::in{id});
     error("400:$id_error") if $id_error;
@@ -54,7 +54,7 @@ elsif($mode eq 'option'){
   my $LOGIN_ID = $session->{id};
   my $mail = decode('utf8', $::in{mail} // '');
 
-  overwriteFile($set::userfile, sub {
+  overwriteFile(userFilePathForWrite(), sub {
     my ($READ, $WRITE) = @_;
     my $updated;
     foreach (<$READ>){
@@ -91,7 +91,7 @@ elsif($mode eq 'passchange'){
   if($new_password eq ''){ error('新しいパスワードが入力されていません。'); }
   if($new_password =~ /[^0-9A-Za-z\.\-\/]/){ error('パスワードに使える文字は、半角の英数字とピリオド、ハイフン、スラッシュだけです。'); }
 
-  overwriteFile($set::userfile, sub {
+  overwriteFile(userFilePathForWrite(), sub {
     my ($READ, $WRITE) = @_;
     my $updated;
     while (my $line = <$READ>){
@@ -122,7 +122,7 @@ elsif($mode eq 'delete-account'){
 
   unless(getKey($LOGIN_ID, $::in{password})){ error('401:ログイン状態でないか、パスワードが間違っています。') }
 
-  overwriteFile($set::userfile, sub {
+  overwriteFile(userFilePathForWrite(), sub {
     my ($READ, $WRITE) = @_;
     foreach (<$READ>){
       if(index($_, "$LOGIN_ID<") == 0){

@@ -233,6 +233,17 @@
                   <td>
                     <TMPL_IF linked>
                       <small>（連携済み）</small>
+                      <TMPL_IF unlinkToken>
+                        <form method="post" action="./oauth.cgi" onsubmit="return confirm('連携を解除すると再ログインが必要です。解除を続けますか？')">
+                          <input type="hidden" name="mode" value="unlink">
+                          <input type="hidden" name="provider" value="<TMPL_VAR service ESCAPE=HTML>">
+                          <input type="hidden" name="_token" value="<TMPL_VAR unlinkToken ESCAPE=HTML>">
+                          <TMPL_IF unlinkRequiresPassword>
+                            <label class="oauth-unlink-password">現在のパスワード <input type="password" name="password" autocomplete="current-password" size="10" required></label>
+                          </TMPL_IF>
+                          <button class="submit" type="submit" aria-label="<TMPL_VAR providerLabel ESCAPE=HTML>の連携を解除">連携を解除</button>
+                        </form>
+                      </TMPL_IF>
                     <TMPL_ELSE>
                       <form method="post" action="./oauth.cgi">
                         <input type="hidden" name="mode" value="link">

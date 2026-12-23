@@ -48,15 +48,22 @@ sub runOAuthLogin {
     registerOAuthAccount($method);
     return;
   }
-  my $link_session;
+  my $provider = scalar param('provider') // '';
+  my ($session, $purpose, $action) = (undef, '', '');
   if ($method eq 'POST' && $mode eq 'link') {
-    $link_session = requireAccountAction(scalar param('_token'), 'oauth-link');
+    $session = requireAccountAction(scalar param('_token'), 'oauth-link');
+    $purpose = $action = 'link';
   }
-  elsif ($method ne 'GET') {
+  elsif ($method eq 'POST' && $mode eq 'unlink') {
+    $session = requireAccountAction(scalar param('_token'), "oauth-unlink:$provider");
+    $purpose = 'unlink';
+    $action = prepareOAuthUnlink($provider, $session, scalar param('password'));
+  }
+  elsif ($method ne 'GET' || $mode eq 'unlink') {
     error('400:ログインリクエストが無効です。');
   }
 
-  if (!$link_session) {
+  if (!$session) {
     my $state = scalar param('state');
     if (defined $state || defined scalar param('code') || defined scalar param('error')) {
       finishOAuthLogin($state // '');
@@ -64,10 +71,9 @@ sub runOAuthLogin {
     }
   }
 
-  my $provider = scalar param('provider') // '';
   my $config = oauthProviderConfig($provider) or error('400:指定されたログイン方法は利用できません。');
   my $service = $services{$provider};
-  my $state = $provider.($link_session ? '-link-' : '-').secureRandomHex(32);
+  my $state = join('-', grep { length } ($provider, $action, secureRandomHex(32)));
   my $verifier = $provider eq 'X' ? secureRandomHex(32) : '';
 
   my $url = URI->new($service->{authorize});
@@ -79,7 +85,7 @@ sub runOAuthLogin {
   $scope =~ tr/+/ /;
   if ($provider eq 'Discord') {
     my @scopes = grep { $_ ne 'guilds' } split ' ', $scope;
-    push @scopes, 'guilds' if @set::oauth_discord_login_servers;
+    push @scopes, 'guilds' if @set::oauth_discord_login_servers && $purpose ne 'unlink';
     $scope = join ' ', @scopes;
   }
   $url->query_param(response_type => 'code');
@@ -87,25 +93,30 @@ sub runOAuthLogin {
   $url->query_param(redirect_uri => $config->{redirect_url});
   $url->query_param(scope => $scope);
   $url->query_param(state => $state);
-  $url->query_param(prompt => 'select_account') if $link_session && $provider eq 'Google';
-  $url->query_param(prompt => 'consent') if $link_session && $provider eq 'Discord';
+  $url->query_param(prompt => 'select_account') if $session && $provider eq 'Google';
+  $url->query_param(prompt => 'consent') if $session && $provider eq 'Discord';
   if ($verifier) {
     $url->query_param(code_challenge => encode_base64url(sha256($verifier)));
     $url->query_param(code_challenge_method => 'S256');
   }
 
-  my $binding = $link_session ? accountActionToken($link_session, $state) : '';
-  my $cookie = oauthCookie($provider, $config, join('.', $state, $verifier, time + 600, $binding), '+10m', $link_session ? 'link' : '');
+  my $deadline = time + 600;
+  my $binding_scope = $purpose eq 'unlink' ? "$state:$deadline" : $state;
+  my $binding = $session ? accountActionToken($session, $binding_scope) : '';
+  my $cookie = oauthCookie($provider, $config, join('.', $state, $verifier, $deadline, $binding), '+10m', $purpose);
   print redirect(-uri => $url->as_string, -cookie => $cookie);
 }
 
 sub finishOAuthLogin {
   my ($state) = @_;
-  my ($provider, $link) = $state =~ /\A(Google|Discord|X)-(link-)?[0-9a-f]{64}\z/;
+  my ($provider, $action) = $state =~ /\A(Google|Discord|X)-(?:(link|unlink(?:-password)?)-)?[0-9a-f]{64}\z/;
   my $config = $provider && oauthProviderConfig($provider);
   error('400:ログインの有効期限が切れたか、リクエストが無効です。') unless $config;
 
-  my $expired_cookie = oauthCookie($provider, $config, '', '-1d', $link ? 'link' : '');
+  $action //= '';
+  my $unlink = $action =~ /\Aunlink/;
+  my $purpose = $unlink ? 'unlink' : $action;
+  my $expired_cookie = oauthCookie($provider, $config, '', '-1d', $purpose);
   my %cookies = CGI::Cookie->fetch;
   my $cookie = $cookies{$expired_cookie->name};
   my ($expected_state, $verifier, $deadline, $binding) = split /\./, ($cookie ? scalar $cookie->value : '');
@@ -114,9 +125,8 @@ sub finishOAuthLogin {
     error('400:ログインの有効期限が切れたか、リクエストが無効です。');
   }
   print "Set-Cookie: $expired_cookie\n";
-  if ($link) {
-    checkOAuthLinkSession($state, $binding);
-  }
+  my $binding_scope = $unlink ? "$state:$deadline" : $state;
+  checkOAuthActionSession($binding_scope, $binding) if $purpose;
 
   my $code = scalar param('code');
   error('400:ログインを完了できませんでした。') if defined scalar param('error') || !defined $code || $code eq '';
@@ -151,7 +161,7 @@ sub finishOAuthLogin {
     unless ref($profile) eq 'HASH' && !ref($profile->{id}) && ($profile->{id} // '') =~ /\A[0-9]{1,64}\z/;
 
   my $verified_guild = '';
-  if ($provider eq 'Discord' && @set::oauth_discord_login_servers) {
+  if ($provider eq 'Discord' && @set::oauth_discord_login_servers && !$unlink) {
     my $guilds = oauthResponse(GET 'https://discord.com/api/users/@me/guilds', Authorization => "Bearer $access_token");
     my %allowed = map { $_ => 1 } @set::oauth_discord_login_servers;
     my ($guild) = ref($guilds) eq 'ARRAY'
@@ -162,9 +172,13 @@ sub finishOAuthLogin {
     $verified_guild = $guild->{id};
   }
 
-  if ($link) {
-    my $link_session = checkOAuthLinkSession($state, $binding);
-    oauthUserId($provider, $profile, $link_session);
+  if ($purpose) {
+    my $session = checkOAuthActionSession($binding_scope, $binding);
+    if ($unlink) {
+      finishOAuthUnlink($provider, $profile->{id}, $session, $action eq 'unlink-password');
+      return;
+    }
+    oauthUserId($provider, $profile, $session);
     print "Status: 303 See Other\nLocation: ./?mode=option\n\n";
     return;
   }
@@ -185,12 +199,63 @@ sub finishOAuthLogin {
   print "Status: 302 Found\n${session}Location: ./\n\n";
 }
 
-sub checkOAuthLinkSession {
-  my ($state, $binding) = @_;
+sub checkOAuthActionSession {
+  my ($binding_scope, $binding) = @_;
   my $session = getLoginSession();
-  error('403:アカウント画面から連携をやり直してください。')
-    unless $session && defined $binding && $binding eq accountActionToken($session, $state);
+  error('403:アカウント画面を開き直してから操作してください。')
+    unless $session && defined $binding && $binding eq accountActionToken($session, $binding_scope);
   return $session;
+}
+
+sub prepareOAuthUnlink {
+  my ($provider, $session, $password) = @_;
+  my @account = getLoginAccount($session->{id});
+  error('401:ログインし直してください。')
+    if !@account || $account[1] eq 'DELETED' || ($account[7] // '') ne $session->{generation};
+
+  my $identities = accountOAuthIdentities($account[0], $account[5], $account[6]);
+  my $password_account = passwordLoginEnabled() && userHasPassword($account[1], $account[5]);
+  my $remaining = oauthUnlinkRemainingMethod($provider, $identities, $password_account, $session->{method});
+  error('409:解除後に使えるログイン方法が必要です。') unless $remaining;
+  return 'unlink' if $remaining eq 'oauth';
+
+  error('401:現在のパスワードが一致しません。') unless verifyCrypt($password, $account[1]);
+  return 'unlink-password';
+}
+
+sub finishOAuthUnlink {
+  my ($provider, $subject, $session, $password_verified) = @_;
+  my $id = $session->{id};
+  overwriteFile(userFilePathForWrite(), sub {
+    my ($READ, $WRITE) = @_;
+    my $updated;
+    while (my $line = <$READ>) {
+      if (index($line, "$id<>") != 0) {
+        print $WRITE $line;
+        next;
+      }
+      my @account = split /<>/, $line =~ s/\r?\n\z//r, -1;
+      return '401:ログインし直してください。'
+        if $updated || $account[1] eq 'DELETED' || ($account[7] // '') ne $session->{generation};
+      my $identities = accountOAuthIdentities($id, $account[5], $account[6]);
+      return '403:解除する外部アカウントと認証した外部アカウントが一致しません。'
+        unless ($identities->{$provider} // '') eq $subject;
+      my $password_account = passwordLoginEnabled() && userHasPassword($account[1], $account[5]);
+      my $remaining = oauthUnlinkRemainingMethod($provider, $identities, $password_account, $session->{method});
+      return '409:解除後に使えるログイン方法が必要です。' unless $remaining;
+      return '403:解除後にパスワードだけが残るため、アカウント画面から操作をやり直してください。'
+        if $remaining eq 'password' && !$password_verified;
+      delete $identities->{$provider};
+      setAccountIdentities(\@account, $identities);
+      $account[7] = secureRandomHex(16);
+      print $WRITE loginAccountLine(\@account) or return '500:ユーザー情報を保存できませんでした。';
+      $updated = 1;
+    }
+    return $updated ? undef : '401:アカウントを確認できませんでした。';
+  });
+
+  print setCookie($set::cookie, '', '', '-1d');
+  info('連携解除完了', '連携を解除しました。残っているログイン方法でログインし直してください。');
 }
 
 sub oauthCookie {
@@ -354,10 +419,10 @@ sub oauthUserId {
     return;
   };
   if (defined $link_id) {
-    overwriteFile($set::userfile, $update);
+    overwriteFile(userFilePathForWrite(), $update);
   }
   elsif ($registration) {
-    appendFile($set::userfile, sub {
+    appendFile(userFilePathForWrite(), sub {
       my ($WRITE) = @_;
       open my $READ, '<', $set::userfile or error('500:ユーザー一覧を開けませんでした。');
       my $err = $update->($READ, $WRITE);

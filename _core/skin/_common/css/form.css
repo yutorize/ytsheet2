@@ -165,6 +165,15 @@ section.form {
     text-align: left;
     overflow-wrap: anywhere;
   }
+  .oauth-unlink-password {
+    display: block;
+
+    input {
+      box-sizing: border-box;
+      display: block;
+      max-width: 100%;
+    }
+  }
   .oauth-login-logo {
     box-sizing: border-box;
     width: 32px;

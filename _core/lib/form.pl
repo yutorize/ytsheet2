@@ -49,9 +49,12 @@ if($session && $mode eq 'option'){
   my $identities = accountOAuthIdentities($LOGIN_ID, $source, $stored);
   my $link_token = accountActionToken($session, 'oauth-link');
   my @providers = map {
+    my $remaining = oauthUnlinkRemainingMethod($_, $identities, $password_account, $session->{method});
     +{
       oauthProviderTemplateParams($_),
       linked => exists $identities->{$_}, linkToken => $link_token,
+      unlinkToken => $remaining ? accountActionToken($session, "oauth-unlink:$_") : '',
+      unlinkRequiresPassword => ($remaining // '') eq 'password',
     }
   } grep { exists $identities->{$_} || oauthProviderConfig($_) } qw(Google Discord X);
 
