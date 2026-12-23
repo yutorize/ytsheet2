@@ -587,7 +587,7 @@ sub renderProtectBlock {
     return $html;
   }
   # 登録キーの入力欄（設定している場合）
-  if($set::registerkey && $::isNewSheet){
+  if($::isNewSheet && registrationKeyRequired()){
     $html .= qq|登録キー：<input type="text" name="registerkey" required>\n|;
   }
   # 通常の表示

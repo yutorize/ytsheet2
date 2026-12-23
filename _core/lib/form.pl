@@ -81,7 +81,7 @@ $INDEX->param(LOGIN_ID => $LOGIN_ID);
 setLoginTemplate($INDEX);
 
 $INDEX->param(token => $token);
-$INDEX->param(registerkey => 1) if $set::registerkey;
+$INDEX->param(registerkey => 1) if registrationKeyRequired();
 
 $INDEX->param(title => $set::title);
 $INDEX->param(ver => $main::ver);

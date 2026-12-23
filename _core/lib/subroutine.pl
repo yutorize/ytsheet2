@@ -678,10 +678,18 @@ sub registrationIdError {
   return '';
 }
 
+sub registrationKeyRequired {
+  return length($set::registerkey // '') > 0;
+}
+
 sub registrationKeyError {
   my ($key) = @_;
-  return '登録キーが間違っています。' if $set::registerkey && ($key // '') ne $set::registerkey;
-  return '';
+  return '' unless registrationKeyRequired();
+
+  # CGI入力と、UTF-8をデコードして読み込んだ設定をUTF-8バイト列で比較する。
+  my ($submitted, $configured) = map { utf8::is_utf8($_) ? encode('UTF-8', $_) : $_ }
+    ($key // '', $set::registerkey);
+  return $submitted eq $configured ? '' : '登録キーが間違っています。';
 }
 
 sub passwordLoginEnabled {

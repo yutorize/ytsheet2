@@ -52,7 +52,7 @@ if ($mode eq 'make'){
   }
 
   ## 登録キーチェック
-  if(!$set::user_reqd && $set::registerkey && $set::registerkey ne $::in{registerkey}){
+  if(!$set::user_reqd && registrationKeyError($::in{registerkey})){
     error('400:登録キーが一致しません。');
   }
 
