@@ -209,13 +209,21 @@
       <TMPL_IF LOGIN_METHODS>
         <section class="form">
           <h2>ログイン方法</h2>
-          <TMPL_IF REAUTH_TO_ADD><p>ログインし直すと、ログイン方法を追加できます。</p></TMPL_IF>
+          <TMPL_IF REAUTH_FOR_LOGIN_METHODS><p>ログイン方法を変更するには、ログインし直してください。</p></TMPL_IF>
           <TMPL_IF ACCOUNT_PROVIDERS>
             <ul>
               <TMPL_LOOP ACCOUNT_PROVIDERS>
                 <li>
                   <TMPL_IF linked>
                     <TMPL_VAR service>（連携済み）
+                    <TMPL_IF unlinkToken>
+                      <form method="post" action="./" onsubmit="return confirm('連携を解除すると再ログインが必要です。解除しますか？')">
+                        <input type="hidden" name="mode" value="oauth-unlink">
+                        <input type="hidden" name="provider" value="<TMPL_VAR service>">
+                        <input type="hidden" name="_token" value="<TMPL_VAR unlinkToken>">
+                        <button class="submit" type="submit"><TMPL_VAR service>の連携を解除</button>
+                      </form>
+                    </TMPL_IF>
                   <TMPL_ELSE>
                     <TMPL_IF linkToken>
                       <form method="post" action="./oauth.cgi">

@@ -133,6 +133,42 @@ elsif($mode eq 'passchange' || $mode eq 'passadd'){
   our $set_message = 'パスワードを設定しました。';
   require $set::lib_form;
 }
+elsif($mode eq 'oauth-unlink'){
+  my $provider = $::in{provider} // '';
+  error('400:連携を解除するサービスを指定してください。') unless $provider =~ /\A(?:Google|Discord|X)\z/;
+  my $session = requireAccountAction($::in{_token}, "oauth-unlink:$provider");
+  error('403:ログインし直してから、連携を解除してください。') unless isRecentLogin($session);
+  my $id = $session->{id};
+
+  overwriteFile($set::userfile, sub {
+    my ($READ, $WRITE) = @_;
+    my $updated;
+    while (my $line = <$READ>){
+      if(index($line, "$id<>") != 0){
+        print $WRITE $line;
+        next;
+      }
+      my @account = split /<>/, $line =~ s/\r?\n\z//r, -1;
+      return '401:ログインし直してください。'
+        if $updated || $account[1] eq 'DELETED' || ($account[7] // '') ne $session->{generation};
+      my $identities = accountOAuthIdentities($id, $account[5], $account[6]);
+      return '409:このサービスは連携されていません。' unless exists $identities->{$provider};
+      my $has_password_login = passwordLoginEnabled() && userHasPassword($account[1], $account[5]);
+      return '409:解除後に使えるログイン方法が必要です。所属制限のあるDiscordだけを残す場合は、先にDiscordでログインしてください。'
+        unless canUnlinkOAuthProvider($provider, $identities, $has_password_login, $session->{method});
+      delete $identities->{$provider};
+      setAccountIdentities(\@account, $identities);
+      # 再連携した場合も解除前のセッションは復活させない。
+      $account[7] = secureRandomHex(16);
+      print $WRITE loginAccountLine(\@account);
+      $updated = 1;
+    }
+    return $updated ? undef : '401:アカウントを確認できませんでした。';
+  });
+
+  print setCookie($set::cookie, '', '', '-1d');
+  info('連携解除完了', '連携を解除しました。残っているログイン方法でログインし直してください。');
+}
 elsif($mode eq 'delete-account'){
   my $session = requireAccountAction($::in{_token}, 'delete-account');
   my $LOGIN_ID = $session->{id};

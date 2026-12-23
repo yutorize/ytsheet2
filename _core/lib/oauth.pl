@@ -165,7 +165,8 @@ sub finishOAuthLogin {
     return;
   }
 
-  my $id = oauthUserId($provider, $profile);
+  my $generation;
+  my $id = oauthUserId($provider, $profile, undef, undef, \$generation);
   if (!defined $id) {
     my $ticket = secureRandomHex(32);
     my $details = { id => $profile->{id}, name => $profile->{name} // $profile->{username},
@@ -176,7 +177,7 @@ sub finishOAuthLogin {
     return;
   }
 
-  my $session = startLoginSession($id, $provider, $verified_guild);
+  my $session = startLoginSession($id, $provider, $verified_guild, undef, $generation);
   print "Status: 302 Found\n${session}Location: ./\n\n";
 }
 
@@ -247,11 +248,12 @@ sub registerOAuthAccount {
       print "Status: 403 Forbidden\n";
     }
     else {
+      my $generation;
       my $id = oauthUserId($provider, $profile, undef, {
         id => $input, registerkey => $key, ticket => $ticket, scope => $scope,
-      });
+      }, \$generation);
       if (defined $id) {
-        my $session = startLoginSession($id, $provider, $profile->{guild});
+        my $session = startLoginSession($id, $provider, $profile->{guild}, undef, $generation);
         print "Status: 303 See Other\nSet-Cookie: $expired_cookie\n${session}Location: ./\n\n";
         return;
       }
@@ -277,7 +279,7 @@ sub oauthResponse {
 }
 
 sub oauthUserId {
-  my ($provider, $profile, $link_session, $registration) = @_;
+  my ($provider, $profile, $link_session, $registration, $generation) = @_;
   my $link_id = $link_session ? $link_session->{id} : undef;
   my $subject = $profile->{id};
   my $id = $registration ? $registration->{id} : '';
@@ -292,6 +294,7 @@ sub oauthUserId {
   my $update = sub {
     my ($READ, $WRITE) = @_;
     my @rows;
+    my %owner_generations;
     my (@owners, $target_index, @target, $reserved);
     while (my $line = <$READ>) {
       push @rows, $line if defined $link_id;
@@ -301,7 +304,10 @@ sub oauthUserId {
       $reserved = 1 if $registration && $row_id eq $id;
       next if $hash eq 'DELETED';
       my $identities = accountOAuthIdentities($row_id, $source, $stored);
-      push @owners, $row_id if ($identities->{$provider} // '') eq $subject;
+      if (($identities->{$provider} // '') eq $subject) {
+        push @owners, $row_id;
+        $owner_generations{$row_id} = $row[7] // '';
+      }
       if (defined $link_id && $row_id eq $link_id) {
         $target_index = $#rows;
         @target = @row;
@@ -329,6 +335,7 @@ sub oauthUserId {
       return '400:登録の有効期限が切れました。ログイン画面からやり直してください。'
         if $registration && !checkToken($registration->{ticket}, $registration->{scope});
       $user_id = $legacy_id // $owners[0];
+      $$generation = $owner_generations{$user_id} if $generation;
     }
     elsif ($registration && !$reserved && !registrationIdError($id)) {
       my $key_error = registrationKeyError($registration->{registerkey});
@@ -338,6 +345,7 @@ sub oauthUserId {
       print $WRITE join('<>', $id, '', $name, $mail, time, 'Account', "$provider:$subject", "\n")
         or return '500:ユーザー情報を保存できませんでした。';
       $user_id = $id;
+      $$generation = '' if $generation;
     }
     return;
   };

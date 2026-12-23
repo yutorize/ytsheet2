@@ -53,6 +53,9 @@ elsif($mode eq 'option'){
 elsif($mode eq 'passchange' || $mode eq 'passadd'){
   require $set::lib_register;    #パスワード設定・変更処理
 }
+elsif($mode eq 'oauth-unlink'){
+  require $set::lib_register;
+}
 elsif($mode eq 'login')   {
   if($in{id}) { &logIn($in{id},$in{password}); }  #ログイン
   else        { require $set::lib_form; }          #ログインフォーム

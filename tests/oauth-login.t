@@ -588,4 +588,55 @@ ok(!checkToken('password'), '再設定トークンは割り当てられた用途
 ok(checkToken('password', 'password-reset'), '再設定トークンを消費できる');
 ok(!checkToken('password', 'password-reset'), '使用済みの再設定トークンは無効になる');
 
+subtest 'OAuth連携を解除して別の方法でログインできる' => sub {
+  no warnings 'redefine';
+  local *info = sub { die "success\n" };
+  local *error = sub { die $_[0] };
+  local $set::userfile = "$workdir/unlink-users.cgi";
+  local $set::login_users = "$workdir/unlink-sessions.cgi";
+  local $ENV{REQUEST_METHOD} = 'POST';
+  open my $users, '>', $set::userfile or die $!;
+  print $users "UnlinkUser<>$hash<>Fixture<><>1<>Account<>Google:1234,X:5678<>\n";
+  print $users "OnlyGoogle<><>Fixture<><>1<>Account<>Google:4321<>\n";
+  close $users or die $!;
+
+  my $cookie = session_cookie(startLoginSession('UnlinkUser', 'Google', ''));
+  local $ENV{HTTP_COOKIE} = $cookie;
+  my $session = getLoginSession();
+  local %::in = (mode => 'oauth-unlink', provider => 'Google',
+               _token => accountActionToken($session, 'oauth-unlink:X'));
+  do "$core_dir/lib/register.pl";
+  like($@, qr/^403:/, '別のサービス用のトークンでは解除できない');
+  $::in{_token} = accountActionToken($session, 'oauth-unlink:Google');
+  my $header = '';
+  {
+    open my $output, '>', \$header or die $!;
+    local *STDOUT = $output;
+    do "$core_dir/lib/register.pl";
+  }
+  is($@, "success\n", '選択した連携を解除できる');
+  like($header, qr/^Set-Cookie:/m, '操作中のCookieを失効させる');
+  is(check(), 0, '解除前のログインは失効する');
+  ok(!defined oauthUserId('Google', {id => '1234'}), '解除した外部IDでは元のアカウントにログインできない');
+  is(oauthUserId('X', {id => '5678'}), 'UnlinkUser', '別サービスの連携を保持する');
+  ok(getKey('UnlinkUser', $password), 'パスワードでも引き続きログインできる');
+  my $new_session = {id => 'UnlinkUser', generation => (getLoginAccount('UnlinkUser'))[7]};
+  is(oauthUserId('Google', {id => '1234'}, $new_session), 'UnlinkUser', '解除した外部IDを再連携できる');
+  is(check(), 0, '再連携しても解除前のログインは失効したまま');
+  eval { startLoginSession('UnlinkUser', 'Google', '', undef, $session->{generation}) };
+  like($@, qr/^401:/, '解除前に確認した認証結果からセッションを発行できない');
+
+  $ENV{HTTP_COOKIE} = session_cookie(startLoginSession('OnlyGoogle', 'Google', ''));
+  $::in{_token} = accountActionToken(getLoginSession(), 'oauth-unlink:Google');
+  do "$core_dir/lib/register.pl";
+  like($@, qr/^409:/, '最後のログイン方法の解除を拒否する');
+  is(check(), 'OnlyGoogle', '解除できなかったアカウントでログインを継続できる');
+  {
+    local @set::oauth_discord_login_servers = ('15');
+    my $identities = {Google => '1', Discord => '2'};
+    ok(!canUnlinkOAuthProvider('Google', $identities, 0, 'Google'), '所属を確認していないDiscordだけを残せない');
+    ok(canUnlinkOAuthProvider('Google', $identities, 0, 'Discord'), 'Discordでログインしていれば所属制限のあるDiscordを残せる');
+  }
+};
+
 done_testing;
