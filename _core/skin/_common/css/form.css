@@ -84,25 +84,38 @@ section.form {
     padding-left: 1em;
   }
 }
+
 .oauth-login-buttons {
+  h3:has(+ &){
+    display: grid;
+    grid-template-columns: 1fr max-content 1fr;
+    gap: .25em;
+    margin: .5em 0;
+    align-items: center;
+    text-align: center;
+    font-weight: normal;
+    &::before, &::after {
+      content: "";
+      border-width: 1px 0 0;
+      border-style: solid;
+      border-color: #7777;
+    }
+  }
   display: grid;
   justify-items: center;
-  gap: .75rem;
-  padding: 0 .5rem;
-  margin-block: 1.5rem;
-  list-style: none;
-
+  gap: .5em;
+  width: max-content;
+  padding: 0;
+  margin: 1.5rem auto !important;
   > li {
-    min-width: 0;
-    max-width: 100%;
+    display: block;
+    width: 100%;
   }
 }
 .oauth-login {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  max-width: 100%;
   text-decoration: none;
 
   &:focus-visible {
@@ -116,28 +129,31 @@ section.form {
 }
 .oauth-login-content {
   box-sizing: border-box;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: .75em;
+  justify-content: start;
+  gap: 10px;
+  width: 100%;
   min-height: inherit;
-  max-width: 100%;
-  padding: .5em 1em;
+  padding: 10px 16px 10px 12px;
   border: 1px solid #747775;
-  border-radius: .375rem;
+  border-radius: 100px;
   background: #fff;
   color: #1f1f1f;
-  overflow-wrap: anywhere;
-
+  line-height: 1;
+  font-size: 14px;
+  font-weight: bold;
+  white-space: nowrap;
+  
   .oauth-login:hover & {
-    background: #f3f5f7;
+    opacity: 0.7;
   }
 }
 .oauth-login-logo {
   display: inline-flex;
   flex: none;
-  width: 1.25em;
-  height: 1.25em;
+  width: 20px;
+  height: 20px;
 
   > :is(img, svg) {
     width: 100%;
@@ -145,6 +161,7 @@ section.form {
     object-fit: contain;
   }
 }
+
 aside#login-state {
   max-width: none !important;
   margin: 30px 10% !important;

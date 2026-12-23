@@ -82,20 +82,21 @@
         <a href="./?mode=reminder">⇒ID、パスワードを忘れた場合</a>
         </TMPL_IF>
         <TMPL_IF OAUTH_PROVIDERS>
-        <ul class="oauth-login-buttons">
-          <TMPL_LOOP OAUTH_PROVIDERS>
-          <li>
-            <a class="oauth-login oauth-login--<TMPL_VAR service ESCAPE=HTML>"
-               href="./oauth.cgi?provider=<TMPL_VAR service ESCAPE=URL>">
-              <TMPL_IF loginButtonHtml>
-                <TMPL_VAR loginButtonHtml ESCAPE=NONE>
-              <TMPL_ELSE>
-                <span class="oauth-login-content"><TMPL_VAR service ESCAPE=HTML>でログイン</span>
-              </TMPL_IF>
-            </a>
-          </li>
-          </TMPL_LOOP>
-        </ul>
+          <h3>ソーシャルログイン</h3>
+          <ul class="oauth-login-buttons">
+            <TMPL_LOOP OAUTH_PROVIDERS>
+            <li>
+              <a class="oauth-login oauth-login--<TMPL_VAR service ESCAPE=HTML>"
+                href="./oauth.cgi?provider=<TMPL_VAR service ESCAPE=URL>">
+                <TMPL_IF loginButtonHtml>
+                  <TMPL_VAR loginButtonHtml ESCAPE=NONE>
+                <TMPL_ELSE>
+                  <span class="oauth-login-content"><TMPL_VAR service ESCAPE=HTML>でログイン</span>
+                </TMPL_IF>
+              </a>
+            </li>
+            </TMPL_LOOP>
+          </ul>
         <TMPL_ELSE>
           <TMPL_UNLESS PASSWORD_LOGIN><p>有効なログイン方法がありません。</p></TMPL_UNLESS>
         </TMPL_IF>
