@@ -776,7 +776,7 @@ sub oauthProviderTemplateParams {
 
 sub setLoginTemplate {
   my ($template) = @_;
-  my @providers = map { +{ oauthProviderTemplateParams($_), providerLogin => 1 } }
+  my @providers = map { +{ oauthProviderTemplateParams($_) } }
     grep { oauthProviderConfig($_) } qw(Google Discord X);
   $template->param(PASSWORD_LOGIN => passwordLoginEnabled());
   $template->param(OAUTH_PROVIDERS => \@providers);
