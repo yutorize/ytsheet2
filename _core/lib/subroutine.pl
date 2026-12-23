@@ -766,14 +766,10 @@ sub setLoginTemplate {
   my @providers;
   foreach my $provider (qw(Google Discord X)) {
     next unless oauthProviderConfig($provider);
-    my $button = $set::oauth_login_buttons{$provider};
-    $button = {} unless ref($button) eq 'HASH';
+    my $button_html = $set::oauth_login_buttons{$provider};
     push @providers, {
       service => $provider,
-      loginLabel => $button->{label} || "${provider}でログイン",
-      loginButtonImage => $button->{button_image},
-      loginLogo => $button->{logo},
-      loginLogoSvg => $button->{svg},
+      loginButtonHtml => defined $button_html && !ref($button_html) && $button_html =~ /\S/ ? $button_html : '',
     };
   }
   $template->param(PASSWORD_LOGIN => passwordLoginEnabled());

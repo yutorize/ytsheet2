@@ -17,7 +17,7 @@ package set;
   our @shared_master_ids = ();
 
 ## ●外部ログインボタン
- # ロゴ画像は logo、インラインSVGは svg、ボタン全体の画像は button_image に指定します。
+ # サービス名をキーに、リンクの内側に表示するHTMLを指定します。
  # 設定例は OAuthLogin.md を参照してください。
  # our %oauth_login_buttons = ();
 

@@ -85,19 +85,12 @@
         <ul class="oauth-login-buttons">
           <TMPL_LOOP OAUTH_PROVIDERS>
           <li>
-            <a class="oauth-login oauth-login--<TMPL_VAR service ESCAPE=HTML><TMPL_IF loginButtonImage> oauth-login--image</TMPL_IF>"
+            <a class="oauth-login oauth-login--<TMPL_VAR service ESCAPE=HTML>"
                href="./oauth.cgi?provider=<TMPL_VAR service ESCAPE=URL>">
-              <TMPL_IF loginButtonImage>
-                <img src="<TMPL_VAR loginButtonImage ESCAPE=HTML>" alt="<TMPL_VAR loginLabel ESCAPE=HTML>">
+              <TMPL_IF loginButtonHtml>
+                <TMPL_VAR loginButtonHtml ESCAPE=NONE>
               <TMPL_ELSE>
-                <TMPL_IF loginLogoSvg>
-                  <span class="oauth-login-logo" aria-hidden="true"><TMPL_VAR loginLogoSvg ESCAPE=NONE></span>
-                <TMPL_ELSE>
-                  <TMPL_IF loginLogo>
-                    <span class="oauth-login-logo"><img src="<TMPL_VAR loginLogo ESCAPE=HTML>" alt=""></span>
-                  </TMPL_IF>
-                </TMPL_IF>
-                <span><TMPL_VAR loginLabel ESCAPE=HTML></span>
+                <span class="oauth-login-content"><TMPL_VAR service ESCAPE=HTML>でログイン</span>
               </TMPL_IF>
             </a>
           </li>
