@@ -228,17 +228,19 @@
                     </TMPL_IF>
                   </td>
                   <th scope="row">
-                    <TMPL_VAR providerLabel ESCAPE=HTML><TMPL_IF linked> <small>（連携済み）</small></TMPL_IF>
+                    <TMPL_VAR providerLabel ESCAPE=HTML>
                   </th>
                   <td>
-                    <TMPL_UNLESS linked>
+                    <TMPL_IF linked>
+                      <small>（連携済み）</small>
+                    <TMPL_ELSE>
                       <form method="post" action="./oauth.cgi">
                         <input type="hidden" name="mode" value="link">
                         <input type="hidden" name="provider" value="<TMPL_VAR service ESCAPE=HTML>">
                         <input type="hidden" name="_token" value="<TMPL_VAR linkToken>">
                         <button class="submit" type="submit" aria-label="<TMPL_VAR providerLabel ESCAPE=HTML>を連携する">連携する</button>
                       </form>
-                    </TMPL_UNLESS>
+                    </TMPL_IF>
                   </td>
                 </tr>
               </TMPL_LOOP>
