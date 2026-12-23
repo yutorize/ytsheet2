@@ -53,7 +53,8 @@ if($session && $mode =~ /\A(?:option|passchange|passadd)\z/){
   my @providers = map {
     my $can_unlink = canUnlinkOAuthProvider($_, $identities, $password_account, $session->{method});
     +{
-      service => $_, linked => exists $identities->{$_}, linkToken => $link_token,
+      oauthProviderTemplateParams($_),
+      linked => exists $identities->{$_}, linkToken => $link_token,
       canUnlink => $can_unlink,
       unlinkToken => $recent && $can_unlink ? accountActionToken($session, "oauth-unlink:$_") : '',
     }

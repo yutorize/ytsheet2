@@ -16,9 +16,10 @@ package set;
  # 例として our @shared_master_ids = qw(AdminA AdminB); のように指定します。
   our @shared_master_ids = ();
 
-## ●外部ログインボタン
- # サービス名をキーに、リンクの内側に表示するHTMLを指定します。
+## ●外部ログインの表示
+ # サービスごとに名称（label）、背景色（background_color）、文字色（text_color）、SVG（svg）を設定できます。
  # 設定例は OAuthLogin.md を参照してください。
- # our %oauth_login_buttons = ();
+ # our %oauth_login_buttons;
+ # $oauth_login_buttons{X}{label} = 'X(旧Twitter)';
 
 1;

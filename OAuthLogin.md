@@ -54,27 +54,25 @@ Windows版Perlでログインやパスワード再設定を使う場合は、同
 
 HTTPSをリバースプロキシで終端する場合は、HTTPSリクエストのCGI環境変数 `HTTPS` を `on` に設定すると、ログインCookieに `Secure` が付きます。
 
-### ログインボタンのHTML
+### ログインボタンと連携一覧の表示
 
-`_core/config.cgi` または設置先の `config.cgi` の `package set` に `%oauth_login_buttons` を設定できます。認証が有効なサービスは、従来どおり `%oauth_providers` または旧形式のOAuth設定で決まります。
+`_core/config.cgi` または設置先の `config.cgi` の `package set` に `%oauth_login_buttons` を設定できます。同じ名称、色、ロゴが、ログイン画面とアカウント画面の「ログイン方法」に表示されます。認証が有効なサービスは `%oauth_providers` または旧形式のOAuth設定で決まります。
 
 ```perl
-  our %oauth_login_buttons = (
-    Google => '<img src="/assets/google-sign-in-ja.png" alt="Googleでログイン">',
-    Discord => <<'DISCORD_BUTTON',
-<span class="oauth-login-content">
-  <span class="oauth-login-logo" aria-hidden="true">
-    <!-- ここに公式ロゴの <svg> 要素を貼り付けます -->
-  </span>
-  <span>Discordでログイン</span>
-</span>
-DISCORD_BUTTON
-  );
+  our %oauth_login_buttons;
+  $oauth_login_buttons{X}{label} = 'X(旧Twitter)';
+  $oauth_login_buttons{X}{background_color} = '#000';
+  $oauth_login_buttons{X}{text_color} = '#fff';
+  $oauth_login_buttons{X}{svg} = <<'X_SVG';
+<!-- ここに公式ロゴの <svg> 要素を貼り付けます -->
+X_SVG
 ```
 
-各サービスの値には、リンクの内側に表示するHTMLを文字列で指定します。外側の `<a>` とログイン先のURLはゆとシートが組み立てます。ボタン全体を画像にする場合は `<img>` の `alt` にログイン方法を書きます。ロゴと文字を組み合わせる場合は、上の例のように、任意で共通のボタンとロゴのスタイルを使えます。画像の相対URLはログイン画面を基準に解決されます。
+- `label` はサービスの名称です。ログインボタンでは末尾に「でログイン」が付きます。
+- `background_color` と `text_color` には、背景色と文字色をCSSの色で指定します。
+- `svg` にはロゴの `<svg>` 要素を指定します。ページに直接埋め込まれるため、管理者が確認した素材を使ってください。
 
-HTMLはそのままページに埋め込まれるため、管理者が確認した内容を指定してください。空欄のサービスには「Xでログイン」のような既定のボタンが表示されます。共通設定から特定のサービスだけを差し替える場合は、設置先で `our %oauth_login_buttons;` を宣言し、`$oauth_login_buttons{Google}` のように対象の項目を設定してください。
+各サービスには既定の設定があり、上の例のように項目単位で上書きできます。ロゴを非表示にする場合は `svg` に空文字を指定します。ボタン全体のHTMLを設定していた場合は、名称、色、SVGを上記の項目に分けて設定し直してください。
 
 各サービスの公式素材と利用条件に従ってください。Googleはロゴに加え、ボタン全体の文言や配色、余白にも規定があります。[Google のブランドガイド](https://developers.google.com/identity/branding-guidelines?hl=ja)・[X Brand Toolkit](https://about.x.com/en/who-we-are/brand-toolkit)・[Discord Branding](https://discord.com/branding)
 

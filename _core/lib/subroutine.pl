@@ -761,17 +761,23 @@ sub passwordResetUrl {
   return $reset_url // cgiPasswordResetUrl();
 }
 
+sub oauthProviderTemplateParams {
+  my ($provider) = @_;
+  my $appearance = $set::oauth_login_buttons{$provider};
+  $appearance = {} unless ref($appearance) eq 'HASH';
+  return (
+    service => $provider,
+    providerLabel => $appearance->{label} || $provider,
+    providerSvg => $appearance->{svg},
+    providerBackgroundColor => $appearance->{background_color} || '#fff',
+    providerTextColor => $appearance->{text_color} || '#1f1f1f',
+  );
+}
+
 sub setLoginTemplate {
   my ($template) = @_;
-  my @providers;
-  foreach my $provider (qw(Google Discord X)) {
-    next unless oauthProviderConfig($provider);
-    my $button_html = $set::oauth_login_buttons{$provider};
-    push @providers, {
-      service => $provider,
-      loginButtonHtml => defined $button_html && !ref($button_html) && $button_html =~ /\S/ ? $button_html : '',
-    };
-  }
+  my @providers = map { +{ oauthProviderTemplateParams($_), providerLogin => 1 } }
+    grep { oauthProviderConfig($_) } qw(Google Discord X);
   $template->param(PASSWORD_LOGIN => passwordLoginEnabled());
   $template->param(OAUTH_PROVIDERS => \@providers);
 }

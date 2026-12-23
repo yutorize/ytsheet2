@@ -88,11 +88,7 @@
             <li>
               <a class="oauth-login oauth-login--<TMPL_VAR service ESCAPE=HTML>"
                 href="./oauth.cgi?provider=<TMPL_VAR service ESCAPE=URL>">
-                <TMPL_IF loginButtonHtml>
-                  <TMPL_VAR loginButtonHtml ESCAPE=NONE>
-                <TMPL_ELSE>
-                  <span class="oauth-login-content"><TMPL_VAR service ESCAPE=HTML>でログイン</span>
-                </TMPL_IF>
+                <TMPL_INCLUDE NAME="oauth-provider-label.html">
               </a>
             </li>
             </TMPL_LOOP>
@@ -221,25 +217,26 @@
           <h2>ログイン方法</h2>
           <TMPL_IF REAUTH_FOR_LOGIN_METHODS><p>連携の解除やパスワードの設定には、ログインし直してください。</p></TMPL_IF>
           <TMPL_IF ACCOUNT_PROVIDERS>
-            <ul>
+            <ul class="account-oauth-providers">
               <TMPL_LOOP ACCOUNT_PROVIDERS>
                 <li>
+                  <TMPL_INCLUDE NAME="oauth-provider-label.html">
                   <TMPL_IF linked>
-                    <TMPL_VAR service>（連携済み）
+                    <span>連携済み</span>
                     <TMPL_IF unlinkToken>
                       <form method="post" action="./" onsubmit="return confirm('連携を解除すると再ログインが必要です。解除しますか？')">
                         <input type="hidden" name="mode" value="oauth-unlink">
-                        <input type="hidden" name="provider" value="<TMPL_VAR service>">
+                        <input type="hidden" name="provider" value="<TMPL_VAR service ESCAPE=HTML>">
                         <input type="hidden" name="_token" value="<TMPL_VAR unlinkToken>">
-                        <button class="submit" type="submit"><TMPL_VAR service>の連携を解除</button>
+                        <button class="submit" type="submit" aria-label="<TMPL_VAR providerLabel ESCAPE=HTML>の連携を解除">連携を解除</button>
                       </form>
                     </TMPL_IF>
                   <TMPL_ELSE>
                     <form method="post" action="./oauth.cgi">
                       <input type="hidden" name="mode" value="link">
-                      <input type="hidden" name="provider" value="<TMPL_VAR service>">
+                      <input type="hidden" name="provider" value="<TMPL_VAR service ESCAPE=HTML>">
                       <input type="hidden" name="_token" value="<TMPL_VAR linkToken>">
-                      <button class="submit" type="submit"><TMPL_VAR service>を連携</button>
+                      <button class="submit" type="submit" aria-label="<TMPL_VAR providerLabel ESCAPE=HTML>を連携する">連携する</button>
                     </form>
                   </TMPL_IF>
                 </li>
