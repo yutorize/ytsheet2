@@ -709,12 +709,13 @@ sub oauthProviderConfig {
   };
 }
 
-sub httpsResetEndpoint {
-  my ($configured_url) = @_;
-  return unless defined $configured_url && $configured_url =~ m{\Ahttps://[^\x00-\x20\x7f\\]+\z}i;
+sub resetEndpoint {
+  my ($configured_url, $allow_http) = @_;
+  return unless defined $configured_url && $configured_url =~ m{\Ahttps?://[^\x00-\x20\x7f\\]+\z}i;
   require URI;
   my $url = URI->new($configured_url);
-  return unless $url->host && !defined $url->userinfo
+  return unless ($allow_http || $url->scheme eq 'https')
+    && $url->host && !defined $url->userinfo
     && !defined $url->query && !defined $url->fragment;
   my $authority = $url->authority // '';
   return unless $authority =~ /\A(?:\[([^\[\]]+)\]|[^:\[\]]+)(?::([0-9]+))?\z/;
@@ -727,22 +728,37 @@ sub httpsResetEndpoint {
   return $url;
 }
 
+sub cgiPasswordResetUrl {
+  my ($host, $port, $path) = @ENV{qw(SERVER_NAME SERVER_PORT SCRIPT_NAME)};
+  return unless defined $host && defined $path && $path =~ m{\A/};
+  $host = "[$host]" if $host =~ /:/ && $host !~ /\A\[/;
+  return unless $host =~ /\A(?:[A-Za-z0-9_.-]+|\[[0-9A-Fa-f:.]+\])\z/;
+
+  my $https = ($ENV{HTTPS} // '') =~ /\A(?:on|1)\z/i || ($port // '') eq '443';
+  my $scheme = $https ? 'https' : 'http';
+  my $default_port = $https ? 443 : 80;
+  $port //= $default_port;
+  return unless $port =~ /\A[0-9]{1,5}\z/;
+  my $authority = $port == $default_port ? $host : "$host:$port";
+  return resetEndpoint("$scheme://$authority$path", 1);
+}
+
 sub passwordResetUrl {
   if (length($set::password_reset_url // '')) {
-    return httpsResetEndpoint($set::password_reset_url);
+    return resetEndpoint($set::password_reset_url);
   }
 
   my $reset_url;
   foreach my $provider (qw(Google Discord X)){
     my $config = oauthProviderConfig($provider) or next;
-    my $url = httpsResetEndpoint($config->{redirect_url}) or return;
+    my $url = resetEndpoint($config->{redirect_url}) or return cgiPasswordResetUrl();
     my $path = $url->path;
-    return unless $path =~ s{/oauth\.cgi\z}{/index.cgi};
+    return cgiPasswordResetUrl() unless $path =~ s{/oauth\.cgi\z}{/index.cgi};
     $url->path($path);
-    return if defined $reset_url && $url->canonical->as_string ne $reset_url->canonical->as_string;
+    return cgiPasswordResetUrl() if defined $reset_url && $url->canonical->as_string ne $reset_url->canonical->as_string;
     $reset_url //= $url;
   }
-  return $reset_url;
+  return $reset_url // cgiPasswordResetUrl();
 }
 
 sub setLoginTemplate {

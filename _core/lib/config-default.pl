@@ -83,7 +83,7 @@ package set;
 ## ●sendmail
   our $sendmail = '/usr/sbin/sendmail'; # sendmailのパス
   our $admimail = 'noreply@yutorize.work'; # 管理者（システムメールの送信元）メールアドレス
-  our $password_reset_url = ''; # 設置先の index.cgi のHTTPS URL。空欄時は同じ設置先のOAuth設定から取得
+  our $password_reset_url = ''; # 設置先の index.cgi のHTTPS URL。空欄時はOAuth設定またはCGIのサーバー情報から取得
 
 
 ## ●フォント

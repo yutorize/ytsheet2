@@ -340,7 +340,7 @@ subtest 'Cookieを保護する前のセッションを受け入れない' => sub
   is(check(), '12345', '再発行したログイン情報を受け入れる');
 };
 
-subtest '再設定メールは設定済みの公開URLを使用する' => sub {
+subtest '再設定先は明示設定、OAuth設定、CGIのサーバー情報の順で決まる' => sub {
   no warnings 'redefine';
   local *info = sub { die "success\n" };
   local *error = sub { die $_[0] };
@@ -348,13 +348,34 @@ subtest '再設定メールは設定済みの公開URLを使用する' => sub {
   local *sendmail = sub { $mail = $_[2] };
   local %::in = (id => '12345');
   local $ENV{HTTP_HOST} = 'other.example.test';
+  local $ENV{HTTP_X_FORWARDED_HOST} = 'forwarded.example.test';
+  local $ENV{SERVER_NAME} = 'cgi.example.test';
+  local $ENV{SERVER_PORT} = 443;
+  local $ENV{SCRIPT_NAME} = '/game/index.cgi';
+  local $ENV{HTTPS} = 'on';
 
   local $set::password_reset_url = '';
   local $set::oauth_service = '';
   local %set::oauth_providers;
   do "$core_dir/lib/reminder.pl";
-  like($@, qr/^500:/, '信頼できる公開URL設定がない場合は再設定メールを送信しない');
-  ok(!defined $mail, '不明なURLをメールに含めない');
+  is($@, "success\n", 'パスワード専用の設置先は追加設定なしで再設定メールを送信する');
+  like($mail, qr{^https://cgi\.example\.test/game/index\.cgi\?mode=reset&code=12345-[a-f0-9]{64}$}m,
+    '再設定先にCGIのサーバー名と設置パスを使用する');
+
+  {
+    local $ENV{HTTPS} = 'off';
+    local $ENV{SERVER_PORT} = 8080;
+    is(passwordResetUrl()->as_string, 'http://cgi.example.test:8080/game/index.cgi',
+      'HTTPで稼働する設置先と非標準のポートにも対応する');
+  }
+  {
+    local $ENV{SERVER_NAME} = '2001:db8::1';
+    is(passwordResetUrl()->as_string, 'https://[2001:db8::1]/game/index.cgi', 'CGIのIPv6アドレスにも対応する');
+  }
+  {
+    local $ENV{SERVER_NAME};
+    ok(!passwordResetUrl(), 'サーバー名が取得できない場合はリクエストヘッダーで代用しない');
+  }
 
   my $config = { client_id => 'test', client_secret => 'test',
                  redirect_url => 'https://oauth.example.test/game/oauth.cgi' };
@@ -393,10 +414,12 @@ subtest '再設定メールは設定済みの公開URLを使用する' => sub {
 
   $set::password_reset_url = '';
   $set::oauth_providers{X} = { %$config, redirect_url => 'https://oauth.example.test/another/oauth.cgi' };
-  ok(!passwordResetUrl(), 'OAuthのコールバックURLが一致しない場合は再設定先を推測しない');
+  is(passwordResetUrl()->as_string, 'https://cgi.example.test/game/index.cgi',
+    'OAuthのコールバックURLが一致しない場合もCGIのサーバー情報を使用する');
   delete $set::oauth_providers{Google};
   $set::oauth_providers{X} = { %$config, redirect_url => 'http://oauth.example.test/game/oauth.cgi' };
-  ok(!passwordResetUrl(), 'HTTPのOAuthコールバックURLは再利用しない');
+  is(passwordResetUrl()->as_string, 'https://cgi.example.test/game/index.cgi',
+    'HTTPのOAuthコールバックURLよりCGIのサーバー情報を使用する');
 
   %set::oauth_providers = ();
   local $set::oauth_service = 'Google';

@@ -66,7 +66,9 @@ our $masterid = 'AdminAccount';
 
 ### パスワード再設定メールのURL
 
-設定済みのOAuthサービスが同じHTTPSの `oauth.cgi` をコールバック先に使っている場合は、同じディレクトリの `index.cgi` が再設定先になります。OAuthを利用していない設置先や、コールバック先がサービスごとに異なる設置先では、`config.cgi` に再設定先のHTTPS URLを設定してください。明示したURLが優先されます。
+再設定URLの指定は任意です。設定済みのOAuthサービスが同じHTTPSの `oauth.cgi` をコールバック先に使っている場合は、同じディレクトリの `index.cgi` が再設定先になります。それ以外の場合は、WebサーバーがCGIに渡す `SERVER_NAME`、`SERVER_PORT`、`SCRIPT_NAME`、`HTTPS` からURLを組み立てます。
+
+リバースプロキシなどでこの情報が公開URLと異なる場合は、`config.cgi` に公開側のHTTPS URLを指定してください。明示したURLが優先されます。ApacheでCGIのホスト名を使用する場合は、公開ホスト名を `ServerName` に指定し、`UseCanonicalName On` を設定してください。
 
 ```perl
   our $password_reset_url = 'https://example.com/ytsheet2/sw2.5/index.cgi';
