@@ -217,31 +217,42 @@
           <h2>ログイン方法</h2>
           <TMPL_IF REAUTH_FOR_LOGIN_METHODS><p>連携の解除やパスワードの設定には、ログインし直してください。</p></TMPL_IF>
           <TMPL_IF ACCOUNT_PROVIDERS>
-            <ul class="account-oauth-providers">
-              <TMPL_LOOP ACCOUNT_PROVIDERS>
-                <li>
-                  <TMPL_INCLUDE NAME="oauth-provider-label.html">
-                  <TMPL_IF linked>
-                    <span>連携済み</span>
-                    <TMPL_IF unlinkToken>
-                      <form method="post" action="./" onsubmit="return confirm('連携を解除すると再ログインが必要です。解除しますか？')">
-                        <input type="hidden" name="mode" value="oauth-unlink">
-                        <input type="hidden" name="provider" value="<TMPL_VAR service ESCAPE=HTML>">
-                        <input type="hidden" name="_token" value="<TMPL_VAR unlinkToken>">
-                        <button class="submit" type="submit" aria-label="<TMPL_VAR providerLabel ESCAPE=HTML>の連携を解除">連携を解除</button>
-                      </form>
-                    </TMPL_IF>
-                  <TMPL_ELSE>
-                    <form method="post" action="./oauth.cgi">
-                      <input type="hidden" name="mode" value="link">
-                      <input type="hidden" name="provider" value="<TMPL_VAR service ESCAPE=HTML>">
-                      <input type="hidden" name="_token" value="<TMPL_VAR linkToken>">
-                      <button class="submit" type="submit" aria-label="<TMPL_VAR providerLabel ESCAPE=HTML>を連携する">連携する</button>
-                    </form>
-                  </TMPL_IF>
-                </li>
-              </TMPL_LOOP>
-            </ul>
+            <table class="account-oauth-providers" aria-label="外部サービスの連携">
+              <tbody>
+                <TMPL_LOOP ACCOUNT_PROVIDERS>
+                  <tr>
+                    <td>
+                      <TMPL_IF providerSvg>
+                        <span class="oauth-login-logo" aria-hidden="true" style="background-color:<TMPL_VAR providerBackgroundColor ESCAPE=HTML>;color:<TMPL_VAR providerTextColor ESCAPE=HTML>;"><TMPL_VAR providerSvg ESCAPE=NONE></span>
+                      </TMPL_IF>
+                    </td>
+                    <th scope="row">
+                      <TMPL_VAR providerLabel ESCAPE=HTML>
+                      <TMPL_IF linked><small>連携済み</small></TMPL_IF>
+                    </th>
+                    <td>
+                      <TMPL_IF linked>
+                        <TMPL_IF unlinkToken>
+                          <form method="post" action="./" onsubmit="return confirm('連携を解除すると再ログインが必要です。解除しますか？')">
+                            <input type="hidden" name="mode" value="oauth-unlink">
+                            <input type="hidden" name="provider" value="<TMPL_VAR service ESCAPE=HTML>">
+                            <input type="hidden" name="_token" value="<TMPL_VAR unlinkToken>">
+                            <button class="submit" type="submit" aria-label="<TMPL_VAR providerLabel ESCAPE=HTML>の連携を解除">連携を解除</button>
+                          </form>
+                        </TMPL_IF>
+                      <TMPL_ELSE>
+                        <form method="post" action="./oauth.cgi">
+                          <input type="hidden" name="mode" value="link">
+                          <input type="hidden" name="provider" value="<TMPL_VAR service ESCAPE=HTML>">
+                          <input type="hidden" name="_token" value="<TMPL_VAR linkToken>">
+                          <button class="submit" type="submit" aria-label="<TMPL_VAR providerLabel ESCAPE=HTML>を連携する">連携する</button>
+                        </form>
+                      </TMPL_IF>
+                    </td>
+                  </tr>
+                </TMPL_LOOP>
+              </tbody>
+            </table>
           </TMPL_IF>
           <TMPL_IF ADD_PASSWORD>
             <h3>パスワードを設定</h3>

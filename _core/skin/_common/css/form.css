@@ -151,17 +151,26 @@ section.form {
   }
 }
 .account-oauth-providers {
-  > li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .5em;
-    margin-block: .5em;
+  margin-block: .5em;
 
-    > .oauth-login-content {
-      width: auto;
-      max-width: 100%;
-    }
+  :is(th, td) {
+    padding: .25em .4em;
+    vertical-align: middle;
+  }
+  th {
+    font-weight: normal;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  small {
+    display: block;
+  }
+  .oauth-login-logo {
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    padding: 6px;
+    vertical-align: middle;
   }
 }
 .oauth-login-logo {

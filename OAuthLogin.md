@@ -56,7 +56,7 @@ HTTPSをリバースプロキシで終端する場合は、HTTPSリクエスト�
 
 ### ログインボタンと連携一覧の表示
 
-`_core/config.cgi` または設置先の `config.cgi` の `package set` に `%oauth_login_buttons` を設定できます。同じ名称、色、ロゴが、ログイン画面とアカウント画面の「ログイン方法」に表示されます。認証が有効なサービスは `%oauth_providers` または旧形式のOAuth設定で決まります。
+`_core/config.cgi` または設置先の `config.cgi` の `package set` に `%oauth_login_buttons` を設定できます。ログイン画面とアカウント画面の「ログイン方法」で名称とロゴを共用します。配色はログインボタンと、アカウント画面のロゴ部分に適用されます。認証が有効なサービスは `%oauth_providers` または旧形式のOAuth設定で決まります。
 
 ```perl
   our %oauth_login_buttons;
