@@ -23,7 +23,7 @@ my %services = (
     authorize => 'https://discord.com/oauth2/authorize',
     token => 'https://discord.com/api/oauth2/token',
     profile => 'https://discord.com/api/users/@me',
-    scope => 'identify email guilds',
+    scope => 'identify email',
   },
   X => {
     authorize => 'https://x.com/i/oauth2/authorize',
@@ -77,6 +77,11 @@ sub runOAuthLogin {
   }
   my $scope = $config->{scope} || $service->{scope};
   $scope =~ tr/+/ /;
+  if ($provider eq 'Discord') {
+    my @scopes = grep { $_ ne 'guilds' } split ' ', $scope;
+    push @scopes, 'guilds' if @set::oauth_discord_login_servers;
+    $scope = join ' ', @scopes;
+  }
   $url->query_param(response_type => 'code');
   $url->query_param(client_id => $config->{client_id});
   $url->query_param(redirect_uri => $config->{redirect_url});

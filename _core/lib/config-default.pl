@@ -82,7 +82,7 @@ package set;
  # OAuth2 のスコープ
   our $oauth_scope = '';
 
- # OAuth で Discord を利用する場合のみ利用可能 ログインを許可する Discord のサーバ一覧。空リストの場合は制限しない
+ # Discordログインを許可するサーバーIDの一覧。指定した場合は所属確認用の guilds スコープを要求する
   our @oauth_discord_login_servers = ();
 
 

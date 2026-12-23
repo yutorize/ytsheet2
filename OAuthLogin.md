@@ -104,7 +104,7 @@ our $masterid = 'AdminAccount';
 
 - **Google** ではウェブアプリケーション用のOAuthクライアントIDを作成し、「承認済みのリダイレクト URI」にコールバックURLを登録します。既定のスコープは `https://www.googleapis.com/auth/userinfo.profile` と `https://www.googleapis.com/auth/userinfo.email` です。[Google Cloud Console](https://console.cloud.google.com/apis/credentials)
 - **X** ではユーザー認証設定で、OAuth 2.0 の機密クライアントにあたる「Web App, Automated App or Bot」を選びます。読み取り権限を付与してコールバックURLを登録してください。既定のスコープは `tweet.read` と `users.read` です。[X Developer Console](https://console.x.com/)
-- **Discord** ではアプリケーションを作成し、OAuth2の「Redirects」にコールバックURLを登録します。既定のスコープは `identify`、`email`、`guilds` です。[Discord Developer Portal](https://discord.com/developers/applications)
+- **Discord** ではアプリケーションを作成し、OAuth2の「Redirects」にコールバックURLを登録します。既定のスコープは `identify` と `email` です。[Discord Developer Portal](https://discord.com/developers/applications)
 
 スコープを変更する場合は、対象サービスの設定に、空白区切りで `scope => '...'` を追加してください。認可画面のURLはゆとシートが生成します。
 
@@ -117,6 +117,8 @@ Discordログインを指定したサーバーのメンバーに限定するに�
 ```
 
 指定したサーバーのいずれかに所属しているメンバーがDiscordでログインできます。この条件はDiscordログインに適用されます。データの作成・編集を指定サーバーのメンバーのみに許可するには、Discordだけを設定し、`our $password_login = 0;` と `our $user_reqd = 1;` を追加してください。
+
+ゆとシートは、`@oauth_discord_login_servers` にサーバーIDが指定されている場合だけ、所属確認用の `guilds` を要求します。この判定は `scope` を手動で設定した場合も適用されます。
 
 Cookieとログイン情報を複数の設置先で共有する場合も、各設置先の設定でセッションを確認します。サーバー所属の制限がある設置先では、その設定で許可されているサーバーの所属をDiscordログイン時に確認したセッションが必要です。
 
