@@ -113,7 +113,7 @@ package set;
 
 
 ## ●Cookie
- # Cookieの名前
+ # ログインCookie名。ログイン状態を分ける設置先には、同じホスト内で重複しない名前を指定してください。
   our $cookie = 'ytsheet2';
 
 
@@ -154,6 +154,9 @@ package set;
 
 
 ## ●各種ファイルへのパス
+ # ログイン関係ファイルは、既定では同じ _core を使う設置先で共通です。
+ # 設置先ごとに $userfile を分ける場合は、$login_users も参照先が別のファイルになるようにし、
+ # $cookie に設置先ごとに異なる名前を指定してください。
   our $userfile    = $::core_dir . '/data/users.cgi';       # ユーザー一覧ファイル
   our $login_users = $::core_dir . '/data/login_users.cgi'; # ログイン情報保存ファイル
   our $tokenfile   = $::core_dir . '/data/token.cgi';       # 一時トークン保存ファイル
