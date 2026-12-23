@@ -54,7 +54,9 @@ HTTPSをリバースプロキシで終端する場合は、HTTPSリクエスト�
 
 ### 管理者IDの登録
 
-すべての設置先で同じ管理者を使う場合は、既存の管理者アカウントの所有者を確認し、`_core/config.cgi` にそのIDを指定します。この共通設定は、各設置先の `index.cgi` と `oauth.cgi` が、その設置先の `config.cgi` より先に読み込みます。
+共通設定を使う場合は、`_core/config.cgi.default` を `_core/config.cgi` にリネームしてください。すでに `_core/config.cgi` がある場合は、そのファイルを編集してください。この共通設定は、各設置先の `index.cgi` と `oauth.cgi` が、その設置先の `config.cgi` より先に読み込みます。
+
+すべての設置先で同じ管理者を使う場合は、既存の管理者アカウントの所有者を確認し、共通設定の `$masterid` にそのIDを指定します。
 
 ```perl
 package set;
@@ -64,7 +66,7 @@ our $masterid = 'AdminAccount';
 
 各設置先の `config.cgi` に既存の `$masterid` の行があれば、共通設定を継承する設置先では空欄の設定も含めて削除またはコメントアウトします。既存の `.admins.cgi` に記載していたIDは共通設定へ移します。
 
-設置先ごとに異なる管理者を使う場合は、`_core/config.cgi` の `1;` より前に `our @shared_master_ids = qw(AdminA AdminB);` を追加し、各設置先の `config.cgi` で `our $masterid = 'AdminA';` のように指定します。共通設定の `$masterid` と `@shared_master_ids` に記載したIDは、パスワードとOAuthの両方の新規登録で予約されます。各設置先では、予約済みのIDのうち、その設置先で有効な `$masterid` に一致するアカウントに管理権限が付きます。設置先で明示的に `our $masterid = '';` を設定すると、その設置先のユーザーIDによる管理権限は無効になります。
+設置先ごとに異なる管理者を使う場合は、共通設定の `@shared_master_ids` に `qw(AdminA AdminB)` のように対象のIDを記載し、各設置先の `config.cgi` で `our $masterid = 'AdminA';` のように指定します。共通設定の `$masterid` と `@shared_master_ids` に記載したIDは、パスワードとOAuthの両方の新規登録で予約されます。各設置先では、予約済みのIDのうち、その設置先で有効な `$masterid` に一致するアカウントに管理権限が付きます。設置先で明示的に `our $masterid = '';` を設定すると、その設置先のユーザーIDによる管理権限は無効になります。
 
 同じユーザー一覧を使う設置先は、すべて同じ共通設定を読み込むようにしてください。設置先の `$masterid` が共通設定に含まれていない場合、そのIDでの管理権限は無効になり、管理者用のIDチェック画面に設定エラーが表示されます。`_core/config.cgi` に対するWebからの直接アクセスは拒否してください。
 
