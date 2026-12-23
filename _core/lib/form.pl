@@ -49,8 +49,7 @@ if($session && $mode =~ /\A(?:option|passchange|passadd)\z/){
   my $password_available = passwordLoginEnabled() && !$password_account;
   my $recent = isRecentLogin($session);
   my $identities = accountOAuthIdentities($LOGIN_ID, $source, $stored);
-  my $link_token = isRecentLogin($session, $set::oauth_link_max_age)
-    ? accountActionToken($session, 'oauth-link') : '';
+  my $link_token = accountActionToken($session, 'oauth-link');
   my @providers = map {
     my $can_unlink = canUnlinkOAuthProvider($_, $identities, $password_account, $session->{method});
     +{
@@ -66,7 +65,6 @@ if($session && $mode =~ /\A(?:option|passchange|passadd)\z/){
   $INDEX->param(ACCOUNT_PROVIDERS => \@providers);
   $INDEX->param(LOGIN_METHODS => $password_available || @providers > 0);
   $INDEX->param(ADD_PASSWORD => $password_available && $recent);
-  $INDEX->param(REAUTH_TO_LINK => !$link_token && scalar grep { !$_->{linked} } @providers);
   $INDEX->param(REAUTH_FOR_LOGIN_METHODS => !$recent && ($password_available || scalar grep { $_->{canUnlink} } @providers));
   $INDEX->param(PASSWORD_ACCOUNT => $password_account);
   if ($password_available && $recent) {

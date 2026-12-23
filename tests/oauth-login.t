@@ -317,39 +317,61 @@ subtest '外部連携は開始時のログインセッションに限定する' 
   like($@, qr/^403:/, '同じアカウントでも、別のセッションからは連携できない');
 };
 
-subtest '外部連携の追加に設定されたログイン後の時間制限を適用する' => sub {
+subtest '有効なセッションであれば再ログインなしで外部連携を追加できる' => sub {
   no warnings 'redefine';
   local *error = sub { die $_[0] };
-  local $ENV{HTTP_COOKIE} = $google_cookie;
-  local $ENV{REQUEST_METHOD} = 'POST';
+  local $set::login_users = "$workdir/link-sessions.cgi";
+  local $set::skin_tmpl = "$core_dir/skin/_common/form.html";
+  local $ENV{HTTP_COOKIE} = session_cookie(startLoginSession($ids{Google}, 'Google', ''));
+  open my $issued, '<', $set::login_users or die $!;
+  my @record = split /<>/, <$issued>;
+  close $issued or die $!;
+  my $age_session = sub {
+    my ($days) = @_;
+    $record[2] = time - 86400 * $days;
+    open my $sessions, '>', $set::login_users or die $!;
+    print $sessions join '<>', @record;
+    close $sessions or die $!;
+  };
+  $age_session->(364);
   my $session = getLoginSession();
-  $session->{created} = time - 3600;
-  local *getLoginSession = sub { return $session };
-  local *request_method = sub { return 'POST' };
-  my %params = (mode => 'link', provider => 'X', _token => accountActionToken($session, 'oauth-link'));
-  local *param = sub { return $params{$_[0]} };
-  my $state = 'X-link-'.secureRandomHex(32);
-  my $binding = accountActionToken($session, $state);
+  ok(!isRecentLogin($session), 'ほかの操作に使う15分の判定は維持する');
 
-  for my $max_age (900, 86400, 0, 'invalid') {
-    local $set::oauth_link_max_age = $max_age;
-    my $response = '';
-    {
-      open my $output, '>', \$response or die $!;
-      local *STDOUT = $output;
-      eval { runOAuthLogin() };
-    }
-    if ($max_age eq '86400' || $max_age eq '0') {
-      like($response, qr/^Location:/mi, '制限時間内または無制限なら連携を開始できる');
-      is(checkOAuthLinkSession($state, $binding)->{id}, $session->{id}, '同じセッションで連携を完了できる');
-    }
-    else {
-      like($@, qr/^403:/, '既定の時間制限では再ログインを求める');
-      eval { checkOAuthLinkSession($state, $binding) };
-      like($@, qr/^403:/, 'コールバックでも同じ時間制限を適用する');
-    }
-    ok(!isRecentLogin($session), 'ほかの操作に使う15分の判定は維持する');
+  my $form = '';
+  {
+    local %::in = (mode => 'option');
+    open my $output, '>:encoding(UTF-8)', \$form or die $!;
+    local *STDOUT = $output;
+    do "$core_dir/lib/form.pl" or die $@ || $!;
   }
+  my ($token) = $form =~ /name="provider" value="X"\s*>\s*<input type="hidden" name="_token" value="([0-9a-f]+)"/;
+  is($token, accountActionToken($session, 'oauth-link'), 'アカウント画面で連携ボタンを表示する');
+  unlike($form, qr/name="mode" value="passadd"/, 'パスワード追加のボタンは表示しない');
+
+  local $ENV{REQUEST_METHOD} = 'POST';
+  local *request_method = sub { return 'POST' };
+  my %params = (mode => 'link', provider => 'X', _token => $token);
+  local *param = sub { return $params{$_[0]} };
+  my $response = '';
+  {
+    open my $output, '>', \$response or die $!;
+    local *STDOUT = $output;
+    runOAuthLogin();
+  }
+  my ($state) = $response =~ /^Location: .*?[?&]state=(X-link-[0-9a-f]+)/mi;
+  ok($state, '連携を開始できる');
+  my $binding = accountActionToken($session, $state);
+  is(checkOAuthLinkSession($state, $binding)->{id}, $session->{id}, '同じセッションでコールバックを受け付ける');
+
+  $age_session->(365);
+  {
+    open my $output, '>', \$response or die $!;
+    local *STDOUT = $output;
+    eval { runOAuthLogin() };
+  }
+  like($@, qr/^401:/, '失効したセッションでは連携を開始できない');
+  eval { checkOAuthLinkSession($state, $binding) };
+  like($@, qr/^403:/, '開始後にセッションが失効した場合はコールバックを拒否する');
 };
 
 subtest 'HTTPSで発行・削除するログインCookieを保護する' => sub {

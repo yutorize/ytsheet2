@@ -209,7 +209,6 @@
       <TMPL_IF LOGIN_METHODS>
         <section class="form">
           <h2>ログイン方法</h2>
-          <TMPL_IF REAUTH_TO_LINK><p>外部サービスを連携するには、ログインし直してください。</p></TMPL_IF>
           <TMPL_IF REAUTH_FOR_LOGIN_METHODS><p>連携の解除やパスワードの設定には、ログインし直してください。</p></TMPL_IF>
           <TMPL_IF ACCOUNT_PROVIDERS>
             <ul>
@@ -226,16 +225,12 @@
                       </form>
                     </TMPL_IF>
                   <TMPL_ELSE>
-                    <TMPL_IF linkToken>
-                      <form method="post" action="./oauth.cgi">
-                        <input type="hidden" name="mode" value="link">
-                        <input type="hidden" name="provider" value="<TMPL_VAR service>">
-                        <input type="hidden" name="_token" value="<TMPL_VAR linkToken>">
-                        <button class="submit" type="submit"><TMPL_VAR service>を連携</button>
-                      </form>
-                    <TMPL_ELSE>
-                      <TMPL_VAR service>（未連携）
-                    </TMPL_IF>
+                    <form method="post" action="./oauth.cgi">
+                      <input type="hidden" name="mode" value="link">
+                      <input type="hidden" name="provider" value="<TMPL_VAR service>">
+                      <input type="hidden" name="_token" value="<TMPL_VAR linkToken>">
+                      <button class="submit" type="submit"><TMPL_VAR service>を連携</button>
+                    </form>
                   </TMPL_IF>
                 </li>
               </TMPL_LOOP>
