@@ -1,3 +1,12 @@
+  <!-- インフォメーション／エラー -->
+  <TMPL_IF modeInfo>
+    <article>
+      <section class="info"<TMPL_IF isError> data-error-code="<TMPL_VAR isError>"</TMPL_IF>>
+        <h2><TMPL_VAR header></h2>
+        <p><TMPL_VAR message></p>
+      </section>
+    </article>
+  </TMPL_IF>
   <!-- 登録 -->
   <TMPL_IF modeRegister>
     <article>
