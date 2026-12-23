@@ -150,9 +150,12 @@ section.form {
     opacity: 0.7;
   }
 }
-.account-oauth-providers {
-  margin-block: .5em;
+.form > table.account-oauth-providers {
+  margin: .5em auto;
 
+  tr + tr {
+    border-top: 1px solid var(--border-color);
+  }
   :is(th, td) {
     padding: .25em .4em;
     vertical-align: middle;
