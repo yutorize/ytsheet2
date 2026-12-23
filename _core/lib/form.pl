@@ -29,7 +29,7 @@ $INDEX->param(modeOAuthRegister => 1) if $mode eq 'oauth-register';
 $INDEX->param(modeLogin    => 1) if $mode eq 'login';
 $INDEX->param(modeReminder => 1) if $mode eq 'reminder';
 $INDEX->param(modeReset    => 1) if $mode eq 'reset';
-$INDEX->param(modeOption   => 1) if $mode =~ /\A(?:option|passchange|passadd)\z/;
+$INDEX->param(modeOption   => 1) if $mode eq 'option';
 $INDEX->param(modeConvert  => 1) if $mode eq 'convertform';
 
 if($mode eq 'reminder'){
@@ -43,20 +43,15 @@ if($mode eq 'oauth-register'){
   $INDEX->param(%{$main::oauth_registration});
 }
 
-if($session && $mode =~ /\A(?:option|passchange|passadd)\z/){
+if($session && $mode eq 'option'){
   my (undef, $hash, $name, $mail, undef, $source, $stored) = getLoginAccount($LOGIN_ID);
   my $password_account = passwordLoginEnabled() && userHasPassword($hash, $source);
-  my $password_available = passwordLoginEnabled() && !$password_account;
-  my $recent = isRecentLogin($session);
   my $identities = accountOAuthIdentities($LOGIN_ID, $source, $stored);
   my $link_token = accountActionToken($session, 'oauth-link');
   my @providers = map {
-    my $can_unlink = canUnlinkOAuthProvider($_, $identities, $password_account, $session->{method});
     +{
       oauthProviderTemplateParams($_),
       linked => exists $identities->{$_}, linkToken => $link_token,
-      canUnlink => $can_unlink,
-      unlinkToken => $recent && $can_unlink ? accountActionToken($session, "oauth-unlink:$_") : '',
     }
   } grep { exists $identities->{$_} || oauthProviderConfig($_) } qw(Google Discord X);
 
@@ -64,13 +59,7 @@ if($session && $mode =~ /\A(?:option|passchange|passadd)\z/){
   $INDEX->param(userName => $name, userMail => $mail);
   $INDEX->param(accountToken => accountActionToken($session, 'account-info'));
   $INDEX->param(ACCOUNT_PROVIDERS => \@providers);
-  $INDEX->param(LOGIN_METHODS => $password_available || @providers > 0);
-  $INDEX->param(ADD_PASSWORD => $password_available && $recent);
-  $INDEX->param(REAUTH_FOR_LOGIN_METHODS => !$recent && ($password_available || scalar grep { $_->{canUnlink} } @providers));
   $INDEX->param(PASSWORD_ACCOUNT => $password_account);
-  if ($password_available && $recent) {
-    $INDEX->param(passAddToken => accountActionToken($session, 'passadd'));
-  }
   if ($password_account) {
     $INDEX->param(passChangeToken => accountActionToken($session, 'passchange'));
     $INDEX->param(deleteToken => accountActionToken($session, 'delete-account'));
@@ -101,7 +90,7 @@ $INDEX->param(gameDir => $set::game);
 $INDEX->param(systemId => $set::system_id || $set::game);
 
 ### 出力 #############################################################################################
-print "Cache-Control: no-store\n" if $mode =~ /\A(?:option|passchange|passadd)\z/;
+print "Cache-Control: no-store\n" if $mode eq 'option';
 print "Content-Type: text/html\n\n";
 print outputTemplate($INDEX);
 

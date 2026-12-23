@@ -807,17 +807,6 @@ sub setAccountIdentities {
   $row->[6] = join(',', map { "$_:$identities->{$_}" } sort keys %$identities);
 }
 
-sub canUnlinkOAuthProvider {
-  my ($provider, $identities, $has_password_login, $session_method) = @_;
-  return 0 unless exists $identities->{$provider};
-  return 1 if $has_password_login;
-  # Discordの所属制限がある場合は、その設置先でのログインを確認する。
-  return any {
-    $_ ne $provider && oauthProviderConfig($_) &&
-      ($_ ne 'Discord' || !@set::oauth_discord_login_servers || $session_method eq 'Discord')
-  } keys %$identities;
-}
-
 sub userHasPassword {
   my ($hash, $provider) = @_;
   $provider //= '';

@@ -18,7 +18,7 @@ if($mode eq 'reset'){
   print "Referrer-Policy: no-referrer\n";
 }
 
-if($mode =~ /\A(?:register|passadd|passchange|reminder|reset|delete-account)\z/ && !passwordLoginEnabled()){
+if($mode =~ /\A(?:register|passchange|reminder|reset|delete-account)\z/ && !passwordLoginEnabled()){
   error('403:パスワードログインは無効です。');
 }
 
@@ -50,11 +50,8 @@ elsif($mode eq 'option'){
   if($in{name})  { require $set::lib_register; }    #オプション変更処理
   else           { require $set::lib_form; }        #オプションフォーム
 }
-elsif($mode eq 'passchange' || $mode eq 'passadd'){
-  require $set::lib_register;    #パスワード設定・変更処理
-}
-elsif($mode eq 'oauth-unlink'){
-  require $set::lib_register;
+elsif($mode eq 'passchange'){
+  require $set::lib_register;    #パスワード変更処理
 }
 elsif($mode eq 'login')   {
   if($in{id}) { &logIn($in{id},$in{password}); }  #ログイン

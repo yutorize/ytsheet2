@@ -165,9 +165,6 @@ section.form {
     text-align: left;
     overflow-wrap: anywhere;
   }
-  small {
-    display: block;
-  }
   .oauth-login-logo {
     box-sizing: border-box;
     width: 32px;
