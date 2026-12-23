@@ -12,8 +12,9 @@ if($::in{mail}){
 
   my @hit_id;
   foreach(@list){
-    my($id, $pass, undef, $mail, undef, $provider) = split /<>/, $_;
-    if(lc($mail) eq lc($::in{mail}) && canResetPassword($id, $pass, $provider)){
+    my($id, $hash, undef, $mail, undef, $provider) = split /<>/, $_;
+    # ID通知は認証元が未記録の旧形式にも対応する。
+    if(lc($mail) eq lc($::in{mail}) && userHasPassword($hash, $provider)){
       push(@hit_id, $id);
     }
   }
