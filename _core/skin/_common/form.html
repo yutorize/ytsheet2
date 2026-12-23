@@ -47,6 +47,11 @@
           <input type="hidden" name="mode" value="register">
           <input type="hidden" name="provider" value="<TMPL_VAR oauthProvider ESCAPE=HTML>">
           <input type="hidden" name="_token" value="<TMPL_VAR oauthRegistrationToken>">
+          <TMPL_IF registerkey>
+          <p>
+            <label><span>登録キー</span> <input type="text" name="registerkey" required><b>必須</b></label>
+          </p>
+          </TMPL_IF>
           <p>
             <label><span>ＩＤ</span> <input type="text" name="id" value="<TMPL_VAR requestedId ESCAPE=HTML>" pattern="<TMPL_VAR registrationIdPattern ESCAPE=HTML>" maxlength="<TMPL_VAR registrationIdMaxLength>" autocomplete="username" aria-describedby="registration-id-help" required></label>
           </p>

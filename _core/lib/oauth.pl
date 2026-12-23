@@ -239,11 +239,17 @@ sub registerOAuthAccount {
   if ($method eq 'POST') {
     error('403:登録画面を開き直してください。') unless (scalar param('_token') // '') eq $form_token;
     $input = scalar param('id') // '';
+    my $key = scalar param('registerkey');
     if ($message = registrationIdError($input)) {
       print "Status: 400 Bad Request\n";
     }
+    elsif ($message = registrationKeyError($key)) {
+      print "Status: 403 Forbidden\n";
+    }
     else {
-      my $id = oauthUserId($provider, $profile, undef, { id => $input, ticket => $ticket, scope => $scope });
+      my $id = oauthUserId($provider, $profile, undef, {
+        id => $input, registerkey => $key, ticket => $ticket, scope => $scope,
+      });
       if (defined $id) {
         my $session = startLoginSession($id, $provider, $profile->{guild});
         print "Status: 303 See Other\nSet-Cookie: $expired_cookie\n${session}Location: ./\n\n";
@@ -325,6 +331,8 @@ sub oauthUserId {
       $user_id = $legacy_id // $owners[0];
     }
     elsif ($registration && !$reserved && !registrationIdError($id)) {
+      my $key_error = registrationKeyError($registration->{registerkey});
+      return "403:$key_error" if $key_error;
       return '400:登録の有効期限が切れました。ログイン画面からやり直してください。'
         unless checkToken($registration->{ticket}, $registration->{scope});
       print $WRITE join('<>', $id, '', $name, $mail, time, 'Account', "$provider:$subject", "\n")

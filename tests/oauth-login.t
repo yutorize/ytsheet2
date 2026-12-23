@@ -141,6 +141,59 @@ subtest '初回の外部認証は利用者が選んだIDで登録する' => sub 
   like($@, qr/^400:/, '使用済みの登録情報は再送しても利用できない');
 };
 
+subtest 'OAuthの新規登録で設定済みの登録キーを確認する' => sub {
+  no warnings 'redefine';
+  local *error = sub { die $_[0] };
+  local $set::registerkey = 'InviteKey';
+  local $set::lib_form = "$core_dir/lib/form.pl";
+  local $set::skin_tmpl = "$core_dir/skin/_common/form.html";
+  my $profile = { id => '77777', name => 'Invited', guild => '' };
+  my $config = $set::oauth_providers{Google};
+  my $ticket = secureRandomHex(32);
+  my $scope = oauthRegistrationScope('Google', $config);
+  storeToken($ticket, time + 60, $scope,
+             MIME::Base64::encode_base64url(JSON::PP::encode_json($profile)));
+  local $ENV{HTTP_COOKIE} = (split /;/, oauthCookie('Google', $config, $ticket, '+10m', 'register'))[0];
+
+  my $request = sub {
+    my ($method, $key) = @_;
+    my %fields = (provider => 'Google', _token => Digest::SHA::sha256_hex("oauth-register:$ticket"),
+                  id => 'InvitedUser', registerkey => $key);
+    local *param = sub { return $fields{$_[0]} };
+    delete local $INC{$set::lib_form};
+    my $response = '';
+    open my $output, '>:encoding(UTF-8)', \$response or die $!;
+    {
+      local *STDOUT = $output;
+      registerOAuthAccount($method);
+    }
+    close $output or die $!;
+    return Encode::decode('UTF-8', $response);
+  };
+
+  my $form = $request->('GET');
+  like($form, qr/name="registerkey" required/, '登録キー欄を必須で表示する');
+  unlike($form, qr/InviteKey/, '設定済みのキーをフォームへ出力しない');
+  {
+    local $set::registerkey = '';
+    unlike($request->('GET'), qr/name="registerkey"/, '登録キーの設定が空欄の場合は欄を表示しない');
+  }
+
+  for my $key (undef, 'IncorrectKey') {
+    my $response = $request->('POST', $key);
+    like($response, qr/^Status: 403 Forbidden\n/, '未入力または不一致のキーを拒否する');
+    like($response, qr/登録キーが間違っています。/, '登録画面で理由を表示する');
+    like($response, qr/value="InvitedUser"/, '入力済みのIDで再試行できる');
+    unlike($response, qr/IncorrectKey/, '送信されたキーを画面に再表示しない');
+  }
+  ok(!defined oauthUserId('Google', $profile), '誤ったキーではアカウントを作成しない');
+  eval { oauthUserId('Google', $profile, undef, { id => 'InvitedUser', ticket => $ticket, scope => $scope }) };
+  like($@, qr/^403:/, '保存処理でも登録キーを確認する');
+  like($request->('POST', 'InviteKey'), qr/^Status: 303 See Other\n/, '正しいキーで同じ登録を再試行できる');
+  is(oauthUserId('Google', $profile), 'InvitedUser', '登録済みの外部アカウントでのログインにキーは不要');
+  is(oauthUserId('Discord', $profile, { id => 'InvitedUser' }), 'InvitedUser', '既存アカウントへの追加連携にキーは不要');
+};
+
 sub session_cookie {
   my ($header) = @_;
   return ($header =~ /\ASet-Cookie: ([^;]+)/)[0];

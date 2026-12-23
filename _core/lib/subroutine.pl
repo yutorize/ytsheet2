@@ -678,6 +678,12 @@ sub registrationIdError {
   return '';
 }
 
+sub registrationKeyError {
+  my ($key) = @_;
+  return '登録キーが間違っています。' if $set::registerkey && ($key // '') ne $set::registerkey;
+  return '';
+}
+
 sub passwordLoginEnabled {
   return $set::password_login if defined $set::password_login;
   return !$set::oauth_service || keys(%set::oauth_providers) > 0;
