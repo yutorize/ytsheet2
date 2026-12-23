@@ -49,6 +49,34 @@ for my $provider (qw(Google Discord X)) {
 close $users or die $!;
 
 ok(passwordLoginEnabled(), '外部サービスとパスワードログインを併用できる');
+like(createSalt(16, 1), qr/\A[.\/0-9A-Za-z]{16}\z/, 'crypt() 用ソルトには対応する文字だけを使う');
+like(secureRandomHex(16), qr/\A[0-9a-f]{32}\z/, '認証用の乱数を既存の16進表現で返す');
+
+SKIP: {
+  skip 'Windowsでは実際のシステムAPIを使う', 1 if $^O eq 'MSWin32';
+  subtest 'Windowsの認証用乱数はシステムAPIから取得する' => sub {
+    no warnings 'redefine';
+    local $^O = 'MSWin32';
+    local $INC{'Win32/API.pm'} = __FILE__;
+    local *error = sub { die $_[0] };
+    local *Win32::API::VERSION = sub {};
+    local *Win32::API::More::new = sub {
+      is_deeply([@_[1..4]], ['bcrypt.dll', 'BCryptGenRandom', 'NPII', 'I'], 'Windowsの乱数APIを呼び出す');
+      return bless {}, shift;
+    };
+    my $status = 0;
+    local *Win32::API::More::Call = sub {
+      is_deeply([@_[1, 3, 4]], [0, 4, 0x02], '既定の乱数生成器で指定バイト数を要求する');
+      $_[2] = "\x00\x7f\x80\xff";
+      return $status;
+    };
+    is(secureRandomHex(4), '007f80ff', 'バイナリの乱数を16進表現に変換する');
+    $status = 0xc0000001;
+    eval { secureRandomHex(4) };
+    like($@, qr/^500:/, '乱数APIが失敗したときは認証処理を中止する');
+  };
+}
+
 subtest '両方の新規登録で使うIDの条件' => sub {
   ok(!registrationIdError('A'), '半角英数字1文字を使用できる');
   ok(!registrationIdError('aB0123' x 10 . '7890'), '64文字まで使用できる');

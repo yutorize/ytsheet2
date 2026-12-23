@@ -44,6 +44,8 @@ Google、X（Twitter）、Discordを利用できます。設定したサービ�
 
 この設定ではパスワードログインとユーザー登録が有効です。外部サービスのみに限定する場合は `our $password_login = 0;` を追加してください。
 
+Windows版Perlでログインやパスワード再設定を使う場合は、同じPerl環境に `Win32::API` 0.84以上を導入してください。認証用の乱数をWindowsのシステムAPIから取得するために使います。
+
 HTTPSをリバースプロキシで終端する場合は、HTTPSリクエストのCGI環境変数 `HTTPS` を `on` に設定すると、ログインCookieに `Secure` が付きます。
 
 ### 管理者IDの登録

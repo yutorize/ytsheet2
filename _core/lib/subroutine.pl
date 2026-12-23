@@ -865,14 +865,35 @@ sub loginSessionGeneration {
   return $generation;
 }
 
+my $windows_random_api;
+
 sub secureRandomHex {
   my ($length) = @_;
-  open my $RANDOM, '<:raw', '/dev/urandom'
-    or error('500:認証に必要な乱数を取得できませんでした。');
   my $bytes;
-  read($RANDOM, $bytes, $length) == $length
-    or error('500:認証に必要な乱数を取得できませんでした。');
-  close($RANDOM);
+  if ($^O eq 'MSWin32') {
+    unless ($windows_random_api) {
+      eval {
+        require Win32::API;
+        Win32::API->VERSION(0.84);
+        1;
+      } or error('500:Windowsで認証用の乱数を取得するには Win32::API 0.84 以上が必要です。');
+      $windows_random_api = Win32::API::More->new('bcrypt.dll', 'BCryptGenRandom', 'NPII', 'I')
+        or error('500:Windowsの認証用乱数APIを初期化できませんでした。');
+    }
+    $bytes = "\0" x $length;
+    # BCRYPT_USE_SYSTEM_PREFERRED_RNG。既定の乱数生成器を使うためハンドルはNULL。
+    my $status = $windows_random_api->Call(0, $bytes, $length, 0x02);
+    error('500:認証に必要な乱数を取得できませんでした。')
+      unless defined $status && $status == 0;
+  }
+  else {
+    open my $RANDOM, '<:raw', '/dev/urandom'
+      or error('500:認証に必要な乱数を取得できませんでした。');
+    my $read = read($RANDOM, $bytes, $length);
+    error('500:認証に必要な乱数を取得できませんでした。')
+      unless defined $read && $read == $length;
+    close($RANDOM);
+  }
   return unpack('H*', $bytes);
 }
 
