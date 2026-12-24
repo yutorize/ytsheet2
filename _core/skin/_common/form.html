@@ -49,6 +49,9 @@
       <section class="form">
         <h2>ユーザーアカウント作成</h2>
         <p><TMPL_VAR oauthProvider>で認証しました。ゆとシートで使うIDを入力してください。</p>
+        <TMPL_IF LOGIN_ID>
+          <p>登録すると、新しいアカウントでログインします。現在のアカウントにこのサービスを追加する場合は、<a href="./?mode=option">アカウント設定</a>から連携してください。</p>
+        </TMPL_IF>
         <TMPL_IF registrationMessage>
           <p role="alert"><TMPL_VAR registrationMessage ESCAPE=HTML></p>
         </TMPL_IF>

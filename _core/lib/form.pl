@@ -8,7 +8,7 @@ use HTML::Template;
 my $mode = $::in{mode};
 my $session = getLoginSession();
 my $LOGIN_ID = $session ? $session->{id} : 0;
-if($LOGIN_ID && $mode =~ /register|login/){ print "Location: ./\n\n"; exit; }
+if($session && ($mode eq 'register' || $mode eq 'login')){ print "Location: ./\n\n"; exit; }
 
 my $token = randomId(12);
 
