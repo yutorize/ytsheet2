@@ -800,19 +800,12 @@ sub setLoginTemplate {
 }
 
 sub accountOAuthIdentities {
-  my ($id, $source, $stored) = @_;
+  my ($source, $stored) = @_;
   my %identities;
-  if (($source // '') eq 'Account') {
-    foreach my $entry (split /,/, ($stored // '')) {
-      my ($provider, $subject) = $entry =~ /\A(Google|Discord|X):([0-9]{1,64})\z/;
-      $identities{$provider} = $subject if defined $provider;
-    }
-  }
-  elsif (($source // '') =~ /\A(?:Google|Discord|X)\z/) {
-    # 単一サービスで登録されたIDや、移行済みの従来の数字IDを読み込む。
-    my $prefix = 'oauth-'.lc($source).'-';
-    my ($subject) = $id =~ /\A(?:\Q$prefix\E)?([0-9]{1,64})\z/;
-    $identities{$source} = $subject if defined $subject;
+  return \%identities unless ($source // '') eq 'Account';
+  foreach my $entry (split /,/, ($stored // '')) {
+    my ($provider, $subject) = $entry =~ /\A(Google|Discord|X):([0-9]{1,64})\z/;
+    $identities{$provider} = $subject if defined $provider;
   }
   return \%identities;
 }
@@ -926,7 +919,7 @@ sub loginSessionGeneration {
   if ($method eq 'Password') {
     return passwordLoginEnabled() && userHasPassword($hash, $source) ? $generation : undef;
   }
-  return undef unless oauthProviderConfig($method) && exists accountOAuthIdentities($id, $source, $stored)->{$method};
+  return undef unless oauthProviderConfig($method) && exists accountOAuthIdentities($source, $stored)->{$method};
   if ($method eq 'Discord' && @set::oauth_discord_login_servers) {
     return undef unless defined($guild) && length($guild) && (any { $_ eq $guild } @set::oauth_discord_login_servers);
   }

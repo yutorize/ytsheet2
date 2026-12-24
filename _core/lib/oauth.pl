@@ -224,7 +224,7 @@ sub oauthAccountDeletionError {
   my ($account, $provider, $subject) = @_;
   return '403:パスワードを入力してアカウントを削除してください。'
     if passwordLoginEnabled() && userHasPassword($account->[1], $account->[5]);
-  my $identities = accountOAuthIdentities(@$account[0, 5, 6]);
+  my $identities = accountOAuthIdentities(@$account[5, 6]);
   return '403:連携済みの外部サービスを選んでください。' unless exists $identities->{$provider};
   return '403:連携済みの外部アカウントと認証した外部アカウントが一致しません。'
     if defined $subject && $identities->{$provider} ne $subject;
@@ -237,7 +237,7 @@ sub prepareOAuthUnlink {
   error('401:ログインし直してください。')
     if !@account || $account[1] eq 'DELETED' || ($account[7] // '') ne $session->{generation};
 
-  my $identities = accountOAuthIdentities($account[0], $account[5], $account[6]);
+  my $identities = accountOAuthIdentities(@account[5, 6]);
   my $password_account = passwordLoginEnabled() && userHasPassword($account[1], $account[5]);
   my $remaining = oauthUnlinkRemainingMethod($provider, $identities, $password_account, $session->{method});
   error('409:解除後に使えるログイン方法が必要です。') unless $remaining;
@@ -261,7 +261,7 @@ sub finishOAuthUnlink {
       my @account = split /<>/, $line =~ s/\r?\n\z//r, -1;
       return '401:ログインし直してください。'
         if $updated || $account[1] eq 'DELETED' || ($account[7] // '') ne $session->{generation};
-      my $identities = accountOAuthIdentities($id, $account[5], $account[6]);
+      my $identities = accountOAuthIdentities(@account[5, 6]);
       return '403:解除する外部アカウントと認証した外部アカウントが一致しません。'
         unless ($identities->{$provider} // '') eq $subject;
       my $password_account = passwordLoginEnabled() && userHasPassword($account[1], $account[5]);
@@ -396,7 +396,7 @@ sub oauthUserId {
       next unless defined $row_id && defined $hash;
       $reserved = 1 if $registration && $row_id eq $id;
       next if $hash eq 'DELETED';
-      my $identities = accountOAuthIdentities($row_id, $source, $stored);
+      my $identities = accountOAuthIdentities($source, $stored);
       if (($identities->{$provider} // '') eq $subject) {
         push @owners, $row_id;
         $owner_generations{$row_id} = $row[7] // '';
@@ -411,7 +411,7 @@ sub oauthUserId {
       return '401:ログインし直してください。' if ($target[7] // '') ne ($link_session->{generation} // '');
       return '409:この外部アカウントは別のゆとシートアカウントで利用されています。'
         if grep { $_ ne $link_id } @owners;
-      my $identities = accountOAuthIdentities($link_id, $target[5], $target[6]);
+      my $identities = accountOAuthIdentities(@target[5, 6]);
       return '409:このサービスにはすでに別の外部アカウントが連携されています。'
         if exists $identities->{$provider} && $identities->{$provider} ne $subject;
       $identities->{$provider} = $subject;
@@ -421,13 +421,11 @@ sub oauthUserId {
       print $WRITE @rows or return '500:ユーザー情報を保存できませんでした。';
     }
     elsif (@owners) {
-      # 旧IDと新IDが残っている場合は従来と同じく旧IDでログインする。
-      my ($legacy_id) = grep { $_ eq $subject } @owners;
       return '409:この外部アカウントの連携先を一意に確認できません。'
-        if @owners > 1 && !defined $legacy_id;
+        if @owners > 1;
       return '400:登録の有効期限が切れました。ログイン画面からやり直してください。'
         if $registration && !checkToken($registration->{ticket}, $registration->{scope});
-      $user_id = $legacy_id // $owners[0];
+      $user_id = $owners[0];
       $$generation = $owner_generations{$user_id} if $generation;
     }
     elsif ($registration && !$reserved && !registrationIdError($id)) {

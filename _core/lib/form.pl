@@ -46,7 +46,7 @@ if($mode eq 'oauth-register'){
 if($session && $mode eq 'option'){
   my (undef, $hash, $name, $mail, undef, $source, $stored) = getLoginAccount($LOGIN_ID);
   my $password_account = passwordLoginEnabled() && userHasPassword($hash, $source);
-  my $identities = accountOAuthIdentities($LOGIN_ID, $source, $stored);
+  my $identities = accountOAuthIdentities($source, $stored);
   my $link_token = accountActionToken($session, 'oauth-link');
   my @providers = map {
     my $remaining = oauthUnlinkRemainingMethod($_, $identities, $password_account, $session->{method});

@@ -154,7 +154,8 @@ sub setupViewBase {
   }
   ## プレイヤー名 
   if($set::playerlist && $set::id_type){
-    my $plId = uri_escape_utf8(($::in{id} // '') =~ s/-[^-]+\z//r);
+    my ($plId) = split /-/, ($::in{id} // ''), 2;
+    $plId = uri_escape_utf8($plId // '');
     $SHEET->param(playerName => qq|<a href="$set::playerlist?id=$plId">$pc{playerName}</a>|);
   }
   ## グループ
