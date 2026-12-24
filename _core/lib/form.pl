@@ -62,6 +62,7 @@ if($session && $mode eq 'option'){
   $INDEX->param(userName => $name, userMail => $mail);
   $INDEX->param(accountToken => accountActionToken($session, 'account-info'));
   $INDEX->param(ACCOUNT_PROVIDERS => \@providers);
+  $INDEX->param(CAN_UNLINK_OAUTH => scalar grep { $_->{unlinkToken} } @providers);
   $INDEX->param(PASSWORD_ACCOUNT => $password_account);
   if ($password_account) {
     $INDEX->param(passChangeToken => accountActionToken($session, 'passchange'));

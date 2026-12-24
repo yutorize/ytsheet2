@@ -229,7 +229,7 @@
       </section></TMPL_IF>
       <TMPL_IF ACCOUNT_PROVIDERS>
         <section class="form">
-          <h2>ログイン方法</h2>
+          <h2>ソーシャルログイン連携</h2>
           <table class="account-oauth-providers" aria-label="外部サービスの連携">
             <tbody>
               <TMPL_LOOP ACCOUNT_PROVIDERS>
@@ -268,6 +268,9 @@
               </TMPL_LOOP>
             </tbody>
           </table>
+          <TMPL_IF CAN_UNLINK_OAUTH>
+            <p>連携を解除する際は、本人確認のため、解除するサービスで再認証を行います。</p>
+          </TMPL_IF>
         </section>
       </TMPL_IF>
       <TMPL_IF PASSWORD_ACCOUNT>
