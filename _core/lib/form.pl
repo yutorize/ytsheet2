@@ -67,6 +67,13 @@ if($session && $mode eq 'option'){
     $INDEX->param(passChangeToken => accountActionToken($session, 'passchange'));
     $INDEX->param(deleteToken => accountActionToken($session, 'delete-account'));
   }
+  else {
+    my @delete_providers = grep { $_->{linked} && oauthProviderConfig($_->{service}) } @providers;
+    if (@delete_providers) {
+      $INDEX->param(DELETE_OAUTH_PROVIDERS => \@delete_providers);
+      $INDEX->param(deleteToken => accountActionToken($session, 'oauth-delete-account'));
+    }
+  }
 }
 elsif($mode eq 'convertform'){
   my @urls;

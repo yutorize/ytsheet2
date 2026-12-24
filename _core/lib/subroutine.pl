@@ -992,6 +992,34 @@ sub updatePasswordRecord {
   return $updated;
 }
 
+### アカウント削除 --------------------------------------------------
+sub deleteLoginAccount {
+  my ($session, $authorize) = @_;
+  my $id = $session->{id};
+  overwriteFile(userFilePathForWrite(), sub {
+    my ($READ, $WRITE) = @_;
+    my $deleted;
+    while (my $line = <$READ>) {
+      if (index($line, "$id<>") != 0) {
+        print $WRITE $line;
+        next;
+      }
+      my @account = split /<>/, $line =~ s/\r?\n\z//r, -1;
+      return '401:ログインし直してください。'
+        if $deleted || $account[1] eq 'DELETED' || ($account[7] // '') ne $session->{generation};
+      my $error = $authorize->(\@account);
+      return $error if $error;
+      print $WRITE "$id<>DELETED<><><>\n" or return '500:ユーザー情報を保存できませんでした。';
+      $deleted = 1;
+    }
+    return $deleted ? undef : '401:アカウントを確認できませんでした。';
+  });
+
+  endLoginSessions($id);
+  print setCookie($set::cookie, '', '', '-1d');
+  info('アカウントの削除が完了しました');
+}
+
 ### ログアウト --------------------------------------------------
 sub endLoginSessions {
   my ($id, $key) = @_;

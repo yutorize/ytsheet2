@@ -59,7 +59,16 @@ sub runOAuthLogin {
     $purpose = 'unlink';
     $action = prepareOAuthUnlink($provider, $session, scalar param('password'));
   }
-  elsif ($method ne 'GET' || $mode eq 'unlink') {
+  elsif ($method eq 'POST' && $mode eq 'delete-account') {
+    $session = requireAccountAction(scalar param('_token'), 'oauth-delete-account');
+    my @account = getLoginAccount($session->{id});
+    error('401:ログインし直してください。')
+      if !@account || $account[1] eq 'DELETED' || ($account[7] // '') ne $session->{generation};
+    my $error = oauthAccountDeletionError(\@account, $provider);
+    error($error) if $error;
+    $purpose = $action = 'delete';
+  }
+  elsif ($method ne 'GET' || $mode eq 'unlink' || $mode eq 'delete-account') {
     error('400:ログインリクエストが無効です。');
   }
 
@@ -85,7 +94,7 @@ sub runOAuthLogin {
   $scope =~ tr/+/ /;
   if ($provider eq 'Discord') {
     my @scopes = grep { $_ ne 'guilds' } split ' ', $scope;
-    push @scopes, 'guilds' if @set::oauth_discord_login_servers && $purpose ne 'unlink';
+    push @scopes, 'guilds' if @set::oauth_discord_login_servers && (!$purpose || $purpose eq 'link');
     $scope = join ' ', @scopes;
   }
   $url->query_param(response_type => 'code');
@@ -101,7 +110,7 @@ sub runOAuthLogin {
   }
 
   my $deadline = time + 600;
-  my $binding_scope = $purpose eq 'unlink' ? "$state:$deadline" : $state;
+  my $binding_scope = $purpose eq 'link' ? $state : "$state:$deadline";
   my $binding = $session ? accountActionToken($session, $binding_scope) : '';
   my $cookie = oauthCookie($provider, $config, join('.', $state, $verifier, $deadline, $binding), '+10m', $purpose);
   print redirect(-uri => $url->as_string, -cookie => $cookie);
@@ -109,7 +118,7 @@ sub runOAuthLogin {
 
 sub finishOAuthLogin {
   my ($state) = @_;
-  my ($provider, $action) = $state =~ /\A(Google|Discord|X)-(?:(link|unlink(?:-password)?)-)?[0-9a-f]{64}\z/;
+  my ($provider, $action) = $state =~ /\A(Google|Discord|X)-(?:(link|unlink(?:-password)?|delete)-)?[0-9a-f]{64}\z/;
   my $config = $provider && oauthProviderConfig($provider);
   error('400:ログインの有効期限が切れたか、リクエストが無効です。') unless $config;
 
@@ -125,7 +134,7 @@ sub finishOAuthLogin {
     error('400:ログインの有効期限が切れたか、リクエストが無効です。');
   }
   print "Set-Cookie: $expired_cookie\n";
-  my $binding_scope = $unlink ? "$state:$deadline" : $state;
+  my $binding_scope = $purpose eq 'link' ? $state : "$state:$deadline";
   checkOAuthActionSession($binding_scope, $binding) if $purpose;
 
   my $code = scalar param('code');
@@ -161,7 +170,7 @@ sub finishOAuthLogin {
     unless ref($profile) eq 'HASH' && !ref($profile->{id}) && ($profile->{id} // '') =~ /\A[0-9]{1,64}\z/;
 
   my $verified_guild = '';
-  if ($provider eq 'Discord' && @set::oauth_discord_login_servers && !$unlink) {
+  if ($provider eq 'Discord' && @set::oauth_discord_login_servers && (!$purpose || $purpose eq 'link')) {
     my $guilds = oauthResponse(GET 'https://discord.com/api/users/@me/guilds', Authorization => "Bearer $access_token");
     my %allowed = map { $_ => 1 } @set::oauth_discord_login_servers;
     my ($guild) = ref($guilds) eq 'ARRAY'
@@ -176,6 +185,10 @@ sub finishOAuthLogin {
     my $session = checkOAuthActionSession($binding_scope, $binding);
     if ($unlink) {
       finishOAuthUnlink($provider, $profile->{id}, $session, $action eq 'unlink-password');
+      return;
+    }
+    if ($purpose eq 'delete') {
+      deleteLoginAccount($session, sub { oauthAccountDeletionError($_[0], $provider, $profile->{id}) });
       return;
     }
     oauthUserId($provider, $profile, $session);
@@ -205,6 +218,17 @@ sub checkOAuthActionSession {
   error('403:アカウント画面を開き直してから操作してください。')
     unless $session && defined $binding && $binding eq accountActionToken($session, $binding_scope);
   return $session;
+}
+
+sub oauthAccountDeletionError {
+  my ($account, $provider, $subject) = @_;
+  return '403:パスワードを入力してアカウントを削除してください。'
+    if passwordLoginEnabled() && userHasPassword($account->[1], $account->[5]);
+  my $identities = accountOAuthIdentities(@$account[0, 5, 6]);
+  return '403:連携済みの外部サービスを選んでください。' unless exists $identities->{$provider};
+  return '403:連携済みの外部アカウントと認証した外部アカウントが一致しません。'
+    if defined $subject && $identities->{$provider} ne $subject;
+  return;
 }
 
 sub prepareOAuthUnlink {

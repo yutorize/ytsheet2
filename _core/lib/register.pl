@@ -118,28 +118,12 @@ elsif($mode eq 'passchange'){
 }
 elsif($mode eq 'delete-account'){
   my $session = requireAccountAction($::in{_token}, 'delete-account');
-  my $LOGIN_ID = $session->{id};
-
-  unless(getKey($LOGIN_ID, $::in{password})){ error('401:ログイン状態でないか、パスワードが間違っています。') }
-
-  overwriteFile(userFilePathForWrite(), sub {
-    my ($READ, $WRITE) = @_;
-    foreach (<$READ>){
-      if(index($_, "$LOGIN_ID<") == 0){
-        my @data = split(/<>/, $_ =~ s/\r?\n\z//r, -1);
-        return '401:ログインし直してください。'
-          if $data[1] eq 'DELETED' || ($data[7] // '') ne $session->{generation};
-        print $WRITE "$LOGIN_ID<>DELETED<><><>\n";
-      }
-      else {
-        print $WRITE $_;
-      }
-    }
+  deleteLoginAccount($session, sub {
+    my ($account) = @_;
+    return '401:ログイン状態でないか、パスワードが間違っています。'
+      unless userHasPassword($account->[1], $account->[5]) && verifyCrypt($::in{password}, $account->[1]);
+    return;
   });
-
-  endLoginSessions($LOGIN_ID);
-  print setCookie($set::cookie, '', '', '-1d');
-  info('アカウントの削除が完了しました');
 }
 
 
