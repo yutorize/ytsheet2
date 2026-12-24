@@ -228,11 +228,10 @@
                     </TMPL_IF>
                   </td>
                   <th scope="row">
-                    <TMPL_VAR providerLabel ESCAPE=HTML>
+                    <TMPL_VAR providerLabel ESCAPE=HTML><TMPL_IF linked> <small>（連携済み）</small></TMPL_IF>
                   </th>
                   <td>
                     <TMPL_IF linked>
-                      <small>（連携済み）</small>
                       <TMPL_IF unlinkToken>
                         <form method="post" action="./oauth.cgi" onsubmit="return confirm('連携を解除すると再ログインが必要です。解除を続けますか？')">
                           <input type="hidden" name="mode" value="unlink">
