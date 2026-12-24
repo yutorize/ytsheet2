@@ -24,8 +24,9 @@
             <label><span>名前</span> <input type="text" name="name" required><b>必須</b></label>
           </p>
           <p>
-            <label><span>ＩＤ<small>(ログインに使用)</small></span> <input type="text" name="id" pattern="^[0-9A-Za-z]+$" title="半角英数字のみ。" required><b>必須</b></label>
+            <label><span>ＩＤ<small>(ログインに使用)</small></span> <input type="text" name="id" pattern="<TMPL_VAR registrationIdPattern ESCAPE=HTML>" maxlength="<TMPL_VAR registrationIdMaxLength>" autocomplete="username" aria-describedby="registration-id-help" required><b>必須</b></label>
           </p>
+          <p id="registration-id-help"><TMPL_VAR registrationIdHelp ESCAPE=HTML></p>
           <p>
             <label><span>メールアドレス</span> <input type="email" name="mail"></label>
           </p>
@@ -42,11 +43,42 @@
       </section>
     </article>
   </TMPL_IF>
+  <!-- 外部認証からの登録 -->
+  <TMPL_IF modeOAuthRegister>
+    <article>
+      <section class="form">
+        <h2>ユーザーアカウント作成</h2>
+        <p><TMPL_VAR oauthProvider>で認証しました。ゆとシートで使うIDを入力してください。</p>
+        <TMPL_IF LOGIN_ID>
+          <p>登録すると、新しいアカウントでログインします。現在のアカウントにこのサービスを追加する場合は、<a href="./?mode=option">アカウント設定</a>から連携してください。</p>
+        </TMPL_IF>
+        <TMPL_IF registrationMessage>
+          <p role="alert"><TMPL_VAR registrationMessage ESCAPE=HTML></p>
+        </TMPL_IF>
+        <form method="post" action="./oauth.cgi">
+          <input type="hidden" name="mode" value="register">
+          <input type="hidden" name="provider" value="<TMPL_VAR oauthProvider ESCAPE=HTML>">
+          <input type="hidden" name="_token" value="<TMPL_VAR oauthRegistrationToken>">
+          <TMPL_IF registerkey>
+          <p>
+            <label><span>登録キー</span> <input type="text" name="registerkey" required><b>必須</b></label>
+          </p>
+          </TMPL_IF>
+          <p>
+            <label><span>ＩＤ</span> <input type="text" name="id" value="<TMPL_VAR requestedId ESCAPE=HTML>" pattern="<TMPL_VAR registrationIdPattern ESCAPE=HTML>" maxlength="<TMPL_VAR registrationIdMaxLength>" autocomplete="username" aria-describedby="registration-id-help" required></label>
+          </p>
+          <p id="registration-id-help"><TMPL_VAR registrationIdHelp ESCAPE=HTML></p>
+          <p><input type="submit" value="登録"></p>
+        </form>
+      </section>
+    </article>
+  </TMPL_IF>
   <!-- ログイン -->
   <TMPL_IF modeLogin>
     <article>
       <section class="form">
         <h2>ログイン</h2>
+        <TMPL_IF PASSWORD_LOGIN>
         <form method="post" action="./">
           <input type="hidden" name="mode" value="login">
           <p>
@@ -60,6 +92,25 @@
           </p>
         </form>
         <a href="./?mode=reminder">⇒ID、パスワードを忘れた場合</a>
+        </TMPL_IF>
+        <TMPL_IF OAUTH_PROVIDERS>
+          <h3>ソーシャルログイン</h3>
+          <ul class="oauth-login-buttons">
+            <TMPL_LOOP OAUTH_PROVIDERS>
+            <li>
+              <a class="oauth-login oauth-login--<TMPL_VAR service ESCAPE=HTML>"
+                href="./oauth.cgi?provider=<TMPL_VAR service ESCAPE=URL>">
+                <span class="oauth-login-content" style="background-color:<TMPL_VAR providerBackgroundColor ESCAPE=HTML>;color:<TMPL_VAR providerTextColor ESCAPE=HTML>;">
+                  <TMPL_IF providerSvg><span class="oauth-login-logo" aria-hidden="true"><TMPL_VAR providerSvg ESCAPE=NONE></span></TMPL_IF>
+                  <span><TMPL_VAR providerLabel ESCAPE=HTML>でログイン</span>
+                </span>
+              </a>
+            </li>
+            </TMPL_LOOP>
+          </ul>
+        <TMPL_ELSE>
+          <TMPL_UNLESS PASSWORD_LOGIN><p>有効なログイン方法がありません。</p></TMPL_UNLESS>
+        </TMPL_IF>
       </section>
     </article>
   </TMPL_IF>
@@ -81,6 +132,7 @@
       </section>
       <section class="form">
         <h2>パスワードをリセットする</h2>
+        <TMPL_IF PASSWORD_RESET_AVAILABLE>
         <p>登録されたメールアドレスにリセット用のURLを送信します。</p>
         <form method="post" action="./">
           <input type="hidden" name="mode" value="reminder">
@@ -91,6 +143,9 @@
             <input type="submit" value="送信">
           </p>
         </form>
+        <TMPL_ELSE>
+          <p>パスワードの再設定は、設置先の管理者にお問い合わせください。</p>
+        </TMPL_IF>
       </section>
     </article>
   </TMPL_IF>
@@ -157,27 +212,73 @@
         <h2>アカウント情報</h2>
         <form method="post" action="./">
           <input type="hidden" name="mode" value="option">
+          <input type="hidden" name="_token" value="<TMPL_VAR accountToken>">
           <p>
-            ID: <b><TMPL_VAR LOGIN_ID></b>
+            ID: <b><TMPL_VAR LOGIN_ID ESCAPE=HTML></b>
           </p>
           <p>
-            <label><span>名前</span> <input type="text" name="name" value="<TMPL_VAR userName>" required></label>
+            <label><span>名前</span> <input type="text" name="name" value="<TMPL_VAR userName ESCAPE=HTML>" required></label>
           </p>
           <p>
-            <label><span>メールアドレス</span> <input type="email" name="mail" value="<TMPL_VAR userMail>"></label>
+            <label><span>メールアドレス</span> <input type="email" name="mail" value="<TMPL_VAR userMail ESCAPE=HTML>"></label>
           </p>
           <p>
             <input type="submit" value="変更">
           </p>
         </form>
       </section></TMPL_IF>
-      <TMPL_IF OAUTH_MODE>
-        <!-- 何も出さない -->
-      <TMPL_ELSE>
-        <TMPL_IF LOGIN_ID><section class="form">
+      <TMPL_IF ACCOUNT_PROVIDERS>
+        <section class="form">
+          <h2>ソーシャルログイン連携</h2>
+          <table class="account-oauth-providers" aria-label="外部サービスの連携">
+            <tbody>
+              <TMPL_LOOP ACCOUNT_PROVIDERS>
+                <tr>
+                  <td>
+                    <TMPL_IF providerSvg>
+                      <span class="oauth-login-logo" aria-hidden="true" style="background-color:<TMPL_VAR providerBackgroundColor ESCAPE=HTML>;color:<TMPL_VAR providerTextColor ESCAPE=HTML>;"><TMPL_VAR providerSvg ESCAPE=NONE></span>
+                    </TMPL_IF>
+                  </td>
+                  <th scope="row">
+                    <TMPL_VAR providerLabel ESCAPE=HTML><TMPL_IF linked> <small>（連携済み）</small></TMPL_IF>
+                  </th>
+                  <td>
+                    <TMPL_IF linked>
+                      <TMPL_IF unlinkToken>
+                        <form method="post" action="./oauth.cgi" onsubmit="return confirm('連携を解除すると再ログインが必要です。解除を続けますか？')">
+                          <input type="hidden" name="mode" value="unlink">
+                          <input type="hidden" name="provider" value="<TMPL_VAR service ESCAPE=HTML>">
+                          <input type="hidden" name="_token" value="<TMPL_VAR unlinkToken ESCAPE=HTML>">
+                          <TMPL_IF unlinkRequiresPassword>
+                            <label class="oauth-unlink-password">現在のパスワード <input type="password" name="password" autocomplete="current-password" size="10" required></label>
+                          </TMPL_IF>
+                          <button class="submit" type="submit" aria-label="<TMPL_VAR providerLabel ESCAPE=HTML>の連携を解除">連携を解除</button>
+                        </form>
+                      </TMPL_IF>
+                    <TMPL_ELSE>
+                      <form method="post" action="./oauth.cgi">
+                        <input type="hidden" name="mode" value="link">
+                        <input type="hidden" name="provider" value="<TMPL_VAR service ESCAPE=HTML>">
+                        <input type="hidden" name="_token" value="<TMPL_VAR linkToken>">
+                        <button class="submit" type="submit" aria-label="<TMPL_VAR providerLabel ESCAPE=HTML>を連携する">連携する</button>
+                      </form>
+                    </TMPL_IF>
+                  </td>
+                </tr>
+              </TMPL_LOOP>
+            </tbody>
+          </table>
+          <TMPL_IF CAN_UNLINK_OAUTH>
+            <p>連携を解除する際は、本人確認のため、解除するサービスで再認証を行います。</p>
+          </TMPL_IF>
+        </section>
+      </TMPL_IF>
+      <TMPL_IF PASSWORD_ACCOUNT>
+        <section class="form">
           <h2>パスワード変更</h2>
           <form method="post" action="./">
             <input type="hidden" name="mode" value="passchange">
+            <input type="hidden" name="_token" value="<TMPL_VAR passChangeToken>">
             <p>
               <label><span>現在のパスワード</span> <input type="password" name="password"></label>
             </p>
@@ -191,23 +292,38 @@
               <input type="submit" value="変更">
             </p>
           </form>
-        </section><section class="form" id="delete-account">
+        </section>
+      </TMPL_IF>
+      <TMPL_IF deleteToken>
+        <section class="form" id="delete-account">
           <h2>アカウント削除</h2>
-          <p><button class="submit" onclick="document.querySelector('#delete-account > form').style.display = 'block'">アカウント削除</button></p>
-          <form method="post" action="./" style="display:none;">
+          <p><button type="button" class="submit" onclick="document.querySelector('#delete-account > form').style.display = 'block'">アカウント削除</button></p>
+          <form method="post" action="<TMPL_IF DELETE_OAUTH_PROVIDERS>./oauth.cgi<TMPL_ELSE>./</TMPL_IF>" style="display:none;">
             <input type="hidden" name="mode" value="delete-account">
+            <input type="hidden" name="_token" value="<TMPL_VAR deleteToken>">
             <p>
               本当にアカウントを削除してもよろしいですか？<br>
               <br>
               アカウントを削除しても、現在保存されている各シートは<b>削除されません</b>。<br>
               （閲覧／出力のみが可能なシートとして残ります）<br>
-              <br>
-              アカウントの削除を行う場合、<br>以下にパスワードを入力した後、「削除する」ボタンを押してください。
             </p>
-            <p><label><span>パスワード</span> <input type="password" name="password"></label></p>
-            <p><input type="submit" value="削除する"></p>
+            <TMPL_IF DELETE_OAUTH_PROVIDERS>
+              <p>連携済みのサービスで本人確認が完了すると、アカウントが削除されます。</p>
+              <p><label>本人確認に使うサービス
+                <select name="provider">
+                  <TMPL_LOOP DELETE_OAUTH_PROVIDERS>
+                    <option value="<TMPL_VAR service ESCAPE=HTML>"><TMPL_VAR providerLabel ESCAPE=HTML></option>
+                  </TMPL_LOOP>
+                </select>
+              </label></p>
+              <p><input type="submit" value="本人確認して削除する"></p>
+            <TMPL_ELSE>
+              <p>以下にパスワードを入力した後、「削除する」ボタンを押してください。</p>
+              <p><label><span>パスワード</span> <input type="password" name="password" autocomplete="current-password" required></label></p>
+              <p><input type="submit" value="削除する"></p>
+            </TMPL_IF>
           </form>
-        </section></TMPL_IF>
+        </section>
       </TMPL_IF>
     </article>
   </TMPL_IF>

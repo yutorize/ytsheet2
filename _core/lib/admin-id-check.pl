@@ -18,16 +18,19 @@ my $admin_id_check_windows_case_api;
 
 if (($::in{mode} // '') eq 'admin-id-check') {
   my $LOGIN_ID = check();
-  my $is_master = $set::masterid && $LOGIN_ID && $LOGIN_ID eq $set::masterid;
+  my $is_master = isMasterAccount($LOGIN_ID);
+  my $has_master_id = isMasterAccount($set::masterid);
   my $is_post = request_method() eq 'POST';
   # 不正なUTF-8は置換せずに拒否し、設定済みのパスワードとの誤一致を防ぐ。
   my $pass = $is_post ? eval { decode('UTF-8', $::in{pass} // '', FB_CROAK) } : '';
   my $authorized = $is_master || ($is_post && defined($pass) && $set::masterkey && $pass eq $set::masterkey);
   my $status;
-  my $message = '';
-  if (!$set::masterid && !$set::masterkey) {
+  my $message = $set::masterid && !$has_master_id
+    ? '設定エラー。管理ユーザーID（masterid）を _core/config.cgi の共通設定に追加してください。'
+    : '';
+  if (!$has_master_id && !$set::masterkey) {
     $status = '403 Forbidden';
-    $message = 'config.cgiで管理ユーザーID（masterid）または管理パスワード（masterkey）を設定してください。';
+    $message ||= '管理パスワードを設定するか、_core/config.cgi で管理ユーザーID（masterid）を設定してください。';
   } elsif (!$authorized && $is_post) {
     $status = '403 Forbidden';
     $message = '管理パスワードが一致しないか、管理者としてログインしていません。';
@@ -152,7 +155,7 @@ ADMIN_ID_CHECK_HTML
   my $PAGE = HTML::Template->new( scalarref => \$html, case_sensitive => 1 );
   $PAGE->param(
     title => $set::title, authorized => $authorized ? 1 : 0,
-    hasMasterKey => $set::masterkey ? 1 : 0, hasMasterId => $set::masterid ? 1 : 0,
+    hasMasterKey => $set::masterkey ? 1 : 0, hasMasterId => $has_master_id ? 1 : 0,
     message => $message,
   );
 

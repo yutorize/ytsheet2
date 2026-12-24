@@ -6,27 +6,38 @@ use open ":utf8";
 
 my $mode = $::in{mode};
 
+if($mode eq 'register' || $mode eq 'option'){
+  if(grep { defined $_ && /<>|[\r\n\0]/ } @::in{qw(name mail)}){
+    error('名前とメールアドレスに改行や「<>」は使えません。');
+  }
+}
+
 if($mode eq 'register'){
+  my $id_error = registrationIdError($::in{id});
+  if($id_error){ error("400:$id_error"); }
   if(!checkToken($::in{_token})){ error('セッションの有効期限が切れたか、二重投稿です'); }
 
-  if($set::registerkey && $set::registerkey ne $::in{registerkey}){ error('登録キーが間違っています。'); }
-  if($::in{id} =~ /[^0-9A-Za-z]/){ error('IDに使える文字は、半角の英数字だけです。'); }
+  my $key_error = registrationKeyError($::in{registerkey});
+  error($key_error) if $key_error;
   if($::in{password} ne $::in{password_confirm}){ error('パスワードの確認入力が一致しません。'); }
   if ($::in{password} eq ''){ error('パスワードが入力されていません。'); }
   else {
     if ($::in{password} =~ /[^0-9A-Za-z\.\-\/]/) { error('パスワードに使える文字は、半角の英数字とピリオド、ハイフン、スラッシュだけです。'); }
   }
 
-  open (my $READ, '<', $set::userfile);
-  while (my $line = <$READ>){
-    if(index($line, "$::in{id}<") == 0){ error('そのIDは使用されています。'); }
-  }
-  close ($READ);
+  my $hash = encrypt($::in{password});
 
-  appendFile($set::userfile, sub {
+  appendFile(userFilePathForWrite(), sub {
     my ($WRITE) = @_;
-    print $WRITE $::in{id}."<>".&encrypt($::in{password})."<>".decode('utf8', $::in{name})."<>".$::in{mail}."<>".time."<>\n";
-  });
+    my $id_error = registrationIdError($::in{id});
+    error("400:$id_error") if $id_error;
+    open my $READ, '<', $set::userfile or error('500:ユーザー一覧を開けませんでした。');
+    while (my $line = <$READ>){
+      if(index($line, "$::in{id}<>") == 0){ error('そのIDは使用されています。'); }
+    }
+    close($READ);
+    print $WRITE $::in{id}."<>".$hash."<>".decode('utf8', $::in{name})."<>".$::in{mail}."<>".time."<>Password<>\n";
+  }, 0600);
   
   if($set::player_dir){
     if (!-d $set::player_dir.$::in{id}){ mkdir $set::player_dir.$::in{id}; }
@@ -39,86 +50,80 @@ if($mode eq 'register'){
   logIn($::in{id},$::in{password});
 }
 elsif($mode eq 'option'){
-  my $LOGIN_ID = check;
+  my $session = requireAccountAction($::in{_token}, 'account-info');
+  my $LOGIN_ID = $session->{id};
+  my $mail = decode('utf8', $::in{mail} // '');
 
-  overwriteFile($set::userfile, sub {
+  overwriteFile(userFilePathForWrite(), sub {
     my ($READ, $WRITE) = @_;
+    my $updated;
     foreach (<$READ>){
-      if(index($_, "$LOGIN_ID<") == 0){
-        my @data = split(/<>/, $_, -1);
-        @data[2] = decode('utf8', $::in{name});
-        @data[3] = $::in{mail};
-        print $WRITE join('<>', @data);
+      if(index($_, "$LOGIN_ID<>") == 0){
+        my @data = split(/<>/, $_ =~ s/\r?\n\z//r, -1);
+        return '401:ログインし直してください。'
+          if $data[1] eq 'DELETED' || ($data[7] // '') ne $session->{generation};
+        if ($data[3] ne $mail) {
+          return '403:ログインし直してから、メールアドレスを変更してください。'
+            if userHasPassword($data[1], $data[5]) && !isRecentLogin($session);
+          $data[8] = secureRandomHex(16);
+        }
+        $data[2] = decode('utf8', $::in{name});
+        $data[3] = $mail;
+        print $WRITE loginAccountLine(\@data);
+        $updated = 1;
       }
       else {
         print $WRITE $_;
       }
     }
-  });
+    return $updated ? undef : '401:アカウントを確認できませんでした。';
+  }, 0600);
   
   our $set_message = '変更を保存しました。';
   require $set::lib_form;
 }
 elsif($mode eq 'passchange'){
-  my $LOGIN_ID = check;
+  my $session = requireAccountAction($::in{_token}, 'passchange');
+  my $LOGIN_ID = $session->{id};
+  my $new_password = $::in{new_password} // '';
+  if($new_password ne ($::in{new_password_confirm} // '')){ error('パスワードの確認入力が一致しません。'); }
+  if(!length($::in{password} // '')){ error('パスワードが入力されていません。'); }
+  if($new_password eq ''){ error('新しいパスワードが入力されていません。'); }
+  if($new_password =~ /[^0-9A-Za-z\.\-\/]/){ error('パスワードに使える文字は、半角の英数字とピリオド、ハイフン、スラッシュだけです。'); }
 
-  if($::in{new_password} ne $::in{new_password_confirm}){ error('パスワードの確認入力が一致しません。'); }
-  if ($::in{password} eq ''){ error('パスワードが入力されていません。'); }
-  if ($::in{new_password} eq ''){ error('新しいパスワードが入力されていません。'); }
-  else {
-    if ($::in{new_password} =~ /[^0-9A-Za-z\.\-\/]/) { error('パスワードに使える文字は、半角の英数字とピリオド、ハイフン、スラッシュだけです。'); }
-  }
-  
-  my $flag;
-  overwriteFile($set::userfile, sub {
+  overwriteFile(userFilePathForWrite(), sub {
     my ($READ, $WRITE) = @_;
-    foreach (<$READ>){
-      if(index($_, "$LOGIN_ID<") == 0){
-        my @data = split(/<>/, $_, -1);
-        if (verifyCrypt($::in{password},$data[1])){
-          @data[1] = encrypt($::in{new_password});
-          print $WRITE join('<>', @data);
-          $flag = 1;
-          next;
-        }
+    my $updated;
+    while (my $line = <$READ>){
+      if(index($line, "$LOGIN_ID<>") != 0){
+        print $WRITE $line;
+        next;
       }
-      print $WRITE $_;
+      my @data = split(/<>/, $line =~ s/\r?\n\z//r, -1);
+      return '401:ログインし直してください。'
+        if $data[1] eq 'DELETED' || ($data[7] // '') ne $session->{generation};
+      return '401:パスワードが間違っています。'
+        unless userHasPassword($data[1], $data[5]) && verifyCrypt($::in{password}, $data[1]);
+      $data[5] = 'Password' unless ($data[5] // '') =~ /\S/;
+      $data[7] = secureRandomHex(16);
+      $data[1] = encrypt($new_password);
+      print $WRITE loginAccountLine(\@data);
+      $updated = 1;
     }
-  });
-  
-  if(!$flag){ error('パスワードが間違っています。'); }
-  
-  our $set_message = '変更を保存しました。';
-  require $set::lib_form;
+    return $updated ? undef : '401:アカウントを確認できませんでした。';
+  }, 0600);
+
+  print setCookie($set::cookie, '', '', '-1d');
+  info('変更完了','パスワードを変更しました。ログインし直してください。');
 }
 elsif($mode eq 'delete-account'){
-  my $LOGIN_ID = check;
-
-  unless(getKey($LOGIN_ID, $::in{password})){ error('401:ログイン状態でないか、パスワードが間違っています。') }
-
-  overwriteFile($set::userfile, sub {
-    my ($READ, $WRITE) = @_;
-    foreach (<$READ>){
-      if(index($_, "$LOGIN_ID<") == 0){
-        my @data = split(/<>/, $_, -1);
-        @data[2] = @data[3] = '';
-        print $WRITE "$LOGIN_ID<>DELETED<><><>\n";
-      }
-      else {
-        print $WRITE $_;
-      }
-    }
+  my $session = requireAccountAction($::in{_token}, 'delete-account');
+  deleteLoginAccount($session, sub {
+    my ($account) = @_;
+    return '401:ログイン状態でないか、パスワードが間違っています。'
+      unless userHasPassword($account->[1], $account->[5]) && verifyCrypt($::in{password}, $account->[1]);
+    return;
   });
-
-  overwriteFile($set::login_users, sub {
-    my ($READ, $WRITE) = @_;
-    foreach (<$READ>) {
-      next if (index($_, "$LOGIN_ID<") == 0);
-      print $WRITE $_;
-    }
-  });
-
-  logOut();
 }
 
 

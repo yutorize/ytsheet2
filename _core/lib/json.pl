@@ -38,7 +38,7 @@ if($id){
     my $LOGIN_ID = check;
     unless(
       ($pc{protect} eq 'none') || 
-      ($author && ($author eq $LOGIN_ID || $set::masterid eq $LOGIN_ID))
+      ($author && ($author eq $LOGIN_ID || isMasterAccount($LOGIN_ID)))
     ){
       error("403:閲覧権限がありません。");
     }

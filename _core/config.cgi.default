@@ -1,0 +1,25 @@
+#################### 共通設定 ####################
+use strict;
+use utf8;
+
+package set;
+
+## 共通設定を使う場合は、ファイル名を config.cgi に変更してください。
+
+## ●管理ユーザーID
+ # 同じ管理者を使用する設置先で継承されます。
+ # 各設置先の config.cgi に $masterid の設定があれば、そちらが優先されます。
+  our $masterid = '';
+
+## ●共通で予約する管理ユーザーID
+ # 設置先ごとに異なる管理者を指定する場合は、対象のIDをここに記載します。
+ # 例として our @shared_master_ids = qw(AdminA AdminB); のように指定します。
+  our @shared_master_ids = ();
+
+## ●外部ログインの表示
+ # サービスごとに名称（label）、背景色（background_color）、文字色（text_color）、SVG（svg）を設定できます。
+ # 設定例は OAuthLogin.md を参照してください。
+ # our %oauth_login_buttons;
+ # $oauth_login_buttons{X}{label} = 'X(旧Twitter)';
+
+1;
