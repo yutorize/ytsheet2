@@ -276,7 +276,7 @@ sub finishOAuthUnlink {
       $updated = 1;
     }
     return $updated ? undef : '401:アカウントを確認できませんでした。';
-  });
+  }, 0600);
 
   print setCookie($set::cookie, '', '', '-1d');
   info('連携解除完了', '連携を解除しました。残っているログイン方法でログインし直してください。');
@@ -443,7 +443,7 @@ sub oauthUserId {
     return;
   };
   if (defined $link_id) {
-    overwriteFile(userFilePathForWrite(), $update);
+    overwriteFile(userFilePathForWrite(), $update, 0600);
   }
   elsif ($registration) {
     appendFile(userFilePathForWrite(), sub {
@@ -451,7 +451,7 @@ sub oauthUserId {
       open my $READ, '<', $set::userfile or error('500:ユーザー一覧を開けませんでした。');
       my $err = $update->($READ, $WRITE);
       error($err) if $err;
-    });
+    }, 0600);
   }
   else {
     if (!open(my $READ, '<', $set::userfile)) {

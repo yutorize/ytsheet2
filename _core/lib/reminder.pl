@@ -77,7 +77,7 @@ elsif($::in{password}){
       $updated = 1;
     }
     return $updated ? undef : $expired;
-  });
+  }, 0600);
 
   my ($cookie_id) = getCookie();
   print setCookie($set::cookie, '', '', '-1d') if defined $cookie_id && $cookie_id eq $id;

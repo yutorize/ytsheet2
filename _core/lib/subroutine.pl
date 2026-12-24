@@ -136,19 +136,22 @@ sub withLock {
   close($LOCK);
 }
 sub overwriteFile {
-  my ($filePath, $code) = @_;
+  my ($filePath, $code, $createMode) = @_;
   withLock($filePath, sub {
-    # 一時ファイル作成
+    # 元のファイルを開き、置換後に引き継ぐ権限を取得する。
+    sysopen my $READ, $filePath, O_RDONLY | O_CREAT, $createMode // 0666
+      or error "500:ファイルのオープンに失敗しました。//subroutine".__LINE__;
+    my @stat = stat($READ);
+    error('500:ファイルの権限を確認できませんでした。') unless @stat;
+    my $mode = $stat[2] & 0777;
+    # 書き込み中の一時ファイルは所有者だけが読み書きできるようにする。
     my $tmpfile;
     my $WRITE;
     while (1) {
       $tmpfile = dirname($filePath)."/tmp_".randomId(16);
-      last if sysopen $WRITE, $tmpfile, O_WRONLY | O_EXCL | O_CREAT;
+      last if sysopen $WRITE, $tmpfile, O_WRONLY | O_EXCL | O_CREAT, 0600;
       error('500:一時ファイルを作成できませんでした。') unless $! == EEXIST;
     }
-    # ファイル読込
-    sysopen my $READ, $filePath, O_RDONLY | O_CREAT
-      or error "500:ファイルのオープンに失敗しました。//subroutine".__LINE__;
     # 処理
     my $returnValue;
     $returnValue = $code->($READ, $WRITE); # 戻り値はエラーメッセージ
@@ -156,17 +159,17 @@ sub overwriteFile {
     my $closed = close($WRITE);
     if(($returnValue // '') =~ /^[0-9]{3}:/){ unlink $tmpfile; error($returnValue); }
     # 保存（一時ファイルから上書き差替）
-    if(!$closed || !rename($tmpfile, $filePath)){
+    if(!$closed || !chmod($mode, $tmpfile) || !rename($tmpfile, $filePath)){
       unlink $tmpfile;
       error('500:ファイルを保存できませんでした。');
     }
   });
 }
 sub appendFile {
-  my ($filePath, $code) = @_;
+  my ($filePath, $code, $createMode) = @_;
   withLock($filePath, sub {
     # ファイルオープン
-    sysopen my $WRITE, $filePath, O_WRONLY | O_APPEND | O_CREAT
+    sysopen my $WRITE, $filePath, O_WRONLY | O_APPEND | O_CREAT, $createMode // 0666
       or error "500:ファイルのオープンに失敗しました。//subroutine".__LINE__;
     # 処理
     $code->($WRITE);
@@ -905,7 +908,7 @@ sub startLoginSession {
       print $WRITE $line if ($version // '') eq $login_session_version && $now - ($created // 0) < 86400 * 365;
     }
     print $WRITE "$id<>$key<>$now<>$method<>$guild<>$generation<>$login_session_version<>\n";
-  });
+  }, 0600);
   return setCookie($set::cookie, $id, $key, '+365d');
 }
 
@@ -988,7 +991,7 @@ sub updatePasswordRecord {
         print $WRITE $line;
       }
     }
-  });
+  }, 0600);
   return $updated;
 }
 
@@ -1013,7 +1016,7 @@ sub deleteLoginAccount {
       $deleted = 1;
     }
     return $deleted ? undef : '401:アカウントを確認できませんでした。';
-  });
+  }, 0600);
 
   endLoginSessions($id);
   print setCookie($set::cookie, '', '', '-1d');
@@ -1031,7 +1034,7 @@ sub endLoginSessions {
       next if $user_id eq $id && (!defined($key) || $session_key eq $key);
       print $WRITE $line;
     }
-  });
+  }, 0600);
 }
 
 sub logOut {

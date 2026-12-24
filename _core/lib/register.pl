@@ -37,7 +37,7 @@ if($mode eq 'register'){
     }
     close($READ);
     print $WRITE $::in{id}."<>".$hash."<>".decode('utf8', $::in{name})."<>".$::in{mail}."<>".time."<>Password<>\n";
-  });
+  }, 0600);
   
   if($set::player_dir){
     if (!-d $set::player_dir.$::in{id}){ mkdir $set::player_dir.$::in{id}; }
@@ -77,7 +77,7 @@ elsif($mode eq 'option'){
       }
     }
     return $updated ? undef : '401:アカウントを確認できませんでした。';
-  });
+  }, 0600);
   
   our $set_message = '変更を保存しました。';
   require $set::lib_form;
@@ -111,7 +111,7 @@ elsif($mode eq 'passchange'){
       $updated = 1;
     }
     return $updated ? undef : '401:アカウントを確認できませんでした。';
-  });
+  }, 0600);
 
   print setCookie($set::cookie, '', '', '-1d');
   info('変更完了','パスワードを変更しました。ログインし直してください。');
