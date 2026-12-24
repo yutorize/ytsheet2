@@ -110,8 +110,7 @@ sub runOAuthLogin {
   }
 
   my $deadline = time + 600;
-  my $binding_scope = $purpose eq 'link' ? $state : "$state:$deadline";
-  my $binding = $session ? accountActionToken($session, $binding_scope) : '';
+  my $binding = $session ? accountActionToken($session, "$state:$deadline") : '';
   my $cookie = oauthCookie($provider, $config, join('.', $state, $verifier, $deadline, $binding), '+10m', $purpose);
   print redirect(-uri => $url->as_string, -cookie => $cookie);
 }
@@ -134,7 +133,7 @@ sub finishOAuthLogin {
     error('400:ログインの有効期限が切れたか、リクエストが無効です。');
   }
   print "Set-Cookie: $expired_cookie\n";
-  my $binding_scope = $purpose eq 'link' ? $state : "$state:$deadline";
+  my $binding_scope = "$state:$deadline";
   checkOAuthActionSession($binding_scope, $binding) if $purpose;
 
   my $code = scalar param('code');
