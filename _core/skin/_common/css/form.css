@@ -103,7 +103,7 @@ section.form {
   }
   display: grid;
   justify-items: center;
-  gap: .5em;
+  gap: 15px .5em;
   width: max-content;
   max-width: calc(100% - 1em);
   padding: 0;
@@ -157,7 +157,7 @@ section.form {
     border-top: 1px solid var(--border-color);
   }
   :is(th, td) {
-    padding: .25em .4em;
+    padding: .5em .4em;
     vertical-align: middle;
   }
   th {
