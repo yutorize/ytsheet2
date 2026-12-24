@@ -328,5 +328,17 @@ aside#login-state {
     background-color: rgba(100,250,170,0.4);
   }
 }
+
+article > section.info {
+  padding: 1em;
+  text-align: center;
+  &[data-error-code]::before {
+    content: "\e000";
+    font-family: "Material Symbols Outlined";
+    font-size: 100px;
+    line-height: 1;
+    color: #777;
+  }
+}
 /* ////////// LayerEnd ////////// */
 }
