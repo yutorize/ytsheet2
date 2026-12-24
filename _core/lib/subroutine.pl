@@ -124,25 +124,27 @@ sub findSheet {
 }
 ### ファイルロック／更新 --------------------------------------------------
 sub withLock {
-  my ($filePath, $code) = @_;
+  my ($filePath, $code, $onError) = @_;
+  $onError //= \&error;
 
   sysopen my $LOCK, "$filePath.lock", O_RDWR | O_CREAT
-    or error "500:ロックファイルのオープンに失敗しました。";
+    or return $onError->('500:ロックファイルのオープンに失敗しました。');
   flock($LOCK, LOCK_EX)
-    or error "500:ファイルのロックに失敗しました。";
+    or return $onError->('500:ファイルのロックに失敗しました。');
 
   $code->();
 
   close($LOCK);
 }
 sub overwriteFile {
-  my ($filePath, $code, $createMode) = @_;
+  my ($filePath, $code, $createMode, $onError) = @_;
+  $onError //= \&error;
   withLock($filePath, sub {
     # 元のファイルを開き、置換後に引き継ぐ権限を取得する。
     sysopen my $READ, $filePath, O_RDONLY | O_CREAT, $createMode // 0666
-      or error "500:ファイルのオープンに失敗しました。//subroutine".__LINE__;
+      or return $onError->("500:ファイルのオープンに失敗しました。//subroutine".__LINE__);
     my @stat = stat($READ);
-    error('500:ファイルの権限を確認できませんでした。') unless @stat;
+    return $onError->('500:ファイルの権限を確認できませんでした。') unless @stat;
     my $mode = $stat[2] & 0777;
     # 書き込み中の一時ファイルは所有者だけが読み書きできるようにする。
     my $tmpfile;
@@ -150,20 +152,23 @@ sub overwriteFile {
     while (1) {
       $tmpfile = dirname($filePath)."/tmp_".randomId(16);
       last if sysopen $WRITE, $tmpfile, O_WRONLY | O_EXCL | O_CREAT, 0600;
-      error('500:一時ファイルを作成できませんでした。') unless $! == EEXIST;
+      return $onError->('500:一時ファイルを作成できませんでした。') unless $! == EEXIST;
     }
     # 処理
     my $returnValue;
     $returnValue = $code->($READ, $WRITE); # 戻り値はエラーメッセージ
     close($READ);
     my $closed = close($WRITE);
-    if(($returnValue // '') =~ /^[0-9]{3}:/){ unlink $tmpfile; error($returnValue); }
+    if(($returnValue // '') =~ /^[0-9]{3}:/){
+      unlink $tmpfile;
+      return $onError->($returnValue);
+    }
     # 保存（一時ファイルから上書き差替）
     if(!$closed || !chmod($mode, $tmpfile) || !rename($tmpfile, $filePath)){
       unlink $tmpfile;
-      error('500:ファイルを保存できませんでした。');
+      return $onError->('500:ファイルを保存できませんでした。');
     }
-  });
+  }, $onError);
 }
 sub appendFile {
   my ($filePath, $code, $createMode) = @_;
@@ -1018,23 +1023,27 @@ sub deleteLoginAccount {
     return $deleted ? undef : '401:アカウントを確認できませんでした。';
   }, 0600);
 
-  endLoginSessions($id);
+  # 削除済みのアカウントのセッションは検証時に拒否される。記録の整理に失敗しても削除完了を返す。
+  endLoginSessions($id, undef, sub {
+    warn encode('UTF-8', "ytsheet2: アカウント削除後のセッション記録の整理に失敗しました。$_[0]\n");
+  });
   print setCookie($set::cookie, '', '', '-1d');
   info('アカウントの削除が完了しました');
 }
 
 ### ログアウト --------------------------------------------------
 sub endLoginSessions {
-  my ($id, $key) = @_;
+  my ($id, $key, $onError) = @_;
   return unless $id;
   overwriteFile($set::login_users, sub {
     my ($READ, $WRITE) = @_;
     while (my $line = <$READ>) {
       my ($user_id, $session_key) = split /<>/, $line;
       next if $user_id eq $id && (!defined($key) || $session_key eq $key);
-      print $WRITE $line;
+      print $WRITE $line or return '500:ファイルを保存できませんでした。';
     }
-  }, 0600);
+    return;
+  }, 0600, $onError);
 }
 
 sub logOut {
