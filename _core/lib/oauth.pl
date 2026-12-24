@@ -168,16 +168,17 @@ sub finishOAuthLogin {
   error('401:外部サービスのユーザー情報を取得できませんでした。')
     unless ref($profile) eq 'HASH' && !ref($profile->{id}) && ($profile->{id} // '') =~ /\A[0-9]{1,64}\z/;
 
-  my $verified_guild = '';
+  my $verified_guilds = '';
   if ($provider eq 'Discord' && @set::oauth_discord_login_servers && (!$purpose || $purpose eq 'link')) {
     my $guilds = oauthResponse(GET 'https://discord.com/api/users/@me/guilds', Authorization => "Bearer $access_token");
     my %allowed = map { $_ => 1 } @set::oauth_discord_login_servers;
-    my ($guild) = ref($guilds) eq 'ARRAY'
-      ? grep { ref($_) eq 'HASH' && ($_->{id} // '') =~ /\A[0-9]+\z/ && $allowed{$_->{id}} } @$guilds
+    my @matched_guilds = ref($guilds) eq 'ARRAY'
+      ? map { $_->{id} }
+        grep { ref($_) eq 'HASH' && ($_->{id} // '') =~ /\A[0-9]+\z/ && $allowed{$_->{id}} } @$guilds
       : ();
     error('403:指定されたDiscordサーバーに所属しているユーザーのみ利用できます。')
-      unless $guild;
-    $verified_guild = $guild->{id};
+      unless @matched_guilds;
+    $verified_guilds = join ',', @matched_guilds;
   }
 
   if ($purpose) {
@@ -200,14 +201,14 @@ sub finishOAuthLogin {
   if (!defined $id) {
     my $ticket = secureRandomHex(32);
     my $details = { id => $profile->{id}, name => $profile->{name} // $profile->{username},
-                    email => $profile->{email}, guild => $verified_guild };
+                    email => $profile->{email}, guilds => $verified_guilds };
     storeToken($ticket, time + 600, oauthRegistrationScope($provider, $config), encode_base64url(encode_json($details)));
     my $cookie = oauthCookie($provider, $config, $ticket, '+10m', 'register');
     print "Status: 303 See Other\nSet-Cookie: $cookie\nLocation: ./oauth.cgi?mode=register&provider=$provider\n\n";
     return;
   }
 
-  my $session = startLoginSession($id, $provider, $verified_guild, undef, $generation);
+  my $session = startLoginSession($id, $provider, $verified_guilds, undef, $generation);
   print "Status: 302 Found\n${session}Location: ./\n\n";
 }
 
@@ -322,8 +323,9 @@ sub registerOAuthAccount {
   my $scope = oauthRegistrationScope($provider, $config);
   my $profile = $ticket =~ /\A[0-9a-f]{64}\z/ && oauthRegistrationProfile($ticket, $scope);
   error('400:登録の有効期限が切れました。ログイン画面からやり直してください。') unless ref($profile) eq 'HASH';
+  my $verified_guilds = $profile->{guilds} // '';
   if ($provider eq 'Discord' && @set::oauth_discord_login_servers &&
-      !grep { $_ eq $profile->{guild} } @set::oauth_discord_login_servers) {
+      !hasAllowedDiscordGuild($verified_guilds)) {
     error('403:指定されたDiscordサーバーに所属しているユーザーのみ利用できます。');
   }
 
@@ -345,7 +347,7 @@ sub registerOAuthAccount {
         id => $input, registerkey => $key, ticket => $ticket, scope => $scope,
       }, \$generation);
       if (defined $id) {
-        my $session = startLoginSession($id, $provider, $profile->{guild}, undef, $generation);
+        my $session = startLoginSession($id, $provider, $verified_guilds, undef, $generation);
         print "Status: 303 See Other\nSet-Cookie: $expired_cookie\n${session}Location: ./\n\n";
         return;
       }

@@ -893,11 +893,11 @@ sub logIn {
 my $login_session_version = 'protected-cookie';
 
 sub startLoginSession {
-  my ($id, $method, $guild, $key, $expected_generation) = @_;
+  my ($id, $method, $verified_guilds, $key, $expected_generation) = @_;
   $key //= secureRandomHex(32);
   overwriteFile($set::login_users, sub {
     my ($READ, $WRITE) = @_;
-    my $generation = loginSessionGeneration($id, $method, $guild);
+    my $generation = loginSessionGeneration($id, $method, $verified_guilds);
     return '401:ログインに失敗しました。'
       if !defined $generation || (defined $expected_generation && $generation ne $expected_generation);
     my $now = time;
@@ -905,13 +905,13 @@ sub startLoginSession {
       my (undef, undef, $created, undef, undef, undef, $version) = split /<>/, $line;
       print $WRITE $line if ($version // '') eq $login_session_version && $now - ($created // 0) < 86400 * 365;
     }
-    print $WRITE "$id<>$key<>$now<>$method<>$guild<>$generation<>$login_session_version<>\n";
+    print $WRITE "$id<>$key<>$now<>$method<>$verified_guilds<>$generation<>$login_session_version<>\n";
   }, 0600);
   return setCookie($set::cookie, $id, $key, '+365d');
 }
 
 sub loginSessionGeneration {
-  my ($id, $method, $guild) = @_;
+  my ($id, $method, $verified_guilds) = @_;
   my ($user_id, $hash, undef, undef, undef, $source, $stored, $generation) = getLoginAccount($id);
   return undef unless defined $user_id && defined $hash && $hash ne 'DELETED';
   $generation //= '';
@@ -920,10 +920,14 @@ sub loginSessionGeneration {
     return passwordLoginEnabled() && userHasPassword($hash, $source) ? $generation : undef;
   }
   return undef unless oauthProviderConfig($method) && exists accountOAuthIdentities($source, $stored)->{$method};
-  if ($method eq 'Discord' && @set::oauth_discord_login_servers) {
-    return undef unless defined($guild) && length($guild) && (any { $_ eq $guild } @set::oauth_discord_login_servers);
-  }
+  return undef if $method eq 'Discord' && @set::oauth_discord_login_servers && !hasAllowedDiscordGuild($verified_guilds);
   return $generation;
+}
+
+sub hasAllowedDiscordGuild {
+  my ($verified_guilds) = @_;
+  my %verified = map { $_ => 1 } split /,/, ($verified_guilds // '');
+  return any { exists $verified{$_} } @set::oauth_discord_login_servers;
 }
 
 my $windows_random_api;
@@ -1060,10 +1064,10 @@ sub getLoginSession {
   while (my $line = <$FH>){
     next unless index($line, "$in_id<>") == 0;
     $line =~ s/\r?\n\z//;
-    my (undef, $key, $created, $method, $guild, $generation, $version) = split /<>/, $line, -1;
+    my (undef, $key, $created, $method, $verified_guilds, $generation, $version) = split /<>/, $line, -1;
     next unless ($version // '') eq $login_session_version;
     if ($in_key eq $key && time - $created < 86400 * 365) {
-      my $current_generation = loginSessionGeneration($in_id, $method, $guild);
+      my $current_generation = loginSessionGeneration($in_id, $method, $verified_guilds);
       return unless defined $current_generation && ($generation // '') eq $current_generation;
       return { id => $in_id, key => $key, created => $created, method => $method, generation => $current_generation };
     }
