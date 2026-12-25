@@ -897,7 +897,7 @@ sub escapeThanSign {
 
 ### タグ変換 --------------------------------------------------
 sub unescapeTags {
-  my $text = shift;
+  my ($text, $palette) = @_;
   $text =~ s/&amp;/&/g;
   $text =~ s/&quot;/"/g;
   $text =~ s/&lt;br&gt;/\n/gi;
@@ -940,26 +940,26 @@ sub unescapeTags {
   }
 
 
+  # パレットでは改行を残し、ルビとリンク以外の装飾は複数行でも除去する
+  my $urlChar = $palette ? qr/[^"\n]/ : qr/[^"]/;
+  my $decoration = $palette ? qr/.+?/s : qr/.+?/;
   our @linkPlaceholders;
   $text =~ s/((?:making|能力値作成(?:履歴)?)#([0-9]+(?:-[0-9]+)?))/ &generateLinkTag("?&mode=making&num=$2",$1) /egi if($set::game eq 'sw2'); # メイキングリンク
-  $text =~ s/\[\[(.+?)&gt;((?:(?!<br>)[^"])+?)\]\]/ &generateLinkTag($2,$1) /egi; # リンク
+  $text =~ s/\[\[(.+?)&gt;((?:(?!<br>)$urlChar)+?)\]\]/ &generateLinkTag($2,$1) /egi; # リンク
   $text =~ s/\[(.+?)#([a-zA-Z0-9\-]+?)\]/ &generateLinkTag("?id=$2",$1) /egi; # シート内リンク
   $text =~ s/(https?:\/\/[^\s\<]+)/ &generateLinkTag($1,$1) /egi; # 自動リンク
 
-  $text =~ s/'''(.+?)'''/<span class="oblique">$1<\/span>/gi; # 斜体
-  $text =~ s/''(.+?)''/<b>$1<\/b>/gi;  # 太字
-  $text =~ s/%%(.+?)%%/<span class="strike">$1<\/span>/gi;  # 打ち消し線
-  $text =~ s/__(.+?)__/<span class="underline">$1<\/span>/gi;  # 下線
-  $text =~ s/\{\{(.+?)\}\}/<span class="transparent">$1<\/span>/gi;  # 透明
+  $text =~ s/'''($decoration)'''/<span class="oblique">$1<\/span>/gi; # 斜体
+  $text =~ s/''($decoration)''/<b>$1<\/b>/gi;  # 太字
+  $text =~ s/%%($decoration)%%/<span class="strike">$1<\/span>/gi;  # 打ち消し線
+  $text =~ s/__($decoration)__/<span class="underline">$1<\/span>/gi;  # 下線
+  $text =~ s/\{\{($decoration)\}\}/<span class="transparent">$1<\/span>/gi;  # 透明
   $text =~ s/[|｜]([^|｜\n]+?)《(.+?)》/<ruby><rp>｜<\/rp>$1<rp>《<\/rp><rt>$2<\/rt><rp>》<\/rp><\/ruby>/gi; # なろう式ルビ
-  $text =~ s/《《(.+?)》》/<span class="text-em">$1<\/span>/gi; # カクヨム式傍点
+  $text =~ s/《《($decoration)》》/<span class="text-em">$1<\/span>/gi; # カクヨム式傍点
 
   $text =~ s/\x{FFFC}(\d+)\x{FFFC}/$linkPlaceholders[$1-1]/g; # リンク後処理
 
-  $text =~ s/\n/<br>/gi;
-
-  if($set::game eq 'sw2'){
-  }
+  $text =~ s/\n/<br>/g unless $palette;
 
   return $text;
 
@@ -1145,6 +1145,11 @@ sub generateTable {
   }
 }
 ### タグ削除 --------------------------------------------------
+sub removeTagsPalette {
+  my $text = shift;
+  $text =~ s/<br>/\n/g;
+  return removeTags(unescapeTags($text, 1)) =~ s/\n/<br>/gr;
+}
 sub removeTags {
   my $text = $_[0];
   $text =~ s#<rp>[\|｜]</rp>##g;

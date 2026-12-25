@@ -47,7 +47,7 @@ sub outputChatPalette {
   if (defined &setupPaletteData) { setupPaletteData(); }
   
   if($pc{paletteRemoveTags}){
-    $_ = removeTags(unescapeTags($_ =~ s/&lt;br&gt;/{BREAKTAG}/gr)) =~ s/{BREAKTAG}/<br>/gr foreach values %pc;
+    $_ = removeTagsPalette($_) foreach values %pc;
   }
   else {
     $_ = unescapeTagsPalette($_) foreach values %pc;
@@ -153,7 +153,7 @@ sub outputChatPaletteTemplate {
   %pc = dataCalc(\%pc);
   if (defined &setupPaletteData) { setupPaletteData(); }
   if($pc{paletteRemoveTags}){
-    $_ = removeTags(unescapeTags($_ =~ s/<br>/{BREAKTAG}/gr)) =~ s/{BREAKTAG}/<br>/gr foreach values %pc;
+    $_ = removeTagsPalette($_) foreach values %pc;
   }
   else {
     $_ = unescapeTagsPalette($_) foreach values %pc;
