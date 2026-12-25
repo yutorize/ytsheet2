@@ -1164,10 +1164,13 @@ sub unescapeTags {
   }
 
 
+  # パレットでは改行を保持し、ルビやリンク以外の装飾は複数行でも除去する。
+  my $decoration = $opt{palette} ? qr/.+?/s : qr/.+?/;
   our @linkPlaceholders;
   unless($opt{linksFormatted}){
     $text =~ s/((?:making|能力値作成(?:履歴)?)#([0-9]+(?:-[0-9]+)?))/ &generateLinkTag("?&mode=making&num=$2",$1) /egi if($set::game eq 'sw2'); # メイキングリンク
-    $text =~ s/\[\[(.+?)&gt;((?:(?!<br>)[^"])+?)\]\]/ &generateLinkTag($2,$1) /egi; # リンク
+    my $urlChar = $opt{palette} ? qr/[^"\n]/ : qr/[^"]/;
+    $text =~ s/\[\[(.+?)&gt;((?:(?!<br>)$urlChar)+?)\]\]/ &generateLinkTag($2,$1) /egi; # リンク
     my $sheetLink = sheetLinkPattern();
     $text =~ s/$sheetLink/
       generateLinkTag(
@@ -1178,17 +1181,17 @@ sub unescapeTags {
     $text =~ s/(https?:\/\/[^\s\<]+)/ &generateLinkTag($1,$1) /egi; # 自動リンク
   }
 
-  $text =~ s/'''(.+?)'''/<span class="oblique">$1<\/span>/gi; # 斜体
-  $text =~ s/''(.+?)''/<b>$1<\/b>/gi;  # 太字
-  $text =~ s/%%(.+?)%%/<span class="strike">$1<\/span>/gi;  # 打ち消し線
-  $text =~ s/__(.+?)__/<span class="underline">$1<\/span>/gi;  # 下線
-  $text =~ s/\{\{(.+?)\}\}/<span class="transparent">$1<\/span>/gi;  # 透明
+  $text =~ s/'''($decoration)'''/<span class="oblique">$1<\/span>/gi; # 斜体
+  $text =~ s/''($decoration)''/<b>$1<\/b>/gi;  # 太字
+  $text =~ s/%%($decoration)%%/<span class="strike">$1<\/span>/gi;  # 打ち消し線
+  $text =~ s/__($decoration)__/<span class="underline">$1<\/span>/gi;  # 下線
+  $text =~ s/\{\{($decoration)\}\}/<span class="transparent">$1<\/span>/gi;  # 透明
   $text =~ s/[|｜]([^|｜\n]+?)《(.+?)》/<ruby><rp>｜<\/rp>$1<rp>《<\/rp><rt>$2<\/rt><rp>》<\/rp><\/ruby>/gi; # なろう式ルビ
-  $text =~ s/《《(.+?)》》/<span class="text-em">$1<\/span>/gi; # カクヨム式傍点
+  $text =~ s/《《($decoration)》》/<span class="text-em">$1<\/span>/gi; # カクヨム式傍点
 
   $text =~ s/\x{FFFC}(\d+)\x{FFFC}/$linkPlaceholders[$1-1]/g unless $opt{linksFormatted}; # リンク後処理
 
-  $text =~ s/\n/<br>/gi;
+  $text =~ s/\n/<br>/g unless $opt{palette};
 
   if($set::game eq 'sw2'){
   }
