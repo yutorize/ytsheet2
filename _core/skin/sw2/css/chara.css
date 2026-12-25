@@ -7,7 +7,8 @@
 ---------------------------------------------------------------------------------------------------- */
 @media screen and (width >= 1400px){
   article{
-    grid-auto-rows: max-content max-content max-content 1fr auto;
+    grid-template-rows: max-content max-content max-content 1fr;
+    grid-auto-rows: auto;
   }
   div.column-status {
     grid-row: span 2;
