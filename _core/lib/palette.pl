@@ -333,7 +333,7 @@ sub formatPaletteText {
 
   if($removeTags){
     my $lineBreak = $opt{preview} ? '<br>' : '&lt;br&gt;';
-    $text = unescapeTags($text =~ s/\Q$lineBreak\E/{BREAKTAG}/gr);
+    $text = unescapeTags($text =~ s/\Q$lineBreak\E/\n/gr, palette => 1);
     $text = removeRuby($text) if $opt{omitRuby};
     my @parts = split /<a href="([^"]*)"(?: target="_blank")?>(.*?)<\/a>/s, $text, -1;
     my $plainText = removeTags(shift(@parts) // '');
@@ -345,7 +345,7 @@ sub formatPaletteText {
       }
       $plainText .= $label . removeTags($followingText);
     }
-    $text = $plainText =~ s/{BREAKTAG}/<br>/gr;
+    $text = $plainText =~ s/\n/<br>/gr;
   }
   else {
     $text = stripPaletteLinks($text, $opt{literalAmpersand});
