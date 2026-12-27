@@ -4,6 +4,7 @@ use open ':utf8';
 use CGI qw(param request_method redirect);
 use Digest::SHA qw(sha256 sha256_hex);
 use Fcntl qw(O_WRONLY O_CREAT O_EXCL LOCK_SH);
+use FindBin;
 use HTTP::Request::Common qw(POST GET);
 use JSON::PP qw(decode_json encode_json);
 use LWP::UserAgent;
@@ -40,6 +41,7 @@ my $browser = LWP::UserAgent->new(
 );
 
 sub runOAuthLogin {
+  $ENV{HTML_TEMPLATE_ROOT} = $FindBin::Bin;
   binmode STDOUT, ':utf8';
   print "Cache-Control: no-store\n";
   my $method = request_method();
