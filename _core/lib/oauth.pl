@@ -112,7 +112,8 @@ sub runOAuthLogin {
   my $deadline = time + 600;
   my $binding = $session ? accountActionToken($session, "$state:$deadline") : '';
   my $cookie = oauthCookie($provider, $config, join('.', $state, $verifier, $deadline, $binding), '+10m', $purpose);
-  print redirect(-uri => $url->as_string, -cookie => $cookie);
+  my $status = $method eq 'POST' ? '303 See Other' : '302 Found';
+  print redirect(-uri => $url->as_string, -cookie => $cookie, -status => $status);
 }
 
 sub finishOAuthLogin {
@@ -279,7 +280,7 @@ sub finishOAuthUnlink {
   }, 0600);
 
   print setCookie($set::cookie, '', '', '-1d');
-  info('連携解除完了', '連携を解除しました。残っているログイン方法でログインし直してください。');
+  print "Status: 303 See Other\nLocation: ./?mode=login&oauthUnlinked=1\n\n";
 }
 
 sub oauthCookie {

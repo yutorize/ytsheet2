@@ -32,6 +32,10 @@ $INDEX->param(modeReset    => 1) if $mode eq 'reset';
 $INDEX->param(modeOption   => 1) if $mode eq 'option';
 $INDEX->param(modeConvert  => 1) if $mode eq 'convertform';
 
+if($mode eq 'login' && ($::in{oauthUnlinked} // '') eq '1'){
+  $INDEX->param(oauthUnlinked => 1);
+}
+
 if($mode eq 'reminder'){
   $INDEX->param(PASSWORD_RESET_AVAILABLE => defined passwordResetUrl());
 }

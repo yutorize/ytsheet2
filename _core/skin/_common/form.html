@@ -78,6 +78,9 @@
     <article>
       <section class="form">
         <h2>ログイン</h2>
+        <TMPL_IF oauthUnlinked>
+          <p role="status">連携を解除しました。残っているログイン方法でログインし直してください。</p>
+        </TMPL_IF>
         <TMPL_IF PASSWORD_LOGIN>
         <form method="post" action="./">
           <input type="hidden" name="mode" value="login">
