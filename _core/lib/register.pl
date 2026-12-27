@@ -85,11 +85,13 @@ elsif($mode eq 'option'){
 elsif($mode eq 'passchange'){
   my $session = requireAccountAction($::in{_token}, 'passchange');
   my $LOGIN_ID = $session->{id};
-  my $new_password = $::in{new_password} // '';
-  if($new_password ne ($::in{new_password_confirm} // '')){ error('パスワードの確認入力が一致しません。'); }
+  my $newPassword = $::in{new_password} // '';
+  if($newPassword ne ($::in{new_password_confirm} // '')){ error('パスワードの確認入力が一致しません。'); }
   if(!length($::in{password} // '')){ error('パスワードが入力されていません。'); }
-  if($new_password eq ''){ error('新しいパスワードが入力されていません。'); }
-  if($new_password =~ /[^0-9A-Za-z\.\-\/]/){ error('パスワードに使える文字は、半角の英数字とピリオド、ハイフン、スラッシュだけです。'); }
+  if($newPassword eq ''){ error('新しいパスワードが入力されていません。'); }
+  if($newPassword =~ /[^0-9A-Za-z\.\-\/]/){ error('パスワードに使える文字は、半角の英数字とピリオド、ハイフン、スラッシュだけです。'); }
+
+  my $newHash = encrypt($newPassword);
 
   overwriteFile(userFilePathForWrite(), sub {
     my ($READ, $WRITE) = @_;
@@ -106,7 +108,7 @@ elsif($mode eq 'passchange'){
         unless userHasPassword($data[1], $data[5]) && verifyCrypt($::in{password}, $data[1]);
       $data[5] = 'Password' unless ($data[5] // '') =~ /\S/;
       $data[7] = secureRandomHex(16);
-      $data[1] = encrypt($new_password);
+      $data[1] = $newHash;
       print $WRITE loginAccountLine(\@data);
       $updated = 1;
     }

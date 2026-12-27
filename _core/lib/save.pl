@@ -3,6 +3,7 @@ use strict;
 #use warnings;
 use utf8;
 use open ":utf8";
+use Errno qw(ENOENT);
 
 our $LOGIN_ID = check;
 
@@ -56,9 +57,14 @@ if ($mode eq 'make'){
     error('400:登録キーが一致しません。');
   }
 
-  open (my $LIST, '<', $set::passfile) or error('500:パスワードファイルの読み込みに失敗しました。');
-  my %ids = map { (/^([^<]+)</)[0] => 1; } <$LIST>;
-  close ($LIST);
+  my %ids;
+  if(open (my $LIST, '<', $set::passfile)){
+    %ids = map { (/^([^<]+)</)[0] => 1; } <$LIST>;
+    close ($LIST);
+  }
+  elsif($! != ENOENT){
+    error('500:パスワードファイルの読み込みに失敗しました。');
+  }
 
   if(open (my $DEL, '<', $set::data_dir.'/deleted.cgi')){
     $ids{ (/^([^<]+)</)[0] } = 1 while <$DEL>;

@@ -46,6 +46,7 @@ elsif($::mode eq 'blanksheet'){
   $pc{comboNum} = 1;
 
   $pc{paletteUseBuff} = 1;
+  $pc{unitStatusNotOutput} = 'HP,侵蝕';
 
   %pc = applyCustomizedInitialValues(\%pc);
 }

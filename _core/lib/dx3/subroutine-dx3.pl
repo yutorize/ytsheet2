@@ -14,7 +14,7 @@ sub createUnitStatus {
   my @unitStatus;
   if ($pc{type} eq 'e'){
     @unitStatus = (
-      { 'HP' => 0 },
+      { 'HP' => $pc{maxHpTotal} },
       { '侵蝕' => $pc{encroachTotal} },
       { '行動' => $pc{initiativeTotal} },
     );
