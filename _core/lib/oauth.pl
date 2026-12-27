@@ -282,7 +282,7 @@ sub finishOAuthUnlink {
   }, 0600);
 
   print setCookie($set::cookie, '', '', '-1d');
-  print "Status: 303 See Other\nLocation: ./?mode=login&oauthUnlinked=1\n\n";
+  info('連携解除完了', '連携を解除しました。残っているログイン方法でログインし直してください。');
 }
 
 sub oauthCookie {
