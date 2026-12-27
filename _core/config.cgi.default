@@ -17,9 +17,9 @@ package set;
   our @shared_master_ids = ();
 
 ## ●外部ログインの表示
- # サービスごとに名称（label）、背景色（background_color）、文字色（text_color）、SVG（svg）を設定できます。
+ # サービスごとに名称（label）、背景色（backgroundColor）、文字色（textColor）、SVG（svg）を設定できます。
  # 設定例は OAuthLogin.md を参照してください。
- # our %oauth_login_buttons;
- # $oauth_login_buttons{X}{label} = 'X(旧Twitter)';
+ # our %oauthLoginButtons;
+ # $oauthLoginButtons{X}{label} = 'X(旧Twitter)';
 
 1;

@@ -703,26 +703,26 @@ sub registrationKeyError {
 
 sub passwordLoginEnabled {
   return $set::password_login if defined $set::password_login;
-  return !$set::oauth_service || keys(%set::oauth_providers) > 0;
+  return !$set::oauth_service || keys(%set::oauthProviders) > 0;
 }
 
 sub oauthProviderConfig {
   my ($provider) = @_;
   return unless $provider =~ /\A(?:Google|Discord|X)\z/;
-  if (keys %set::oauth_providers) {
-    my $config = $set::oauth_providers{$provider};
+  if (keys %set::oauthProviders) {
+    my $config = $set::oauthProviders{$provider};
     return unless ref($config) eq 'HASH';
-    return unless $config->{client_id} && $config->{client_secret} && $config->{redirect_url};
+    return unless $config->{clientId} && $config->{clientSecret} && $config->{redirectUrl};
     return $config;
   }
   return unless $provider eq $set::oauth_service;
   return unless $set::oauth_client_id && $set::oauth_secret_id && $set::oauth_redirect_url;
   return {
-    client_id => $set::oauth_client_id,
-    client_secret => $set::oauth_secret_id,
-    redirect_url => $set::oauth_redirect_url,
+    clientId => $set::oauth_client_id,
+    clientSecret => $set::oauth_secret_id,
+    redirectUrl => $set::oauth_redirect_url,
     scope => $set::oauth_scope,
-    login_url => $set::oauth_login_url,
+    loginUrl => $set::oauth_login_url,
   };
 }
 
@@ -768,7 +768,7 @@ sub passwordResetUrl {
   my $reset_url;
   foreach my $provider (qw(Google Discord X)){
     my $config = oauthProviderConfig($provider) or next;
-    my $url = resetEndpoint($config->{redirect_url}) or return cgiPasswordResetUrl();
+    my $url = resetEndpoint($config->{redirectUrl}) or return cgiPasswordResetUrl();
     my $path = $url->path;
     return cgiPasswordResetUrl() unless $path =~ s{/oauth\.cgi\z}{/index.cgi};
     $url->path($path);
@@ -780,14 +780,14 @@ sub passwordResetUrl {
 
 sub oauthProviderTemplateParams {
   my ($provider) = @_;
-  my $appearance = $set::oauth_login_buttons{$provider};
+  my $appearance = $set::oauthLoginButtons{$provider};
   $appearance = {} unless ref($appearance) eq 'HASH';
   return (
     service => $provider,
     providerLabel => $appearance->{label} || $provider,
     providerSvg => $appearance->{svg},
-    providerBackgroundColor => $appearance->{background_color} || '#fff',
-    providerTextColor => $appearance->{text_color} || '#1f1f1f',
+    providerBackgroundColor => $appearance->{backgroundColor} || '#fff',
+    providerTextColor => $appearance->{textColor} || '#1f1f1f',
   );
 }
 
@@ -840,7 +840,7 @@ sub canResetPassword {
   return 0 unless userHasPassword($hash, $provider);
   return 1 unless isUnmarkedNumericId($id, $provider);
   # 旧OAuthアカウントと区別できないため、ユーザー一覧の由来を管理者が確認した場合のみ許可する。
-  return $set::legacy_numeric_ids_are_password_accounts && !$set::oauth_service && !keys(%set::oauth_providers);
+  return $set::legacy_numeric_ids_are_password_accounts && !$set::oauth_service && !keys(%set::oauthProviders);
 }
 
 sub isUnmarkedNumericId {

@@ -38,24 +38,24 @@ Google、X（Twitter）、Discordを利用できます。設定したサービ�
 
 各サービスでウェブアプリケーション用のOAuth 2.0クライアントを作成します。コールバックURLには、設置先の `oauth.cgi` のURLを登録してください。以下の例のように同じコールバックURLを各サービスで使用できます。
 
-`config.cgi` の `package set` 内に、使うサービスだけを設定します。`redirect_url` は各サービスに登録したコールバックURLと完全に一致させてください。
+`config.cgi` の `package set` 内に、使うサービスだけを設定します。`redirectUrl` は各サービスに登録したコールバックURLと完全に一致させてください。
 
 ```perl
-  our %oauth_providers = (
+  our %oauthProviders = (
     Google => {
-      client_id     => 'GoogleのクライアントID',
-      client_secret => 'Googleのクライアントシークレット',
-      redirect_url  => 'https://example.com/ytsheet2/sw2.5/oauth.cgi',
+      clientId     => 'GoogleのクライアントID',
+      clientSecret => 'Googleのクライアントシークレット',
+      redirectUrl  => 'https://example.com/ytsheet2/sw2.5/oauth.cgi',
     },
     X => {
-      client_id     => 'XのOAuth 2.0クライアントID',
-      client_secret => 'XのOAuth 2.0クライアントシークレット',
-      redirect_url  => 'https://example.com/ytsheet2/sw2.5/oauth.cgi',
+      clientId     => 'XのOAuth 2.0クライアントID',
+      clientSecret => 'XのOAuth 2.0クライアントシークレット',
+      redirectUrl  => 'https://example.com/ytsheet2/sw2.5/oauth.cgi',
     },
     Discord => {
-      client_id     => 'DiscordのクライアントID',
-      client_secret => 'Discordのクライアントシークレット',
-      redirect_url  => 'https://example.com/ytsheet2/sw2.5/oauth.cgi',
+      clientId     => 'DiscordのクライアントID',
+      clientSecret => 'Discordのクライアントシークレット',
+      redirectUrl  => 'https://example.com/ytsheet2/sw2.5/oauth.cgi',
     },
   );
 ```
@@ -68,20 +68,20 @@ HTTPSをリバースプロキシで終端する場合は、HTTPSリクエスト�
 
 ### ログインボタンと連携一覧の表示
 
-`_core/config.cgi` または設置先の `config.cgi` の `package set` に `%oauth_login_buttons` を設定できます。ログイン画面とアカウント画面の「ソーシャルログイン連携」で名称とロゴを共用します。配色はログインボタンと、アカウント画面のロゴ部分に適用されます。認証が有効なサービスは `%oauth_providers` または旧形式のOAuth設定で決まります。
+`_core/config.cgi` または設置先の `config.cgi` の `package set` に `%oauthLoginButtons` を設定できます。ログイン画面とアカウント画面の「ソーシャルログイン連携」で名称とロゴを共用します。配色はログインボタンと、アカウント画面のロゴ部分に適用されます。認証が有効なサービスは `%oauthProviders` または旧形式のOAuth設定で決まります。
 
 ```perl
-  our %oauth_login_buttons;
-  $oauth_login_buttons{X}{label} = 'X(旧Twitter)';
-  $oauth_login_buttons{X}{background_color} = '#000';
-  $oauth_login_buttons{X}{text_color} = '#fff';
-  $oauth_login_buttons{X}{svg} = <<'X_SVG';
+  our %oauthLoginButtons;
+  $oauthLoginButtons{X}{label} = 'X(旧Twitter)';
+  $oauthLoginButtons{X}{backgroundColor} = '#000';
+  $oauthLoginButtons{X}{textColor} = '#fff';
+  $oauthLoginButtons{X}{svg} = <<'X_SVG';
 <!-- ここに公式ロゴの <svg> 要素を貼り付けます -->
 X_SVG
 ```
 
 - `label` はサービスの名称です。ログインボタンでは末尾に「でログイン」が付きます。
-- `background_color` と `text_color` には、背景色と文字色をCSSの色で指定します。
+- `backgroundColor` と `textColor` には、背景色と文字色をCSSの色で指定します。
 - `svg` にはロゴの `<svg>` 要素を指定します。ページに直接埋め込まれるため、管理者が確認した素材を使ってください。
 
 各サービスには既定の設定があり、上の例のように項目単位で上書きできます。ロゴを非表示にする場合は `svg` に空文字を指定します。
@@ -140,7 +140,7 @@ Cookieとログイン情報を複数の設置先で共有する場合、Discord�
 
 ## 旧設定から移行する
 
-`$oauth_service`、`$oauth_client_id`、`$oauth_secret_id`、`$oauth_redirect_url` を使う従来の単一サービス設定も読み込めます。旧設定だけを使う場合、既定では従来どおり外部サービス専用です。パスワードログインを併用するには `our $password_login = 1;` を設定します。複数の外部サービスを使う場合は `%oauth_providers` に切り替えてください。このハッシュを設定すると、認証サービスにはハッシュ内の設定が使われます。
+`$oauth_service`、`$oauth_client_id`、`$oauth_secret_id`、`$oauth_redirect_url` を使う従来の単一サービス設定も読み込めます。旧設定だけを使う場合、既定では従来どおり外部サービス専用です。パスワードログインを併用するには `our $password_login = 1;` を設定します。複数の外部サービスを使う場合は `%oauthProviders` に切り替えてください。このハッシュを設定すると、認証サービスにはハッシュ内の設定が使われます。
 
 独自スキンで旧版のメニューやログインフォームを使っている場合は、配布版の [`index-menu.html`](_core/skin/_common/index-menu.html) と [`form.html`](_core/skin/_common/form.html) をもとに両方を更新してください。更新後は、メニューの「ログイン」からログイン画面を開き、外部サービスのボタンで認証を始めます。
 

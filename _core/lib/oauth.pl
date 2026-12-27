@@ -86,9 +86,9 @@ sub runOAuthLogin {
   my $verifier = $provider eq 'X' ? secureRandomHex(32) : '';
 
   my $url = URI->new($service->{authorize});
-  if ($config->{login_url}) {
+  if ($config->{loginUrl}) {
     # 旧設定の追加オプションを引き継ぐ。認証に使う値は設定から組み立てる。
-    $url->query(URI->new($config->{login_url})->query);
+    $url->query(URI->new($config->{loginUrl})->query);
   }
   my $scope = $config->{scope} || $service->{scope};
   $scope =~ tr/+/ /;
@@ -98,8 +98,8 @@ sub runOAuthLogin {
     $scope = join ' ', @scopes;
   }
   $url->query_param(response_type => 'code');
-  $url->query_param(client_id => $config->{client_id});
-  $url->query_param(redirect_uri => $config->{redirect_url});
+  $url->query_param(client_id => $config->{clientId});
+  $url->query_param(redirect_uri => $config->{redirectUrl});
   $url->query_param(scope => $scope);
   $url->query_param(state => $state);
   $url->query_param(prompt => 'select_account') if $session && $provider eq 'Google';
@@ -143,18 +143,18 @@ sub finishOAuthLogin {
   my %form = (
     grant_type => 'authorization_code',
     code => $code,
-    redirect_uri => $config->{redirect_url},
+    redirect_uri => $config->{redirectUrl},
   );
   my $request;
   if ($provider eq 'X') {
     $form{code_verifier} = $verifier;
     $request = POST $service->{token}, \%form;
-    my $credentials = join(':', map { uri_escape($_) } @$config{qw(client_id client_secret)});
+    my $credentials = join(':', map { uri_escape($_) } @$config{qw(clientId clientSecret)});
     $request->header(Authorization => 'Basic '.encode_base64($credentials, ''));
   }
   else {
-    $form{client_id} = $config->{client_id};
-    $form{client_secret} = $config->{client_secret};
+    $form{client_id} = $config->{clientId};
+    $form{client_secret} = $config->{clientSecret};
     $request = POST $service->{token}, \%form;
   }
 
@@ -284,8 +284,8 @@ sub finishOAuthUnlink {
 
 sub oauthCookie {
   my ($provider, $config, $value, $expires, $purpose) = @_;
-  my $secure = (URI->new($config->{redirect_url})->scheme // '') eq 'https';
-  my $site = substr sha256_hex($config->{redirect_url}), 0, 16;
+  my $secure = (URI->new($config->{redirectUrl})->scheme // '') eq 'https';
+  my $site = substr sha256_hex($config->{redirectUrl}), 0, 16;
   my $name = ($secure ? '__Host-' : '')."${set::cookie}_oauth_${site}_${provider}";
   $name .= "_$purpose" if $purpose;
   return CGI::Cookie->new(
@@ -296,7 +296,7 @@ sub oauthCookie {
 
 sub oauthRegistrationScope {
   my ($provider, $config) = @_;
-  return 'oauth-register:'.sha256_hex(join("\0", $provider, $config->{client_id}, $config->{redirect_url}));
+  return 'oauth-register:'.sha256_hex(join("\0", $provider, $config->{clientId}, $config->{redirectUrl}));
 }
 
 sub oauthRegistrationProfile {
