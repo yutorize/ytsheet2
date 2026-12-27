@@ -16,6 +16,11 @@ package set;
  # 例として our @shared_master_ids = qw(AdminA AdminB); のように指定します。
   our @shared_master_ids = ();
 
+## ●パスワード再設定メールのURL
+ # ユーザー一覧（$userfile）と一時トークン（$tokenfile）を共有する設置先で再設定先を統一する設定です。
+ # パスワードログインが有効な設置先の index.cgi の公開HTTPS URLを指定してください。
+ # our $password_reset_url = 'https://example.com/ytsheet2/sw2.5/index.cgi';
+
 ## ●外部ログインの表示
  # サービスごとに名称（label）、背景色（backgroundColor）、文字色（textColor）、SVG（svg）を設定できます。
  # 設定例は OAuthLogin.md を参照してください。

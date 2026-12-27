@@ -110,11 +110,13 @@ our $masterid = 'AdminAccount';
 
 再設定URLの指定は任意です。設定済みのOAuthサービスが同じHTTPSの `oauth.cgi` をコールバック先に使っている場合は、同じディレクトリの `index.cgi` が再設定先になります。それ以外の場合は、WebサーバーがCGIに渡す `SERVER_NAME`、`SERVER_PORT`、`SCRIPT_NAME`、`HTTPS` からURLを組み立てます。
 
-リバースプロキシなどでこの情報が公開URLと異なる場合は、`config.cgi` に公開側のHTTPS URLを指定してください。明示したURLが優先されます。ApacheでCGIのホスト名を使用する場合は、公開ホスト名を `ServerName` に指定し、`UseCanonicalName On` を設定してください。
+リバースプロキシなどでこの情報が公開URLと異なる場合は、`config.cgi` の `package set` 内に公開側のHTTPS URLを指定してください。明示したURLが優先されます。ApacheでCGIのホスト名を使用する場合は、公開ホスト名を `ServerName` に指定し、`UseCanonicalName On` を設定してください。
 
 ```perl
   our $password_reset_url = 'https://example.com/ytsheet2/sw2.5/index.cgi';
 ```
+
+複数の設置先で再設定先を統一する場合は、同じ設定を `_core/config.cgi` の `package set` 内に記載してください。メールを発行する設置先と再設定先は、ユーザー一覧（`$userfile`）と一時トークン（`$tokenfile`）を共有し、両方でパスワードログインを有効にしてください。設置先の `config.cgi` にも `$password_reset_url` があれば、その値が優先されます。空文字を指定すると、その設置先ではURLを自動判定します。
 
 ## サービスごとの設定
 
