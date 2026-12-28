@@ -308,7 +308,7 @@ sub loadSheetData {
       }
       unless(
         ($pc{protect} eq 'none') ||
-        ($author && ($author eq $LOGIN_ID || $set::masterid eq $LOGIN_ID))
+        ($author && ($author eq $LOGIN_ID || isMasterAccount($LOGIN_ID)))
       ){
         error("403:閲覧・編集権限がありません。");
       }
@@ -349,10 +349,7 @@ sub tokenMake {
   my $scope = shift // '';
   my $token = randomId(12);
 
-  sysopen (my $FH, $set::tokenfile, O_WRONLY | O_APPEND | O_CREAT);
-  flock($FH, LOCK_EX);
-  print $FH $token."<>".(time + 60*60*24*7)."<>$scope<>\n";
-  close($FH);
+  storeToken($token, time + 86400 * 7, $scope);
 
   return $token;
 }
@@ -590,7 +587,7 @@ sub renderProtectBlock {
     return $html;
   }
   # 登録キーの入力欄（設定している場合）
-  if($set::registerkey && $::isNewSheet){
+  if($::isNewSheet && registrationKeyRequired()){
     $html .= qq|登録キー：<input type="text" name="registerkey" required>\n|;
   }
   # 通常の表示
@@ -1165,7 +1162,7 @@ sub renderDeleteForm {
     </form>
   HTML
   # 管理者用画像削除フォーム
-  if($LOGIN_ID eq $set::masterid){
+  if(isMasterAccount($LOGIN_ID)){
     $html .= <<~"HTML";
       <form name="imgdel" method="post" action="./" class="deleteform">
         <fieldset style="font-size: 80%;">

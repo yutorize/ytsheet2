@@ -13,6 +13,15 @@ for (param()){ $in{$_} = param($_); }
 my $mode = $in{mode};
 $ENV{HTML_TEMPLATE_ROOT} = $FindBin::Bin;
 
+if($mode eq 'reset'){
+  print "Cache-Control: no-store\n";
+  print "Referrer-Policy: no-referrer\n";
+}
+
+if($mode =~ /\A(?:passchange|reminder|reset|delete-account)\z/ && !passwordLoginEnabled()){
+  error('403:パスワードログインは無効です。');
+}
+
 #if ( $mode eq 'register'
 #  || $mode eq 'option'
 #  || $mode eq 'passchange'
@@ -30,8 +39,16 @@ $ENV{HTML_TEMPLATE_ROOT} = $FindBin::Bin;
 #}
 
 if($mode eq 'register'){
-  if($in{id})    { require $set::lib_register; }    #登録処理
-  else           { require $set::lib_form; }        #新規登録フォーム
+  my $submitting = defined $in{id} || ($ENV{REQUEST_METHOD} // '') eq 'POST';
+  if(!passwordLoginEnabled() && ($submitting || !enabledOAuthProviders())){
+    error('403:パスワードログインは無効です。');
+  }
+  if($submitting){
+    require $set::lib_register;                    #登録処理
+  }
+  else {
+    require $set::lib_form;                        #新規登録フォーム
+  }
 }
 elsif($mode eq 'option'){
   if($in{name})  { require $set::lib_register; }    #オプション変更処理

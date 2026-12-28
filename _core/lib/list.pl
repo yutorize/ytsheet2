@@ -143,8 +143,7 @@ sub setupListTemplate {
   $template->param(typeClass => $typeClass || $set::lib_type{$type}{sheetType} || 'chara');
 
   $template->param(LOGIN_ID => $LOGIN_ID);
-  $template->param(OAUTH_MODE => $set::oauth_service);
-  $template->param(OAUTH_LOGIN_URL => $set::oauth_login_url);
+  setLoginTemplate($template);
 
   return $template;
 }
@@ -268,7 +267,7 @@ sub loadLines {
   }
 
   if(open(my $READ, '<', $set::listfile)) {
-    if(($set::masterid && $set::masterid eq $LOGIN_ID) || $::in{tag}) {
+    if(isMasterAccount($LOGIN_ID) || $::in{tag}) {
       return  <$READ>;
     }
     else {
