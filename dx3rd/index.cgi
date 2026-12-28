@@ -18,7 +18,7 @@ our $core_dir = '../_core';
 use lib '../_core/module';
 
 require $core_dir.'/lib/dx3/config-default.pl';
-require './config.cgi';
+require $core_dir.'/lib/config.pl';
 require $core_dir.'/lib/subroutine.pl';
 require $core_dir.'/lib/dx3/subroutine-dx3.pl';
 

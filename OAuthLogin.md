@@ -90,7 +90,7 @@ X_SVG
 
 ### 管理者IDの登録
 
-共通設定を使う場合は、`_core/config.cgi.default` を `_core/config.cgi` にリネームしてください。すでに `_core/config.cgi` がある場合は、そのファイルを編集してください。この共通設定は、各設置先の `index.cgi` と `oauth.cgi` が、その設置先の `config.cgi` より先に読み込みます。
+共通設定を使う場合は、`_core/config.cgi.default` を `_core/config.cgi` にリネームしてください。すでに `_core/config.cgi` がある場合は、そのファイルを編集してください。各設置先の `index.cgi` と `oauth.cgi` は、共通の既定値（`_core/lib/config-default.pl`）、ゲーム別の既定値（`_core/lib/<ゲーム>/config-default.pl`）、共通設定（`_core/config.cgi`）、設置先の `config.cgi` の順に読み込みます。同じ項目は後で読み込むファイルの設定が優先されます。
 
 すべての設置先で同じ管理者を使う場合は、既存の管理者アカウントの所有者を確認し、共通設定の `$masterid` にそのIDを指定します。
 
