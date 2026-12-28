@@ -493,10 +493,11 @@ sub deleteSheetFile {
 
 ### プレイヤー名取得 --------------------------------------------------
 sub getPlayerName {
-  my $in_id = shift;
+  my $userId = shift;
+  return '' unless $userId;
   open (my $FH, '<', $set::userfile);
   while (my $line = <$FH>) {
-    if(index($line, "$in_id<") == 0){
+    if(index($line, "$userId<") == 0){
       my ($id, $name, $mail) = (split /<>/, $line)[0,2,3];
       close($FH);
       return ($name,$mail);
