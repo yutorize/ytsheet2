@@ -12,7 +12,7 @@ if($session && ($mode eq 'register' || $mode eq 'login')){ print "Location: ./\n
 
 my $token = randomId(12);
 
-if($mode eq 'register'){
+if($mode eq 'register' && passwordLoginEnabled()){
   storeToken($token, time + 86400);
 }
 if($mode eq 'reset'){
@@ -89,7 +89,7 @@ elsif($mode eq 'edit-help'){
 }
 
 $INDEX->param(LOGIN_ID => $LOGIN_ID);
-setLoginTemplate($INDEX);
+setLoginTemplate($INDEX, $mode eq 'register');
 
 $INDEX->param(token => $token);
 $INDEX->param(registerkey => 1) if registrationKeyRequired();

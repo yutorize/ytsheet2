@@ -791,12 +791,20 @@ sub oauthProviderTemplateParams {
   );
 }
 
+sub enabledOAuthProviders {
+  return grep { oauthProviderConfig($_) } qw(Google Discord X);
+}
+
 sub setLoginTemplate {
-  my ($template) = @_;
-  my @providers = map { +{ oauthProviderTemplateParams($_) } }
-    grep { oauthProviderConfig($_) } qw(Google Discord X);
-  $template->param(PASSWORD_LOGIN => passwordLoginEnabled());
-  $template->param(OAUTH_PROVIDERS => \@providers);
+  my ($template, $forRegistration) = @_;
+  my @providers = map { +{ oauthProviderTemplateParams($_), forRegistration => $forRegistration } }
+    enabledOAuthProviders();
+  my $passwordLogin = passwordLoginEnabled();
+  $template->param(
+    PASSWORD_LOGIN => $passwordLogin,
+    OAUTH_PROVIDERS => \@providers,
+    CAN_REGISTER => $passwordLogin || @providers > 0,
+  );
 }
 
 sub accountOAuthIdentities {
