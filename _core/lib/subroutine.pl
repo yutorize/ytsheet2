@@ -3,6 +3,7 @@ use strict;
 use utf8;
 use open ":utf8";
 use CGI::Cookie;
+use IO::Handle ();
 use Cwd ();
 use Digest::SHA qw(hmac_sha256_hex sha256_hex);
 use List::Util qw/max min any/;
@@ -140,35 +141,42 @@ sub overwriteFile {
   my ($filePath, $code, $createMode, $onError) = @_;
   $onError //= \&error;
   withLock($filePath, sub {
-    # 元のファイルを開き、置換後に引き継ぐ権限を取得する。
-    sysopen my $READ, $filePath, O_RDONLY | O_CREAT, $createMode // 0666
-      or return $onError->("500:ファイルのオープンに失敗しました。//subroutine".__LINE__);
-    my @stat = stat($READ);
-    return $onError->('500:ファイルの権限を確認できませんでした。') unless @stat;
-    my $mode = $stat[2] & 0777;
-    # 書き込み中の一時ファイルは所有者だけが読み書きできるようにする。
-    my $tmpfile;
-    my $WRITE;
-    while (1) {
-      $tmpfile = dirname($filePath)."/tmp_".randomId(16);
-      last if sysopen $WRITE, $tmpfile, O_WRONLY | O_EXCL | O_CREAT, 0600;
-      return $onError->('500:一時ファイルを作成できませんでした。') unless $! == EEXIST;
-    }
-    # 処理
-    my $returnValue;
-    $returnValue = $code->($READ, $WRITE); # 戻り値はエラーメッセージ
-    close($READ);
-    my $closed = close($WRITE);
-    if(($returnValue // '') =~ /^[0-9]{3}:/){
-      unlink $tmpfile;
-      return $onError->($returnValue);
-    }
-    # 保存（一時ファイルから上書き差替）
-    if(!$closed || !chmod($mode, $tmpfile) || !rename($tmpfile, $filePath)){
-      unlink $tmpfile;
-      return $onError->('500:ファイルを保存できませんでした。');
-    }
+    my $message = overwriteLockedFile($filePath, $code, $createMode);
+    $onError->($message) if $message;
   }, $onError);
+}
+
+# 呼び出し側で対象ファイルのロックを取得しておく。
+sub overwriteLockedFile {
+  my ($filePath, $code, $createMode) = @_;
+  # 元のファイルを開き、置換後に引き継ぐ権限を取得する。
+  sysopen my $READ, $filePath, O_RDONLY | O_CREAT, $createMode // 0666
+    or return "500:ファイルのオープンに失敗しました。//subroutine".__LINE__;
+  my @stat = stat($READ);
+  return '500:ファイルの権限を確認できませんでした。' unless @stat;
+  my $mode = $stat[2] & 0777;
+  # 書き込み中の一時ファイルは所有者だけが読み書きできるようにする。
+  my $tmpfile;
+  my $WRITE;
+  while (1) {
+    $tmpfile = dirname($filePath)."/tmp_".randomId(16);
+    last if sysopen $WRITE, $tmpfile, O_WRONLY | O_EXCL | O_CREAT, 0600;
+    return '500:一時ファイルを作成できませんでした。' unless $! == EEXIST;
+  }
+  # 呼び出し側から返されたエラーは一時ファイルを破棄して伝える。
+  my $returnValue = $code->($READ, $WRITE);
+  close($READ);
+  my $closed = close($WRITE);
+  if(($returnValue // '') =~ /^[0-9]{3}:/){
+    unlink $tmpfile;
+    return $returnValue;
+  }
+  # 保存（一時ファイルから上書き差替）
+  if(!$closed || !chmod($mode, $tmpfile) || !rename($tmpfile, $filePath)){
+    unlink $tmpfile;
+    return '500:ファイルを保存できませんでした。';
+  }
+  return;
 }
 sub appendFile {
   my ($filePath, $code, $createMode) = @_;
@@ -911,25 +919,39 @@ sub startLoginSession {
     my $now = time;
     while (my $line = <$READ>){
       my (undef, undef, $created, undef, undef, undef, $version) = split /<>/, $line;
-      print $WRITE $line if ($version // '') eq $login_session_version && $now - ($created // 0) < 86400 * 365;
+      next unless ($version // '') eq $login_session_version && $now - ($created // 0) < 86400 * 365;
+      print $WRITE $line or return '500:ログイン情報を保存できませんでした。';
     }
-    print $WRITE "$id<>$key<>$now<>$method<>$verified_guilds<>$generation<>$login_session_version<>\n";
+    return '500:ログイン情報を読み込めませんでした。' if $READ->error;
+    print $WRITE "$id<>$key<>$now<>$method<>$verified_guilds<>$generation<>$login_session_version<>\n"
+      or return '500:ログイン情報を保存できませんでした。';
+    return;
   }, 0600);
   return setCookie($set::cookie, $id, $key, '+365d');
 }
 
+sub loginMethodEnabled {
+  my ($method, $verifiedGuilds) = @_;
+  return 0 unless $method;
+  return passwordLoginEnabled() if $method eq 'Password';
+  return 0 unless oauthProviderConfig($method);
+  return 1 unless $method eq 'Discord' && @set::oauth_discord_login_servers;
+  return hasAllowedDiscordGuild($verifiedGuilds);
+}
+
+# 発行時に、認証中のパスワード変更・連携解除・削除を検出する。
 sub loginSessionGeneration {
-  my ($id, $method, $verified_guilds) = @_;
-  my ($user_id, $hash, undef, undef, undef, $source, $stored, $generation) = getLoginAccount($id);
-  return undef unless defined $user_id && defined $hash && $hash ne 'DELETED';
-  $generation //= '';
-  return undef unless $method;
+  my ($id, $method, $verifiedGuilds) = @_;
+  return undef unless loginMethodEnabled($method, $verifiedGuilds);
+  my ($userId, $hash, undef, undef, undef, $source, $stored, $generation) = getLoginAccount($id);
+  return undef unless defined $userId && defined $hash && $hash ne 'DELETED';
   if ($method eq 'Password') {
-    return passwordLoginEnabled() && userHasPassword($hash, $source) ? $generation : undef;
+    return undef unless userHasPassword($hash, $source);
   }
-  return undef unless oauthProviderConfig($method) && exists accountOAuthIdentities($source, $stored)->{$method};
-  return undef if $method eq 'Discord' && @set::oauth_discord_login_servers && !hasAllowedDiscordGuild($verified_guilds);
-  return $generation;
+  else {
+    return undef unless exists accountOAuthIdentities($source, $stored)->{$method};
+  }
+  return $generation // '';
 }
 
 sub hasAllowedDiscordGuild {
@@ -1005,11 +1027,27 @@ sub updatePasswordRecord {
   return $updated;
 }
 
+# セッション発行と競合しないよう、失効処理からユーザー一覧の保存までロックを保持する。
+sub updateAccountAndRevokeSessions {
+  my ($id, $update) = @_;
+  withLock($set::login_users, sub {
+    overwriteFile(userFilePathForWrite(), sub {
+      my ($read, $write) = @_;
+      my $message = $update->($read, $write);
+      return $message if $message;
+      return '500:ユーザー情報を更新できませんでした。' if $read->error || $write->error;
+
+      # セッションの削除に失敗した場合は、認証情報の変更も取り消す。
+      return removeLockedSessions($id);
+    }, 0600);
+  });
+}
+
 ### アカウント削除 --------------------------------------------------
 sub deleteLoginAccount {
   my ($session, $authorize) = @_;
   my $id = $session->{id};
-  overwriteFile(userFilePathForWrite(), sub {
+  updateAccountAndRevokeSessions($id, sub {
     my ($READ, $WRITE) = @_;
     my $deleted;
     while (my $line = <$READ>) {
@@ -1026,34 +1064,35 @@ sub deleteLoginAccount {
       $deleted = 1;
     }
     return $deleted ? undef : '401:アカウントを確認できませんでした。';
-  }, 0600);
-
-  # 削除済みのアカウントのセッションは検証時に拒否される。記録の整理に失敗しても削除完了を返す。
-  endLoginSessions($id, undef, sub {
-    warn encode('UTF-8', "ytsheet2: アカウント削除後のセッション記録の整理に失敗しました。$_[0]\n");
   });
+
   print setCookie($set::cookie, '', '', '-1d');
   info('アカウントの削除が完了しました');
 }
 
 ### ログアウト --------------------------------------------------
-sub endLoginSessions {
-  my ($id, $key, $onError) = @_;
-  return unless $id;
-  overwriteFile($set::login_users, sub {
+sub removeLockedSessions {
+  my ($id, $key) = @_;
+  return overwriteLockedFile($set::login_users, sub {
     my ($READ, $WRITE) = @_;
     while (my $line = <$READ>) {
       my ($user_id, $session_key) = split /<>/, $line;
       next if $user_id eq $id && (!defined($key) || $session_key eq $key);
       print $WRITE $line or return '500:ファイルを保存できませんでした。';
     }
+    return '500:ログイン情報を読み込めませんでした。' if $READ->error;
     return;
-  }, 0600, $onError);
+  }, 0600);
 }
 
 sub logOut {
   my ($id, $key) = getCookie();
-  endLoginSessions($id, $key) if $id && $key;
+  if ($id && $key) {
+    withLock($set::login_users, sub {
+      my $message = removeLockedSessions($id, $key);
+      error($message) if $message;
+    });
+  }
   print setCookie($set::cookie, '', '', '-1d');
 
   if($set::url_home){ print "Location: $set::url_home\n\n"; }
@@ -1074,11 +1113,9 @@ sub getLoginSession {
     $line =~ s/\r?\n\z//;
     my (undef, $key, $created, $method, $verified_guilds, $generation, $version) = split /<>/, $line, -1;
     next unless ($version // '') eq $login_session_version;
-    if ($in_key eq $key && time - $created < 86400 * 365) {
-      my $current_generation = loginSessionGeneration($in_id, $method, $verified_guilds);
-      return unless defined $current_generation && ($generation // '') eq $current_generation;
-      return { id => $in_id, key => $key, created => $created, method => $method, generation => $current_generation };
-    }
+    next unless $in_key eq $key && $created =~ /\A[0-9]+\z/ && time - $created < 86400 * 365;
+    return unless loginMethodEnabled($method, $verified_guilds);
+    return { id => $in_id, key => $key, created => $created, method => $method, generation => $generation };
   }
   return;
 }

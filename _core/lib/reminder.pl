@@ -59,7 +59,7 @@ elsif($::in{password}){
     if ($::in{password} =~ /[^0-9A-Za-z\.\-\/]/) { error('パスワードに使える文字は、半角の英数字とピリオド、ハイフン、スラッシュだけです'); }
   }
   
-  overwriteFile(userFilePathForWrite(), sub {
+  updateAccountAndRevokeSessions($id, sub {
     my ($READ, $WRITE) = @_;
     my $updated;
     while (my $line = <$READ>){
@@ -77,7 +77,7 @@ elsif($::in{password}){
       $updated = 1;
     }
     return $updated ? undef : $expired;
-  }, 0600);
+  });
 
   my ($cookie_id) = getCookie();
   print setCookie($set::cookie, '', '', '-1d') if defined $cookie_id && $cookie_id eq $id;
