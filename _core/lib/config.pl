@@ -21,8 +21,6 @@ sub isSharedMasterId {
   return defined $id && exists $sharedMasterIds{$id};
 }
 
-package main;
-
 require './config.cgi';
 
 1;
