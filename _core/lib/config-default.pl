@@ -11,6 +11,8 @@ package set;
   our $masterid = '';
   our @shared_master_ids = ();
 
+## ●支援者キー（共通設定の記入例は _core/config.cgi.default を参照）
+  our %supporterKeys = ();
 
 ## ●登録関係
  # 登録キー

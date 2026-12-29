@@ -36,7 +36,7 @@ if($mode eq 'register'){
       if(index($line, "$::in{id}<>") == 0){ error('そのIDは使用されています。'); }
     }
     close($READ);
-    print $WRITE $::in{id}."<>".$hash."<>".decode('utf8', $::in{name})."<>".$::in{mail}."<>".time."<>Password<>\n";
+    print $WRITE loginAccountLine([$::in{id}, $hash, decode('utf8', $::in{name}), $::in{mail}, time, 'Password']);
   }, 0600);
   
   if($set::player_dir){

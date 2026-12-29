@@ -7,6 +7,9 @@ use FindBin;
 
 our $ver = "2.01.023";
 
+# セッション一覧の検索結果はこのリクエスト内だけで共有する。
+local $::loginSessionCache;
+
 our %in;
 for (param()){ $in{$_} = param($_); }
 
