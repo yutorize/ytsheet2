@@ -43,7 +43,17 @@ if($mode eq 'oauth-register'){
   $INDEX->param(%{$main::oauth_registration});
 }
 
-if($session && $mode eq 'option'){
+if($session && $mode eq 'supporter'){
+  $INDEX->param(
+    modeSupporter => 1,
+    pageTitle => '支援者キーの登録 - ',
+    noindex => 1,
+    supporterToken => accountActionToken($session, 'supporter'),
+    supporterMessage => $::supporterMessage,
+    supporterRegistered => length($session->{supporterId}) ? 1 : 0,
+  );
+}
+elsif($session && $mode eq 'option'){
   my (undef, $hash, $name, $mail, undef, $source, $stored) = getLoginAccount($LOGIN_ID);
   my $password_account = passwordLoginEnabled() && userHasPassword($hash, $source);
   my $identities = accountOAuthIdentities($source, $stored);
@@ -60,13 +70,6 @@ if($session && $mode eq 'option'){
 
   $INDEX->param(setMessage => $main::set_message);
   $INDEX->param(userName => $name, userMail => $mail);
-  if (%set::supporterKeys) {
-    $INDEX->param(
-      supporterToken => accountActionToken($session, 'supporter'),
-      supporterMessage => $::supporterMessage,
-      supporterRegistered => length($session->{supporterId}) ? 1 : 0,
-    );
-  }
   $INDEX->param(accountToken => accountActionToken($session, 'account-info'));
   $INDEX->param(ACCOUNT_PROVIDERS => \@providers);
   $INDEX->param(CAN_UNLINK_OAUTH => scalar grep { $_->{unlinkToken} } @providers);

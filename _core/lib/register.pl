@@ -51,7 +51,6 @@ if($mode eq 'register'){
 }
 elsif($mode eq 'supporter'){
   my $session = requireAccountAction($::in{_token}, 'supporter');
-  error('403:支援者キーの登録は無効です。') unless %set::supporterKeys;
   my $rawKey = delete $::in{supporterKey} // '';
   my $key = eval { decode('UTF-8', $rawKey, Encode::FB_CROAK) };
   my $supporterId = getSupporterId($key);
@@ -59,7 +58,6 @@ elsif($mode eq 'supporter'){
   local $::supporterMessage = defined $supporterId
     ? registerSupporter($session, $supporterId)
     : '支援者キーが正しくないか、有効期間外です。';
-  local $::in{mode} = 'option';
   require $set::lib_form;
 }
 elsif($mode eq 'option'){

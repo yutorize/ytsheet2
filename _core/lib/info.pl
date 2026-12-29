@@ -21,6 +21,7 @@ my $code;
 $INDEX->param(message => $main::message =~ s/^([0-9]{3}):/$code = $1; ''/er);
 $INDEX->param(header => $main::header . ($::statusCode{$code} ? qq|<span class="small"> - $::statusCode{$code}</span>| : ""));
 $INDEX->param(isError => $code || 200) if $::isError;
+$INDEX->param(supporterLoginRequired => 1) if $::in{mode} eq 'supporter' && $code eq '401';
 
 $INDEX->param(title => $set::title);
 $INDEX->param(ver => $main::ver);

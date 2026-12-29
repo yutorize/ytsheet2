@@ -16,7 +16,7 @@ for (param()){ $in{$_} = param($_); }
 my $mode = $in{mode};
 $ENV{HTML_TEMPLATE_ROOT} = $FindBin::Bin;
 
-if($mode eq 'reset'){
+if($mode eq 'reset' || $mode eq 'supporter'){
   print "Cache-Control: no-store\n";
   print "Referrer-Policy: no-referrer\n";
 }
@@ -58,7 +58,10 @@ elsif($mode eq 'option'){
   else           { require $set::lib_form; }        #オプションフォーム
 }
 elsif($mode eq 'supporter'){
-  require $set::lib_register;    #支援者キー登録
+  error('401:支援者キーを登録するにはログインが必要です。') unless check();
+  error('403:支援者キーの登録は無効です。') unless %set::supporterKeys;
+  if(($ENV{REQUEST_METHOD} // '') eq 'POST'){ require $set::lib_register; }
+  else { require $set::lib_form; }
 }
 elsif($mode eq 'passchange'){
   require $set::lib_register;    #パスワード変更処理
