@@ -50,14 +50,20 @@ if($mode eq 'register'){
   logIn($::in{id},$::in{password});
 }
 elsif($mode eq 'supporter'){
-  my $session = requireAccountAction($::in{_token}, 'supporter');
-  my $rawKey = delete $::in{supporterKey} // '';
-  my $key = eval { decode('UTF-8', $rawKey, Encode::FB_CROAK) };
-  my $supporterId = getSupporterId($key);
+  supporterLoginError('支援者キーを登録するにはログインが必要です。') unless check();
+  error('403:支援者キーの登録は無効です。') unless %set::supporterKeys;
 
-  local $::supporterMessage = defined $supporterId
-    ? registerSupporter($session, $supporterId)
-    : '支援者キーが正しくないか、有効期間外です。';
+  local $::supporterMessage;
+  if (($ENV{REQUEST_METHOD} // '') eq 'POST') {
+    my $session = requireAccountAction($::in{_token}, 'supporter');
+    my $rawKey = delete $::in{supporterKey} // '';
+    my $key = eval { decode('UTF-8', $rawKey, Encode::FB_CROAK) };
+    my $supporterId = getSupporterId($key);
+
+    $::supporterMessage = defined $supporterId
+      ? registerSupporter($session, $supporterId)
+      : '支援者キーが正しくないか、有効期間外です。';
+  }
   require $set::lib_form;
 }
 elsif($mode eq 'option'){
@@ -139,6 +145,15 @@ elsif($mode eq 'delete-account'){
   });
 }
 
+sub supporterLoginError {
+  my ($message) = @_;
+  error(<<~HTML);
+    401:$message
+    <br><a href="./?mode=login" target="_blank" rel="noopener noreferrer">ログインページを開く（新しいタブ）</a>
+    <br>ログイン後、このタブに戻って<a href="./?mode=supporter">支援者キーの登録ページを開いてください</a>。
+    HTML
+}
+
 # セッション発行・認証情報変更と同じ順序でロックし、待機中のログアウトや更新も反映する。
 sub registerSupporter {
   my ($session, $supporterId) = @_;
@@ -149,9 +164,9 @@ sub registerSupporter {
     withLock($userPath, sub {
       undef $::loginSessionCache;
       my $current = getLoginSession()
-        or error('401:ログインし直してください。');
+        or supporterLoginError('ログインし直してください。');
       my @account = getLoginAccount($id);
-      error('401:ログインし直してください。')
+      supporterLoginError('ログインし直してください。')
         if !@account || $account[1] eq 'DELETED' || ($account[7] // '') ne $current->{generation};
 
       my $today = getSupporterDate();

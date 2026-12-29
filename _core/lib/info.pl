@@ -18,14 +18,7 @@ $INDEX->param(LOGIN_ID => $LOGIN_ID);
 setLoginTemplate($INDEX);
 
 my $code;
-my $message = $main::message =~ s/^([0-9]{3}):/$code = $1; ''/er;
-if ($::in{mode} eq 'supporter' && $code eq '401') {
-  $message .= <<~'HTML';
-    <br><a href="./?mode=login" target="_blank" rel="noopener noreferrer">ログインページを開く（新しいタブ）</a>
-    <br>ログイン後、このタブに戻って<a href="./?mode=supporter">支援者キーの登録ページを開いてください</a>。
-    HTML
-}
-$INDEX->param(message => $message);
+$INDEX->param(message => $main::message =~ s/^([0-9]{3}):/$code = $1; ''/er);
 $INDEX->param(header => $main::header . ($::statusCode{$code} ? qq|<span class="small"> - $::statusCode{$code}</span>| : ""));
 $INDEX->param(isError => $code || 200) if $::isError;
 
