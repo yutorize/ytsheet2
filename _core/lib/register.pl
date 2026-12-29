@@ -93,7 +93,7 @@ elsif($mode eq 'passchange'){
 
   my $newHash = encrypt($newPassword);
 
-  overwriteFile(userFilePathForWrite(), sub {
+  updateAccountAndRevokeSessions($LOGIN_ID, sub {
     my ($READ, $WRITE) = @_;
     my $updated;
     while (my $line = <$READ>){
@@ -113,7 +113,7 @@ elsif($mode eq 'passchange'){
       $updated = 1;
     }
     return $updated ? undef : '401:アカウントを確認できませんでした。';
-  }, 0600);
+  });
 
   print setCookie($set::cookie, '', '', '-1d');
   info('変更完了','パスワードを変更しました。ログインし直してください。');

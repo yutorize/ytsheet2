@@ -253,7 +253,7 @@ sub prepareOAuthUnlink {
 sub finishOAuthUnlink {
   my ($provider, $subject, $session, $password_verified) = @_;
   my $id = $session->{id};
-  overwriteFile(userFilePathForWrite(), sub {
+  updateAccountAndRevokeSessions($id, sub {
     my ($READ, $WRITE) = @_;
     my $updated;
     while (my $line = <$READ>) {
@@ -279,7 +279,7 @@ sub finishOAuthUnlink {
       $updated = 1;
     }
     return $updated ? undef : '401:アカウントを確認できませんでした。';
-  }, 0600);
+  });
 
   print setCookie($set::cookie, '', '', '-1d');
   info('連携解除完了', '連携を解除しました。残っているログイン方法でログインし直してください。');
