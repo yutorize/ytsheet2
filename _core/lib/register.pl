@@ -55,7 +55,8 @@ elsif($mode eq 'supporter'){
 
   local $::supporterMessage;
   if (($ENV{REQUEST_METHOD} // '') eq 'POST') {
-    my $session = requireAccountAction($::in{_token}, 'supporter');
+    my $session = requireAccountAction($::in{_token}, 'supporter',
+      '<a href="./?mode=supporter">支援者キーの登録ページ</a>を開き直してから操作してください。');
     my $rawKey = delete $::in{supporterKey} // '';
     my $key = eval { decode('UTF-8', $rawKey, Encode::FB_CROAK) };
     my $supporterId = getSupporterId($key);
@@ -166,8 +167,12 @@ sub registerSupporter {
       my $current = getLoginSession()
         or supporterLoginError('ログインし直してください。');
       my @account = getLoginAccount($id);
-      supporterLoginError('ログインし直してください。')
-        if !@account || $account[1] eq 'DELETED' || ($account[7] // '') ne $current->{generation};
+      if (!@account || $account[1] eq 'DELETED' || ($account[7] // '') ne $current->{generation}) {
+        supporterLoginError(<<~'HTML');
+          ログイン情報を確認できませんでした。<br>
+          いったん<a href="./?mode=logout" target="_blank" rel="noopener noreferrer">ログアウト（新しいタブ）</a>してから、ログインし直してください。
+          HTML
+      }
 
       my $today = getSupporterDate();
       my $next = getSupporterInfo($supporterId, $today) or error('400:支援者キーの有効期間外です。');

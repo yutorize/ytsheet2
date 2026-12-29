@@ -1244,9 +1244,9 @@ sub accountActionToken {
 }
 
 sub requireAccountAction {
-  my ($token, $purpose) = @_;
+  my ($token, $purpose, $tokenError) = @_;
   my $session = getLoginSession() or error('401:ログインしてください。');
-  error('403:アカウント画面を開き直してから操作してください。')
+  error('403:' . ($tokenError // 'アカウント画面を開き直してから操作してください。'))
     unless ($ENV{REQUEST_METHOD} // '') eq 'POST' && defined $token
       && $token eq accountActionToken($session, $purpose);
   return $session;
