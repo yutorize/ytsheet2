@@ -1188,6 +1188,48 @@ sub readLoginSession {
   return;
 }
 
+# 呼び出し側でログイン情報のロックを取得済み。再登録時は未反映の端末がある場合だけ書き換える。
+sub syncLockedSupporterSessions {
+  my ($current, $supporterId) = @_;
+  my $id = $current->{id};
+  my $now = time;
+  my $failure = '500:ログイン情報に反映できませんでした。同じ支援者キーをもう一度登録してください。';
+  my $updatedLine = sub {
+    my ($line) = @_;
+    return unless index($line, "$id<>") == 0;
+    my @fields = split /<>/, $line =~ s/\r?\n\z//r, -1;
+    return unless ($fields[6] // '') eq $login_session_version
+      && $fields[2] =~ /\A[0-9]+\z/ && $now - $fields[2] < 86400 * 365;
+    return if ($fields[7] // '') eq $supporterId;
+    $fields[7] = $supporterId;
+    $fields[8] //= '';
+    return join('<>', @fields)."\n";
+  };
+
+  if ($current->{supporterId} eq $supporterId) {
+    open my $fh, '<', $set::login_users or error($failure);
+    my $pending;
+    while (my $line = <$fh>) {
+      if ($updatedLine->($line)) { $pending = 1; last; }
+    }
+    error($failure) if $fh->error;
+    close $fh;
+    return 0 unless $pending;
+  }
+
+  my $failed = overwriteLockedFile($set::login_users, sub {
+    my ($read, $write) = @_;
+    while (my $line = <$read>) {
+      print $write ($updatedLine->($line) // $line) or return $failure;
+    }
+    return $failure if $read->error;
+    return;
+  }, 0600);
+  error($failure) if $failed;
+  undef $::loginSessionCache;
+  return 1;
+}
+
 sub isRecentLogin {
   my ($session) = @_;
   my $now = time;
@@ -2311,6 +2353,19 @@ sub renderTextRule {
 }
 
 ### HTMLテンプレート出力 --------------------------------------------------
+# 入力値やシートの同名項目に左右されないよう、スキンの出力直前に設定する。
+sub outputSkinTemplate {
+  my ($tmpl) = @_;
+  my $session = getLoginSession() || {};
+  $tmpl->param(
+    isMaster => $session->{isMaster} // 0,
+    isSupporter => $session->{isSupporter} // 0,
+    supporterEnabled => %set::supporterKeys ? 1 : 0,
+    supporterUntil => $session->{supporterUntil} // '',
+  );
+  return outputTemplate($tmpl);
+}
+
 sub outputTemplate {
   my ($tmpl) = @_;
 

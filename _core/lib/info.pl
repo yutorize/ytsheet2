@@ -35,6 +35,6 @@ if($code){
   else { print "Status: $code\n"; }
 }
 print "Content-Type: text/html; charset=utf-8\n\n";
-print outputTemplate($INDEX);
+print outputSkinTemplate($INDEX);
 
 1;

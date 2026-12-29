@@ -202,6 +202,25 @@
           <dd>それぞれ、OFFの状態では、ワンクッション置いて（スポイラー／ぼかした状態）で表示されます。
         </dl>
       </section>
+      <TMPL_IF supporterToken>
+      <section class="form" id="supporter">
+        <h2>支援者特典</h2>
+        <TMPL_IF supporterMessage><p role="status"><b><TMPL_VAR supporterMessage ESCAPE=HTML></b></p></TMPL_IF>
+        <TMPL_IF isSupporter>
+          <p>支援者特典は <b><TMPL_VAR supporterUntil ESCAPE=HTML></b>（日本時間）まで有効です。<br>
+            新しい支援者キーを登録すると、有効期限を延長できます。</p>
+        <TMPL_ELSE>
+          <p><TMPL_IF supporterRegistered>登録済みの支援者キーは現在無効です。<br></TMPL_IF>
+            支援サイトで配布されたキーを入力してください。</p>
+        </TMPL_IF>
+        <form method="post" action="./#supporter">
+          <input type="hidden" name="mode" value="supporter">
+          <input type="hidden" name="_token" value="<TMPL_VAR supporterToken ESCAPE=HTML>">
+          <p><label><span>支援者キー</span> <input type="text" name="supporterKey" autocomplete="off" autocapitalize="none" spellcheck="false" required></label></p>
+          <p><input type="submit" value="登録"></p>
+        </form>
+      </section>
+      </TMPL_IF>
       <TMPL_IF LOGIN_ID><section class="form">
         <h2>アカウント情報</h2>
         <form method="post" action="./">

@@ -57,6 +57,9 @@ elsif($mode eq 'option'){
   if($in{name})  { require $set::lib_register; }    #オプション変更処理
   else           { require $set::lib_form; }        #オプションフォーム
 }
+elsif($mode eq 'supporter'){
+  require $set::lib_register;    #支援者キー登録
+}
 elsif($mode eq 'passchange'){
   require $set::lib_register;    #パスワード変更処理
 }

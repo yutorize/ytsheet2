@@ -60,6 +60,13 @@ if($session && $mode eq 'option'){
 
   $INDEX->param(setMessage => $main::set_message);
   $INDEX->param(userName => $name, userMail => $mail);
+  if (%set::supporterKeys) {
+    $INDEX->param(
+      supporterToken => accountActionToken($session, 'supporter'),
+      supporterMessage => $::supporterMessage,
+      supporterRegistered => length($session->{supporterId}) ? 1 : 0,
+    );
+  }
   $INDEX->param(accountToken => accountActionToken($session, 'account-info'));
   $INDEX->param(ACCOUNT_PROVIDERS => \@providers);
   $INDEX->param(CAN_UNLINK_OAUTH => scalar grep { $_->{unlinkToken} } @providers);
@@ -103,6 +110,6 @@ $INDEX->param(systemId => $set::system_id || $set::game);
 ### 出力 #############################################################################################
 print "Cache-Control: no-store\n" if $mode eq 'option';
 print "Content-Type: text/html\n\n";
-print outputTemplate($INDEX);
+print outputSkinTemplate($INDEX);
 
 1;

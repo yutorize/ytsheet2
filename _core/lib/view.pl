@@ -640,10 +640,10 @@ sub printFinalizedView {
   print "Content-Type: text/html; charset=utf-8\n\n";
   if($::pc{modeDownload}){
     if($::pc{forbidden} && $::pc{yourAuthor}){ $template->param(forbidden => ''); }
-    print downloadModeSheetConvert( outputTemplate($template) );
+    print downloadModeSheetConvert( outputSkinTemplate($template) );
   }
   else {
-    print outputTemplate($template);
+    print outputSkinTemplate($template);
   }
 }
 

@@ -49,6 +49,19 @@ if($mode eq 'register'){
 
   logIn($::in{id},$::in{password});
 }
+elsif($mode eq 'supporter'){
+  my $session = requireAccountAction($::in{_token}, 'supporter');
+  error('403:支援者キーの登録は無効です。') unless %set::supporterKeys;
+  my $rawKey = delete $::in{supporterKey} // '';
+  my $key = eval { decode('UTF-8', $rawKey, Encode::FB_CROAK) };
+  my $supporterId = getSupporterId($key);
+
+  local $::supporterMessage = defined $supporterId
+    ? registerSupporter($session, $supporterId)
+    : '支援者キーが正しくないか、有効期間外です。';
+  local $::in{mode} = 'option';
+  require $set::lib_form;
+}
 elsif($mode eq 'option'){
   my $session = requireAccountAction($::in{_token}, 'account-info');
   my $LOGIN_ID = $session->{id};
@@ -128,5 +141,66 @@ elsif($mode eq 'delete-account'){
   });
 }
 
+# セッション発行・認証情報変更と同じ順序でロックし、待機中のログアウトや更新も反映する。
+sub registerSupporter {
+  my ($session, $supporterId) = @_;
+  my $id = $session->{id};
+  my $userPath = userFilePathForWrite();
+  my $message;
+  withLock($set::login_users, sub {
+    withLock($userPath, sub {
+      undef $::loginSessionCache;
+      my $current = getLoginSession()
+        or error('401:ログインし直してください。');
+      my @account = getLoginAccount($id);
+      error('401:ログインし直してください。')
+        if !@account || $account[1] eq 'DELETED' || ($account[7] // '') ne $current->{generation};
+
+      my $today = getSupporterDate();
+      my $next = getSupporterInfo($supporterId, $today) or error('400:支援者キーの有効期間外です。');
+      my $previous = getSupporterInfo($account[9], $today);
+      my $same = ($account[9] // '') eq $supporterId;
+      if (!$same && $previous && $previous->{supporterUntil} ge $next->{supporterUntil}) {
+        $message = '現在の有効期限と同じか、それより短いため、支援者キーを変更しませんでした。';
+        return;
+      }
+
+      # 先にアカウントを保存する。セッションの更新に失敗しても同じキーで再同期できる。
+      if (!$same) {
+        $account[9] = $supporterId;
+        my $failure = saveLockedSupporterAccount($userPath, \@account);
+        error($failure) if $failure;
+      }
+
+      my $synced = syncLockedSupporterSessions($current, $supporterId);
+      if ($same) {
+        $message = $synced ? 'ログイン中の端末に支援者特典を反映しました。' : 'この支援者キーは登録済みです。';
+      }
+      else {
+        $message = $previous ? '支援者特典の有効期限を延長しました。' : '支援者キーを登録しました。';
+      }
+    });
+  });
+  return $message;
+}
+
+sub saveLockedSupporterAccount {
+  my ($userPath, $account) = @_;
+  my $id = $account->[0];
+  return overwriteLockedFile($userPath, sub {
+    my ($read, $write) = @_;
+    my $updated;
+    while (my $line = <$read>) {
+      if (index($line, "$id<>") == 0) {
+        return '409:アカウントを一意に確認できませんでした。' if $updated;
+        $line = loginAccountLine($account);
+        $updated = 1;
+      }
+      print $write $line or return '500:ユーザー情報を保存できませんでした。';
+    }
+    return '500:ユーザー情報を読み込めませんでした。' if $read->error || !$updated;
+    return;
+  }, 0600);
+}
 
 1;
