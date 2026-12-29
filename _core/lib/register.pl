@@ -159,25 +159,26 @@ sub registerSupporter {
       my $today = getSupporterDate();
       my $next = getSupporterInfo($supporterId, $today) or error('400:支援者キーの有効期間外です。');
       my $previous = getSupporterInfo($account[9], $today);
-      my $same = ($account[9] // '') eq $supporterId;
-      if (!$same && $previous && $previous->{supporterUntil} ge $next->{supporterUntil}) {
-        $message = '現在の有効期限と同じか、それより短いため、支援者キーを変更しませんでした。';
-        return;
-      }
+      my $keepCurrent = $previous && $previous->{supporterUntil} ge $next->{supporterUntil};
 
-      # 先にアカウントを保存する。セッションの更新に失敗しても同じキーで再同期できる。
-      if (!$same) {
+      # 期限が延びる場合のみ有効な資格を上書きする。
+      if (!$keepCurrent) {
         $account[9] = $supporterId;
         my $failure = saveLockedSupporterAccount($userPath, \@account);
         error($failure) if $failure;
       }
 
-      my $synced = syncLockedSupporterSessions($current, $supporterId);
-      if ($same) {
+      # 別のキーで再試行した場合も、アカウントに保存された資格を全端末に反映する。
+      my $synced = syncLockedSupporterSessions($current, $account[9]);
+      if (!$keepCurrent) {
+        $message = $previous ? '支援者特典の有効期限を延長しました。' : '支援者キーを登録しました。';
+      }
+      elsif ($account[9] eq $supporterId) {
         $message = $synced ? 'ログイン中の端末に支援者特典を反映しました。' : 'この支援者キーは登録済みです。';
       }
       else {
-        $message = $previous ? '支援者特典の有効期限を延長しました。' : '支援者キーを登録しました。';
+        $message = '現在の有効期限と同じか、それより短いため、支援者キーを変更しませんでした。';
+        $message .= '登録済みの支援者特典をログイン中の端末に反映しました。' if $synced;
       }
     });
   });
