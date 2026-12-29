@@ -67,7 +67,7 @@ our %supporterKeys = (
 
 ```html
 <TMPL_IF isSupporter>
-  <p>支援者特典の有効期限は <TMPL_VAR supporterUntil ESCAPE=HTML> です。</p>
+  <p>支援者特典の有効期限は <TMPL_VAR supporterUntil ESCAPE=HTML> 23:59:59（日本時間）です。</p>
 </TMPL_IF>
 ```
 
