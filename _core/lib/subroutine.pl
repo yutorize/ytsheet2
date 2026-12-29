@@ -1152,11 +1152,15 @@ sub check {
 sub getLoginSession {
   my ($userId, $sessionKey) = &getCookie;
   return if !$userId || !$sessionKey;
-  my $session = $::loginSessionCache;
-  if (!$session || $session->{id} ne $userId || $session->{key} ne $sessionKey) {
-    $session = readLoginSession($userId, $sessionKey) or return;
-    $::loginSessionCache = $session;
+  my $cache = $::loginSessionCache;
+  if (!$cache || $cache->{userId} ne $userId || $cache->{sessionKey} ne $sessionKey) {
+    # 失効済みのCookieでも同じ一覧を再検索しないよう、該当なしの結果も保持する。
+    $::loginSessionCache = {
+      userId => $userId, sessionKey => $sessionKey,
+      session => scalar readLoginSession($userId, $sessionKey),
+    };
   }
+  my $session = $::loginSessionCache->{session} or return;
   my $supporter = getSupporterInfo($session->{supporterId});
   return {
     %$session,
