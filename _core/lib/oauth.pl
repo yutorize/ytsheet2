@@ -41,6 +41,7 @@ my $browser = LWP::UserAgent->new(
 );
 
 sub runOAuthLogin {
+  local $::loginSessionCache;
   $ENV{HTML_TEMPLATE_ROOT} = $FindBin::Bin;
   binmode STDOUT, ':utf8';
   print "Cache-Control: no-store\n";
@@ -437,7 +438,7 @@ sub oauthUserId {
       return "403:$key_error" if $key_error;
       return '400:登録の有効期限が切れました。ログイン画面からやり直してください。'
         unless checkToken($registration->{ticket}, $registration->{scope});
-      print $WRITE join('<>', $id, '', $name, $mail, time, 'Account', "$provider:$subject", "\n")
+      print $WRITE loginAccountLine([$id, '', $name, $mail, time, 'Account', "$provider:$subject"])
         or return '500:ユーザー情報を保存できませんでした。';
       $user_id = $id;
       $$generation = '' if $generation;

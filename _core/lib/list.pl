@@ -157,7 +157,7 @@ sub printFinalizedList {
   # 表示用の文字参照を戻し、OGP属性ではテンプレート側でエスケープする。
   $template->param(ogDescript => CGI::unescapeHTML($template->param('ogDescript') // ''));
   print "Content-Type: text/html; charset=utf-8\n\n";
-  print outputTemplate($template);
+  print outputSkinTemplate($template);
 }
 ### クエリ関係の処理 --------------------------------------------------
 my ($indexMode, $simpleIndex, $paginateIndex);

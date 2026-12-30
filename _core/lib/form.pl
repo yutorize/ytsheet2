@@ -43,7 +43,17 @@ if($mode eq 'oauth-register'){
   $INDEX->param(%{$main::oauth_registration});
 }
 
-if($session && $mode eq 'option'){
+if($session && $mode eq 'supporter'){
+  $INDEX->param(
+    modeSupporter => 1,
+    pageTitle => '支援者キーの登録 - ',
+    noindex => 1,
+    supporterToken => accountActionToken($session, 'supporter'),
+    supporterMessage => $::supporterMessage,
+    supporterRegistered => length($session->{supporterId}) ? 1 : 0,
+  );
+}
+elsif($session && $mode eq 'option'){
   my (undef, $hash, $name, $mail, undef, $source, $stored) = getLoginAccount($LOGIN_ID);
   my $password_account = passwordLoginEnabled() && userHasPassword($hash, $source);
   my $identities = accountOAuthIdentities($source, $stored);
@@ -103,6 +113,6 @@ $INDEX->param(systemId => $set::system_id || $set::game);
 ### 出力 #############################################################################################
 print "Cache-Control: no-store\n" if $mode eq 'option';
 print "Content-Type: text/html\n\n";
-print outputTemplate($INDEX);
+print outputSkinTemplate($INDEX);
 
 1;

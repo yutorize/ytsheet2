@@ -672,6 +672,46 @@ sub createSalt {
   return $salt;
 }
 
+### 支援者キー --------------------------------------------------
+sub getSupporterDate {
+  my ($timestamp) = @_;
+  my ($day, $month, $year) = (gmtime(($timestamp // time) + 9 * 3600))[3..5];
+  return sprintf('%04d-%02d-%02d', $year + 1900, $month + 1, $day);
+}
+
+sub isSupporterDate {
+  my ($date) = @_;
+  return 0 unless defined $date && $date =~ /\A([1-9][0-9]{3})-([0-9]{2})-([0-9]{2})\z/;
+  # 存在しない日付（平年の2月29日など）を設定した場合も無効とする。
+  return defined eval { Time::Local::timegm(0, 0, 0, $3, $2 - 1, $1) };
+}
+
+sub getSupporterInfo {
+  my ($supporterId, $today) = @_;
+  return unless defined $supporterId && $supporterId =~ /\A[0-9A-Za-z_-]+\z/;
+  my $entry = $set::supporterKeys{$supporterId};
+  return unless ref($entry) eq 'HASH' && defined $entry->{key} && !ref($entry->{key}) && length $entry->{key};
+  return unless isSupporterDate($entry->{start}) && isSupporterDate($entry->{end});
+  $today //= getSupporterDate();
+  return unless $entry->{start} le $today && $today le $entry->{end};
+  return { supporterId => $supporterId, supporterUntil => $entry->{end} };
+}
+
+sub getSupporterId {
+  my ($key) = @_;
+  return unless defined $key && !ref($key) && length $key;
+  my $today = getSupporterDate();
+  my $match;
+  foreach my $supporterId (keys %set::supporterKeys) {
+    my $entry = $set::supporterKeys{$supporterId};
+    next unless ref($entry) eq 'HASH' && ($entry->{key} // '') eq $key;
+    next unless getSupporterInfo($supporterId, $today);
+    return if defined $match; # 同じ配布キーで複数の資格が有効な場合は登録しない。
+    $match = $supporterId;
+  }
+  return $match;
+}
+
 ### ログイン --------------------------------------------------
 sub isMasterAccount {
   my ($id) = @_;
@@ -872,7 +912,8 @@ sub passwordResetScope {
 
 sub loginAccountLine {
   my ($account) = @_;
-  return join('<>', map { $_ // '' } @$account[0..8])."<>\n";
+  # 末尾の支援者識別子（9）は旧形式では空欄として扱う。
+  return join('<>', map { $_ // '' } @$account[0..9])."<>\n";
 }
 
 sub getLoginAccount {
@@ -914,9 +955,9 @@ sub startLoginSession {
   $key //= secureRandomHex(32);
   overwriteFile($set::login_users, sub {
     my ($READ, $WRITE) = @_;
-    my $generation = loginSessionGeneration($id, $method, $verified_guilds);
+    my $account = getSessionAccount($id, $method, $verified_guilds);
     return '401:ログインに失敗しました。'
-      if !defined $generation || (defined $expected_generation && $generation ne $expected_generation);
+      if !$account || (defined $expected_generation && $account->{generation} ne $expected_generation);
     my $now = time;
     while (my $line = <$READ>){
       my (undef, undef, $created, undef, undef, undef, $version) = split /<>/, $line;
@@ -924,10 +965,12 @@ sub startLoginSession {
       print $WRITE $line or return '500:ログイン情報を保存できませんでした。';
     }
     return '500:ログイン情報を読み込めませんでした。' if $READ->error;
-    print $WRITE "$id<>$key<>$now<>$method<>$verified_guilds<>$generation<>$login_session_version<>\n"
+    print $WRITE join('<>', $id, $key, $now, $method, $verified_guilds, $account->{generation},
+      $login_session_version, $account->{supporterId}, "\n")
       or return '500:ログイン情報を保存できませんでした。';
     return;
   }, 0600);
+  undef $::loginSessionCache;
   return setCookie($set::cookie, $id, $key, '+365d');
 }
 
@@ -941,10 +984,10 @@ sub loginMethodEnabled {
 }
 
 # 発行時に、認証中のパスワード変更・連携解除・削除を検出する。
-sub loginSessionGeneration {
+sub getSessionAccount {
   my ($id, $method, $verifiedGuilds) = @_;
   return undef unless loginMethodEnabled($method, $verifiedGuilds);
-  my ($userId, $hash, undef, undef, undef, $source, $stored, $generation) = getLoginAccount($id);
+  my ($userId, $hash, undef, undef, undef, $source, $stored, $generation, undef, $supporterId) = getLoginAccount($id);
   return undef unless defined $userId && defined $hash && $hash ne 'DELETED';
   if ($method eq 'Password') {
     return undef unless userHasPassword($hash, $source);
@@ -952,7 +995,7 @@ sub loginSessionGeneration {
   else {
     return undef unless exists accountOAuthIdentities($source, $stored)->{$method};
   }
-  return $generation // '';
+  return { generation => $generation // '', supporterId => $supporterId // '' };
 }
 
 sub hasAllowedDiscordGuild {
@@ -1074,6 +1117,7 @@ sub deleteLoginAccount {
 ### ログアウト --------------------------------------------------
 sub removeLockedSessions {
   my ($id, $key) = @_;
+  undef $::loginSessionCache;
   return overwriteLockedFile($set::login_users, sub {
     my ($READ, $WRITE) = @_;
     while (my $line = <$READ>) {
@@ -1106,19 +1150,84 @@ sub check {
 }
 
 sub getLoginSession {
-  my ($in_id, $in_key) = &getCookie;
-  return if !$in_id || !$in_key;
+  my ($userId, $sessionKey) = &getCookie;
+  return if !$userId || !$sessionKey;
+  my $cache = $::loginSessionCache;
+  if (!$cache || $cache->{userId} ne $userId || $cache->{sessionKey} ne $sessionKey) {
+    # 失効済みのCookieでも同じ一覧を再検索しないよう、該当なしの結果も保持する。
+    $::loginSessionCache = {
+      userId => $userId, sessionKey => $sessionKey,
+      session => scalar readLoginSession($userId, $sessionKey),
+    };
+  }
+  my $session = $::loginSessionCache->{session} or return;
+  my $supporter = getSupporterInfo($session->{supporterId});
+  return {
+    %$session,
+    isMaster => isMasterAccount($session->{id}) ? 1 : 0,
+    isSupporter => $supporter ? 1 : 0,
+    supporterUntil => $supporter ? $supporter->{supporterUntil} : '',
+  };
+}
+
+sub readLoginSession {
+  my ($userId, $sessionKey) = @_;
   open my $FH, '<', $set::login_users or return;
   while (my $line = <$FH>){
-    next unless index($line, "$in_id<>") == 0;
+    next unless index($line, "$userId<>") == 0;
     $line =~ s/\r?\n\z//;
-    my (undef, $key, $created, $method, $verified_guilds, $generation, $version) = split /<>/, $line, -1;
+    my (undef, $key, $created, $method, $verifiedGuilds, $generation, $version, $supporterId) = split /<>/, $line, -1;
     next unless ($version // '') eq $login_session_version;
-    next unless $in_key eq $key && $created =~ /\A[0-9]+\z/ && time - $created < 86400 * 365;
-    return unless loginMethodEnabled($method, $verified_guilds);
-    return { id => $in_id, key => $key, created => $created, method => $method, generation => $generation };
+    next unless $sessionKey eq $key && $created =~ /\A[0-9]+\z/ && time - $created < 86400 * 365;
+    return unless loginMethodEnabled($method, $verifiedGuilds);
+    return {
+      id => $userId, key => $key, created => $created, method => $method,
+      generation => $generation, supporterId => $supporterId // '',
+    };
   }
   return;
+}
+
+# 呼び出し側でログイン情報のロックを取得済み。再登録時は未反映の端末がある場合だけ書き換える。
+sub syncLockedSupporterSessions {
+  my ($current, $supporterId) = @_;
+  my $id = $current->{id};
+  my $now = time;
+  my $failure = '500:ログイン情報に反映できませんでした。同じ支援者キーをもう一度登録してください。';
+  my $updatedLine = sub {
+    my ($line) = @_;
+    return unless index($line, "$id<>") == 0;
+    my @fields = split /<>/, $line =~ s/\r?\n\z//r, -1;
+    return unless ($fields[6] // '') eq $login_session_version
+      && $fields[2] =~ /\A[0-9]+\z/ && $now - $fields[2] < 86400 * 365;
+    return if ($fields[7] // '') eq $supporterId;
+    $fields[7] = $supporterId;
+    $fields[8] //= '';
+    return join('<>', @fields)."\n";
+  };
+
+  if ($current->{supporterId} eq $supporterId) {
+    open my $fh, '<', $set::login_users or error($failure);
+    my $pending;
+    while (my $line = <$fh>) {
+      if ($updatedLine->($line)) { $pending = 1; last; }
+    }
+    error($failure) if $fh->error;
+    close $fh;
+    return 0 unless $pending;
+  }
+
+  my $failed = overwriteLockedFile($set::login_users, sub {
+    my ($read, $write) = @_;
+    while (my $line = <$read>) {
+      print $write ($updatedLine->($line) // $line) or return $failure;
+    }
+    return $failure if $read->error;
+    return;
+  }, 0600);
+  error($failure) if $failed;
+  undef $::loginSessionCache;
+  return 1;
 }
 
 sub isRecentLogin {
@@ -1135,9 +1244,9 @@ sub accountActionToken {
 }
 
 sub requireAccountAction {
-  my ($token, $purpose) = @_;
+  my ($token, $purpose, $tokenError) = @_;
   my $session = getLoginSession() or error('401:ログインしてください。');
-  error('403:アカウント画面を開き直してから操作してください。')
+  error('403:' . ($tokenError // 'アカウント画面を開き直してから操作してください。'))
     unless ($ENV{REQUEST_METHOD} // '') eq 'POST' && defined $token
       && $token eq accountActionToken($session, $purpose);
   return $session;
@@ -2244,6 +2353,19 @@ sub renderTextRule {
 }
 
 ### HTMLテンプレート出力 --------------------------------------------------
+# 入力値やシートの同名項目に左右されないよう、スキンの出力直前に設定する。
+sub outputSkinTemplate {
+  my ($tmpl) = @_;
+  my $session = getLoginSession() || {};
+  $tmpl->param(
+    isMaster => $session->{isMaster} // 0,
+    isSupporter => $session->{isSupporter} // 0,
+    supporterEnabled => %set::supporterKeys ? 1 : 0,
+    supporterUntil => $session->{supporterUntil} // '',
+  );
+  return outputTemplate($tmpl);
+}
+
 sub outputTemplate {
   my ($tmpl) = @_;
 

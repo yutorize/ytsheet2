@@ -164,6 +164,29 @@
       </section>
     </article>
   </TMPL_IF>
+  <!-- 支援者キー登録 -->
+  <TMPL_IF modeSupporter>
+    <article>
+      <section class="form" id="supporter">
+        <h2>支援者キーの登録</h2>
+        <p>登録先のアカウントは <b><TMPL_VAR LOGIN_ID ESCAPE=HTML></b> です。</p>
+        <TMPL_IF supporterMessage><p role="status"><b><TMPL_VAR supporterMessage ESCAPE=HTML></b></p></TMPL_IF>
+        <TMPL_IF isSupporter>
+          <p>支援者特典は <b><TMPL_VAR supporterUntil ESCAPE=HTML> 23:59:59</b>（日本時間）まで有効です。<br>
+            新しい支援者キーを登録すると、有効期限を延長できます。</p>
+        <TMPL_ELSE>
+          <p><TMPL_IF supporterRegistered>登録済みの支援者キーは現在無効です。<br></TMPL_IF>
+            支援サイトで配布されたキーを入力してください。</p>
+        </TMPL_IF>
+        <form method="post" action="./?mode=supporter">
+          <input type="hidden" name="mode" value="supporter">
+          <input type="hidden" name="_token" value="<TMPL_VAR supporterToken ESCAPE=HTML>">
+          <p><label><span>支援者キー</span> <input type="text" name="supporterKey" autocomplete="off" autocapitalize="none" spellcheck="false" required></label></p>
+          <p><input type="submit" value="登録"></p>
+        </form>
+      </section>
+    </article>
+  </TMPL_IF>
   <!-- オプション -->
   <TMPL_IF modeOption>
     <TMPL_IF setMessage>
@@ -204,6 +227,7 @@
       </section>
       <TMPL_IF LOGIN_ID><section class="form">
         <h2>アカウント情報</h2>
+        <TMPL_IF isSupporter><p>支援者特典の有効期限は <b><TMPL_VAR supporterUntil ESCAPE=HTML> 23:59:59</b>（日本時間）です。</p></TMPL_IF>
         <form method="post" action="./">
           <input type="hidden" name="mode" value="option">
           <input type="hidden" name="_token" value="<TMPL_VAR accountToken>">

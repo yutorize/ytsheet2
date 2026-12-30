@@ -7,13 +7,16 @@ use FindBin;
 
 our $ver = "2.01.023";
 
+# セッション一覧の検索結果はこのリクエスト内だけで共有する。
+local $::loginSessionCache;
+
 our %in;
 for (param()){ $in{$_} = param($_); }
 
 my $mode = $in{mode};
 $ENV{HTML_TEMPLATE_ROOT} = $FindBin::Bin;
 
-if($mode eq 'reset'){
+if($mode eq 'reset' || $mode eq 'supporter'){
   print "Cache-Control: no-store\n";
   print "Referrer-Policy: no-referrer\n";
 }
@@ -53,6 +56,9 @@ if($mode eq 'register'){
 elsif($mode eq 'option'){
   if($in{name})  { require $set::lib_register; }    #オプション変更処理
   else           { require $set::lib_form; }        #オプションフォーム
+}
+elsif($mode eq 'supporter'){
+  require $set::lib_register;    #支援者キー登録
 }
 elsif($mode eq 'passchange'){
   require $set::lib_register;    #パスワード変更処理
