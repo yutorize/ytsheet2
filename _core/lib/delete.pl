@@ -20,6 +20,9 @@ if(!$file){ error('404:データが見つかりません。'); }
 my $sheetBaseDir = $user ? "${dataDir}_${user}/" : "${dataDir}anonymous/";
 my $fileDir = $user ? "_${user}/${file}" : "anonymous/${file}";
 
+# 台帳や旧形式の画像を削除する前に、ZIPを最後まで読み取れることを確認する。
+visitSheetZip(sheetZipPath($sheetBaseDir, $file), sub { return 1; });
+
 sub deleteSheetImages {
   my ($dir, $file) = @_;
   # 設定の変更や画像情報の欠落があっても、実際に保存された画像をすべて削除する。

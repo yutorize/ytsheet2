@@ -231,22 +231,44 @@ sub sheetFileExists {
   return 1 if zipMemberExists($zipPath, $name);
   return -f sheetFilePath($dir, $file, $name);
 }
+# コールバックが真を返す間、次のエントリに進む。読込失敗を終端として扱わない。
+sub visitSheetZip {
+  my ($zipPath, $visit) = @_;
+  return unless -f $zipPath;
+
+  my $zip = IO::Uncompress::Unzip->new($zipPath, Strict => 1, Transparent => 0)
+    or error('500:保存済みZIPファイルを開けませんでした。');
+  while (1) {
+    my $header = $zip->getHeaderInfo();
+    error('500:保存済みZIPファイルのヘッダーが不正です。') unless $header && defined $header->{Name};
+    last unless $visit->($zip, $header->{Name});
+
+    my $next = $zip->nextStream();
+    error('500:保存済みZIPファイルの読み込みに失敗しました。') if !defined $next || $next < 0;
+    last if $next == 0;
+  }
+  $zip->close() or error('500:保存済みZIPファイルの読み込みを正常に終了できませんでした。');
+}
+sub readSheetZipContent {
+  my ($zip) = @_;
+  my $content = '';
+  while (1) {
+    my $count = $zip->read(my $buffer, 65536);
+    error('500:保存済みZIPファイルの読み込みに失敗しました。') if !defined $count || $count < 0;
+    last if $count == 0;
+    $content .= $buffer;
+  }
+  return $content;
+}
 sub zipMemberExists {
   my ($zipPath, $member) = @_;
-  return 0 if !-f $zipPath;
-
-  my $ZIP = IO::Uncompress::Unzip->new($zipPath)
-    or error "500:ZIPファイルのオープンに失敗しました。$IO::Uncompress::Unzip::UnzipError";
-  while (1) {
-    my $header = $ZIP->getHeaderInfo();
-    if($header && $header->{Name} eq $member){
-      close($ZIP);
-      return 1;
-    }
-    last unless $ZIP->nextStream();
-  }
-  close($ZIP);
-  return 0;
+  my $found = 0;
+  visitSheetZip($zipPath, sub {
+    my ($zip, $name) = @_;
+    $found = $name eq $member;
+    return !$found;
+  });
+  return $found;
 }
 sub isSheetBinaryEntry {
   my $name = shift;
@@ -254,24 +276,16 @@ sub isSheetBinaryEntry {
 }
 sub readZipMember {
   my ($zipPath, $member, $binary) = @_;
-  return undef if !-f $zipPath;
   $binary = isSheetBinaryEntry($member) if !defined $binary;
-
-  my $ZIP = IO::Uncompress::Unzip->new($zipPath)
-    or error "500:ZIPファイルのオープンに失敗しました。$IO::Uncompress::Unzip::UnzipError";
-  while (1) {
-    my $header = $ZIP->getHeaderInfo();
-    if($header && $header->{Name} eq $member){
-      my $content = '';
-      my $buffer;
-      while (($ZIP->read($buffer)) > 0) { $content .= $buffer; }
-      close($ZIP);
-      return $binary ? $content : decode('UTF-8', $content);
-    }
-    last unless $ZIP->nextStream();
-  }
-  close($ZIP);
-  return undef;
+  my $content;
+  visitSheetZip($zipPath, sub {
+    my ($zip, $name) = @_;
+    return 1 if $name ne $member;
+    $content = readSheetZipContent($zip);
+    return 0;
+  });
+  return undef unless defined $content;
+  return $binary ? $content : decode('UTF-8', $content);
 }
 sub readSheetFile {
   my ($dir, $file, $name) = @_;
@@ -411,21 +425,13 @@ sub readSheetZipEntries {
   my ($zipPath, $skip) = @_;
   $skip //= {};
   my %entries;
-  return %entries if !-f $zipPath;
-
-  my $ZIP = IO::Uncompress::Unzip->new($zipPath)
-    or error "500:ZIPファイルのオープンに失敗しました。$IO::Uncompress::Unzip::UnzipError";
-  while (1) {
-    my $header = $ZIP->getHeaderInfo();
-    if($header && !$skip->{$header->{Name}}){
-      my $content = '';
-      my $buffer;
-      while (($ZIP->read($buffer)) > 0) { $content .= $buffer; }
-      $entries{$header->{Name}} = isSheetBinaryEntry($header->{Name}) ? $content : decode('UTF-8', $content);
-    }
-    last unless $ZIP->nextStream();
-  }
-  close($ZIP);
+  visitSheetZip($zipPath, sub {
+    my ($zip, $name) = @_;
+    return 1 if $skip->{$name};
+    my $content = readSheetZipContent($zip);
+    $entries{$name} = isSheetBinaryEntry($name) ? $content : decode('UTF-8', $content);
+    return 1;
+  });
   return %entries;
 }
 sub cleanupSheetLegacyDir {

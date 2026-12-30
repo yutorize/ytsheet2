@@ -99,6 +99,7 @@ our $now = time;
 
 ## ファイル名取得
 our $file;
+my $storedFile;
 my %latest;
 if($mode eq 'make'){
   $pc{birthTime} = $file = $now;
@@ -112,7 +113,7 @@ elsif($mode eq 'save'){
   }
 
   my $dir = $set::char_dir;
-  my $storedFile = ($owner ? "_$owner/" : 'anonymous/') . $file;
+  $storedFile = ($owner ? "_$owner/" : 'anonymous/') . $file;
   # dataSaveが移行する旧形式では、所有者ディレクトリの外にデータがある。
   if(!-f sheetZipPath($dir, $storedFile) && !-d sheetLegacyDirPath($dir, $storedFile)
     && -d sheetLegacyDirPath($dir, $file)){
@@ -277,12 +278,16 @@ if (!-d $set::data_dir){ mkdir $set::data_dir or error("500:データディレ�
 ensureHtaccessDenied($set::data_dir);
 if (!-d $dataDir){ mkdir $dataDir or error("500:データディレクトリ($dataDir)の作成に失敗しました。"); }
 my $userDir;
+my %archive;
+my %skip = map { $_ => 1 } (@removedImages, keys %newImages);
 ## 新規
 if($mode eq 'make'){
   $userDir = appendPassFile($pc{id},$pass,$LOGIN_ID,$pc{protect},$now);
 }
 ## 更新
 elsif($mode eq 'save'){
+  # 所有者や認証台帳を変更する前にZIPを検証し、読み込んだ内容を保存にも使う。
+  %archive = readSheetZipEntries(sheetZipPath($dataDir, $storedFile), \%skip);
   if($pc{protect} ne $pc{protectOld} || $hasMasterKey){
     $userDir = updatePassFile($pc{id},$pass,$LOGIN_ID,$pc{protect},$dataDir);
   }
@@ -325,15 +330,16 @@ sub dataSave {
   }
   $dir .= $userDir;
 
-  # 旧バックアップの変換でZIPが作られる場合は先に済ませる。
+  my $zipPath = sheetZipPath($dir, $file);
+  # 旧バックアップの変換でZIPが作られたときだけ、変換後の内容を読み直す。
   if ($mode eq 'save' && -d "${dir}${file}/backup" && !sheetFileExists($dir, $file, 'log-list.cgi')) {
     checkLogFile("${dir}${file}");
+    %archive = readSheetZipEntries($zipPath, \%skip);
+  }
+  elsif ($mode eq 'make') {
+    %archive = readSheetZipEntries($zipPath, \%skip);
   }
 
-  # 削除・差し替え前の画像はメモリに保持しない。
-  my $zipPath = sheetZipPath($dir, $file);
-  my %skip = map { $_ => 1 } (@removedImages, keys %newImages);
-  my %archive = readSheetZipEntries($zipPath, \%skip);
   # 旧形式のファイルはZIPにないものだけ取り込む。
   my $legacyDir = sheetLegacyDirPath($dir, $file);
   if (-d $legacyDir) {
