@@ -177,10 +177,9 @@ my %preservedFields;
 delete @pc{grep { /\Aimage(?:Update)?[0-9]*\z/ } keys %pc};
 $pc{mainImage} ||= $latest{mainImage};
 
-my %oldext;
-my %imageData;
-my %imageAccepted;
-my %imageDelete;
+my %newImages;
+my @removedImages;
+my %newImageData;
 for my $imageNo (@imageSlots){
   my $suffix = imageSuffix($imageNo);
   my $imageKey = "image$suffix";
@@ -203,9 +202,11 @@ for my $imageNo (@imageSlots){
     }
   }
   if($pc{$deleteKey}){
-    $imageDelete{$imageNo} = 1;
+    if ($pc{$imageKey}) {
+      push @removedImages, "image$suffix.$pc{$imageKey}";
+      $newImageData{$imageNo} = { ext => '', update => '' };
+    }
     delete $pc{$updateKey};
-    $oldext{$imageNo} = $pc{$imageKey};
     $pc{$imageKey} = '';
     $pc{mainImage} = '' if ($pc{mainImage} || 1) == $imageNo;
   }
@@ -216,13 +217,14 @@ for my $imageNo (@imageSlots){
   $mime = uploadInfo($imagefile)->{'Content-Type'}; # MIMEタイプの取得
 
   # ファイルの受け取り
+  my $imageData = '';
   my $buffer;
   while(my $bytesread = read($imagefile, $buffer, 2048)) {
-    $imageData{$imageNo} .= $buffer;
+    $imageData .= $buffer;
   }
   # サイズチェック
   my $max_size = ( $set::image_maxsize ? $set::image_maxsize : 1024 * 1024 );
-  next if length($imageData{$imageNo}) > $max_size;
+  next if length($imageData) > $max_size;
 
   # MIME-type -> 拡張子
   my $ext; 
@@ -235,10 +237,13 @@ for my $imageNo (@imageSlots){
 
   # 通して良しなら
   if($ext){
-    $oldext{$imageNo} = $pc{$imageKey} || $oldext{$imageNo};
+    if ($pc{$imageKey} && $pc{$imageKey} ne $ext) {
+      push @removedImages, "image$suffix.$pc{$imageKey}";
+    }
+    $newImages{"image$suffix.$ext"} = $imageData;
     $pc{$imageKey} = $ext;
     $pc{$updateKey} = max(time, ($latest{$updateKey} || 0) + 1);
-    $imageAccepted{$imageNo} = 1;
+    $newImageData{$imageNo} = { ext => $ext, update => $pc{$updateKey} };
     $pc{mainImage} ||= $imageNo;
   }
 }
@@ -275,11 +280,6 @@ my $userDir;
 ## 新規
 if($mode eq 'make'){
   $userDir = appendPassFile($pc{id},$pass,$LOGIN_ID,$pc{protect},$now);
-  dataSave('make', $dataDir, $file, $pc{protect}, $userDir, {
-    imageData     => \%imageData,
-    imageAccepted => \%imageAccepted,
-    imageDelete   => \%imageDelete,
-  });
 }
 ## 更新
 elsif($mode eq 'save'){
@@ -289,33 +289,10 @@ elsif($mode eq 'save'){
   else {
     $userDir = ($pc{protect} eq 'account' && $LOGIN_ID) ? "_${LOGIN_ID}/" : 'anonymous/';
   }
-  dataSave('save', $dataDir, $file, $pc{protect}, $userDir, {
-    imageData     => \%imageData,
-    imageAccepted => \%imageAccepted,
-    imageDelete   => \%imageDelete,
-  });
 }
+dataSave($dataDir, $file, $userDir);
 ### 一覧データ更新 --------------------------------------------------
 updateListFile($updatedLine);
-
-### 画像アップデート --------------------------------------------------
-my %newImageData;
-for my $imageNo (@imageSlots){
-  my $suffix = imageSuffix($imageNo);
-  my $imageKey = "image$suffix";
-  if($imageDelete{$imageNo} && $oldext{$imageNo}){
-    deleteSheetFile("${dataDir}${userDir}", $file, "image$suffix.$oldext{$imageNo}"); # ファイルを削除
-    $newImageData{$imageNo} = { ext => '', update => '' };
-  }
-  if($imageAccepted{$imageNo}){
-    if($oldext{$imageNo} && $oldext{$imageNo} ne $pc{$imageKey}){
-      deleteSheetFile("${dataDir}${userDir}", $file, "image$suffix.$oldext{$imageNo}"); # 前のファイルを削除
-    }
-    updateSheetFile("${dataDir}${userDir}", $file, "image$suffix.$pc{$imageKey}", $imageData{$imageNo});
-    $newImageData{$imageNo} = { ext => $pc{$imageKey}, update => $pc{"imageUpdate$suffix"} };
-  }
-}
-
 
 ### 保存後処理 ######################################################################################
 ### キャラシートへ移動／編集画面に戻る --------------------------------------------------
@@ -337,31 +314,42 @@ else {
 
 ### サブルーチン ###################################################################################
 sub dataSave {
-  my $mode = shift;
-  my $dir  = shift;
-  my $file = shift;
-  my $protect = shift;
-  my $userDir = shift;
-  my $imageOpt = shift || {};
-  my $archiveImageData     = $imageOpt->{imageData}     || {};
-  my $archiveImageAccepted = $imageOpt->{imageAccepted} || {};
-  my $archiveImageDelete   = $imageOpt->{imageDelete}   || {};
+  my ($dir, $file, $userDir) = @_;
 
   if (!-d "${dir}${userDir}"){
     mkdir "${dir}${userDir}" or error("500:データディレクトリの作成に失敗しました。");
   }
-  if (!-d "${dir}${userDir}${file}"){
-    if($mode eq 'save' && -d "${dir}${file}"){ #v1.14/v1.20のコンバート処理
-      move("${dir}${file}", "${dir}${userDir}${file}") or error("500:データディレクトリの移動に失敗しました。");
-    }
-    else {
-      mkdir "${dir}${userDir}${file}" or error("500:データファイルの作成に失敗しました。");
-    }
+  # v1.14/v1.20の旧形式だけ、所有者ディレクトリに移動する。
+  if ($mode eq 'save' && !-d "${dir}${userDir}${file}" && -d "${dir}${file}") {
+    move("${dir}${file}", "${dir}${userDir}${file}") or error("500:データディレクトリの移動に失敗しました。");
   }
   $dir .= $userDir;
 
+  # 旧バックアップの変換でZIPが作られる場合は先に済ませる。
+  if ($mode eq 'save' && -d "${dir}${file}/backup" && !sheetFileExists($dir, $file, 'log-list.cgi')) {
+    checkLogFile("${dir}${file}");
+  }
+
+  # 削除・差し替え前の画像はメモリに保持しない。
+  my $zipPath = sheetZipPath($dir, $file);
+  my %skip = map { $_ => 1 } (@removedImages, keys %newImages);
+  my %archive = readSheetZipEntries($zipPath, \%skip);
+  # 旧形式のファイルはZIPにないものだけ取り込む。
+  my $legacyDir = sheetLegacyDirPath($dir, $file);
+  if (-d $legacyDir) {
+    opendir(my $dh, $legacyDir) or error('500:データディレクトリが開けませんでした。');
+    foreach my $name (readdir $dh) {
+      next if $skip{$name} || exists $archive{$name};
+      my $binary = isSheetBinaryEntry($name);
+      next unless $binary || $name =~ /\A(?:data|logs|log-list)\.cgi\z/;
+      my $content = readLegacySheetFile($dir, $file, $name, $binary);
+      $archive{$name} = $content if defined $content;
+    }
+    closedir $dh;
+  }
+
   my $logListContent = '';
-  my $logsContent = readSheetFile($dir, $file, 'logs.cgi') // '';
+  my $logsContent = delete $archive{'logs.cgi'} // '';
 
   ## バックアップ作成
   if($mode eq 'save'){
@@ -374,8 +362,7 @@ sub dataSave {
     my %logSave;
     my @logList;
     my $delete_flag;
-    if(!sheetFileExists($dir, $file, 'log-list.cgi')){ checkLogFile("${dir}${file}") }
-    foreach (readSheetFileLines $dir, $file, 'log-list.cgi'){
+    foreach (sheetContentLines($archive{'log-list.cgi'})){
       chomp;
       my ($date, $epoc, $name) = split('<>', $_, 3);
       if($name){ $logName{$date} = $name; }
@@ -418,7 +405,7 @@ sub dataSave {
         }
       }
 
-      my $dataContent = readSheetFile($dir, $file, 'data.cgi') // '';
+      my $dataContent = $archive{'data.cgi'} // '';
       # data => logs (削除あり)
       if($delete_flag){
         my @lines = split(/(?<=\n)/, $logsContent);
@@ -444,7 +431,7 @@ sub dataSave {
       $logListContent .= "latest<>${now}<>\n";
     }
     else {
-      $logListContent = readSheetFile($dir, $file, 'log-list.cgi') // '';
+      $logListContent = $archive{'log-list.cgi'} // '';
     }
   }
   elsif($mode eq 'make'){
@@ -457,27 +444,12 @@ sub dataSave {
     if($pc{$_} ne "") { $dataContent .= "$_<>$pc{$_}\n"; }
   }
 
-  my %archive = (
-    'data.cgi'     => $dataContent,
-    'logs.cgi'     => $logsContent,
-    'log-list.cgi' => $logListContent,
-  );
-  foreach my $ext (qw(png jpg jpeg gif webp)){
-    foreach my $imageNo (@imageSlots){
-      my $suffix = imageSuffix($imageNo);
-      my $imageKey = "image$suffix";
-      next if $imageNo > $imageMaxCount && !$latest{$imageKey}; # 上限外のセリフだけの枠
-      if($archiveImageAccepted->{$imageNo}){
-        next if $pc{$imageKey} ne $ext;
-        $archive{"image$suffix.$ext"} = $archiveImageData->{$imageNo};
-        next;
-      }
-      next if $archiveImageDelete->{$imageNo};
-      my $image = readSheetFileBinary($dir, $file, "image$suffix.$ext");
-      $archive{"image$suffix.$ext"} = $image if defined $image;
-    }
-  }
-  saveSheetArchive($dir, $file, \%archive);
+  $archive{'data.cgi'}     = $dataContent;
+  $archive{'logs.cgi'}     = $logsContent;
+  $archive{'log-list.cgi'} = $logListContent;
+  $archive{$_} = $newImages{$_} foreach keys %newImages;
+  writeSheetZip($zipPath, \%archive);
+  cleanupSheetLegacyDir($dir, $file, \%archive, @removedImages);
 }
 
 sub appendPassFile {

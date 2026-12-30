@@ -277,32 +277,30 @@ sub readSheetFile {
   my ($dir, $file, $name) = @_;
   my $zipPath = sheetZipPath($dir, $file);
   my $content = readZipMember($zipPath, $name, 0);
-  return $content if defined $content;
-
-  my $path = sheetFilePath($dir, $file, $name);
-  return undef if !-f $path;
-  open(my $IN, '<', $path) or error "500:データファイルが開けませんでした。";
-  my $data = do { local $/; <$IN> };
-  close($IN);
-  return $data;
+  return $content // readLegacySheetFile($dir, $file, $name, 0);
 }
 sub readSheetFileBinary {
   my ($dir, $file, $name) = @_;
   my $zipPath = sheetZipPath($dir, $file);
   my $content = readZipMember($zipPath, $name, 1);
-  return $content if defined $content;
-
+  return $content // readLegacySheetFile($dir, $file, $name, 1);
+}
+sub readLegacySheetFile {
+  my ($dir, $file, $name, $binary) = @_;
   my $path = sheetFilePath($dir, $file, $name);
   return undef if !-f $path;
   open(my $IN, '<', $path) or error "500:データファイルが開けませんでした。";
-  binmode $IN;
+  binmode $IN if $binary;
   my $data = do { local $/; <$IN> };
   close($IN);
   return $data;
 }
 sub readSheetFileLines {
   my ($dir, $file, $name) = @_;
-  my $content = readSheetFile($dir, $file, $name);
+  return sheetContentLines(readSheetFile($dir, $file, $name));
+}
+sub sheetContentLines {
+  my ($content) = @_;
   return wantarray ? () : undef if !defined $content;
   $content =~ s/\r$//mg; # CRLFのシートも各画面で同じ値として読み込む
   return split(/(?<=\n)/, $content);
@@ -410,7 +408,8 @@ sub writeSheetZip {
 }
 
 sub readSheetZipEntries {
-  my $zipPath = shift;
+  my ($zipPath, $skip) = @_;
+  $skip //= {};
   my %entries;
   return %entries if !-f $zipPath;
 
@@ -418,7 +417,7 @@ sub readSheetZipEntries {
     or error "500:ZIPファイルのオープンに失敗しました。$IO::Uncompress::Unzip::UnzipError";
   while (1) {
     my $header = $ZIP->getHeaderInfo();
-    if($header){
+    if($header && !$skip->{$header->{Name}}){
       my $content = '';
       my $buffer;
       while (($ZIP->read($buffer)) > 0) { $content .= $buffer; }
@@ -430,11 +429,11 @@ sub readSheetZipEntries {
   return %entries;
 }
 sub cleanupSheetLegacyDir {
-  my ($dir, $file, $entries) = @_;
+  my ($dir, $file, $entries, @removed) = @_;
   my $legacyDir = sheetLegacyDirPath($dir, $file);
   return if !-d $legacyDir;
 
-  foreach my $name (keys %{$entries}){
+  foreach my $name (keys %{$entries}, @removed){
     next if $name =~ m|/|;
     my $path = sheetFilePath($dir, $file, $name);
     unlink $path if -f $path;
