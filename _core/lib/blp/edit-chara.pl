@@ -63,7 +63,7 @@ $pc{artsNum} ||= 3;
 ### 改行処理 --------------------------------------------------
 convertEscapedBrToNewlines(\%pc,
   qw/scarNote freeNote freeHistory chatPalette/,
-  ( map { 'words'.$_ } '', 2 .. ($set::image_maxcount || 1) ),
+  imageWordKeys(\%pc),
 );
 
 ### フォーム表示 #####################################################################################

@@ -104,7 +104,8 @@ function formSubmit() {
           const newImageData = data?.data?.newImageData || {};
           Object.keys(newImageData).forEach(imageNo => {
             const suffix = imageSuffix(imageNo);
-            form[`imageFile${suffix}`].value = '';
+            const fileInput = form['imageFile' + suffix];
+            if(fileInput){ fileInput.value = ''; }
             delete compressedImageFiles[imageNo];
             form[`imageDelete${suffix}`].checked = false;
             if(newImageData[imageNo].ext === ''){

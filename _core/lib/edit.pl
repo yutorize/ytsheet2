@@ -256,13 +256,8 @@ sub loadSheetData {
   my $dir =  $set::char_dir;
   # フォームに引き継ぐ項目と、呼び出し元が指定した項目をまとめて読む。
   if($::in{log} || $::in{overwrite}){
-    my @formKeys = (qw/protect forbidden mainImage/,
-      map {
-        my $s = imageSuffix($_);
-        "image$s","imageUpdate$s","imageFit$s","imagePercent$s","imagePositionX$s","imagePositionY$s","imageCopyright$s","imageCopyrightURL$s","imageSpoiler$s",
-      } 1 .. $set::image_maxcount
-    );
-    my %current = getLatestData($dir, $file, @formKeys, @latestKeys);
+    my %current = readLatestSheetData($dir, $file);
+    my @formKeys = (qw/protect forbidden mainImage/, latestImageKeys(\%current));
     @latest{@formKeys} = @current{@formKeys};
     @requestedLatest{@latestKeys} = @current{@latestKeys};
   }
@@ -278,6 +273,7 @@ sub loadSheetData {
     %pc = %::convData;
     $_ =~ s/"/&quot;/g foreach(values %pc);
     $message = qq|<div class="data-imported">${convertedName}をコンバートして現在のシート上に開きました。<br>（まだ上書きはされていません）</div>|;
+    delete @pc{latestImageKeys(\%pc)};
     %pc = (%pc, %latest);
   }
   elsif($mode eq 'edit'){
@@ -289,6 +285,7 @@ sub loadSheetData {
     }
 
     if($::in{log}){
+      delete @pc{latestImageKeys(\%pc)};
       %pc = (%pc, %latest);
       $message = $pc{updateTime}.' 時点のバックアップデータから編集しています。';
     }
@@ -326,7 +323,6 @@ sub loadSheetData {
   elsif($mode eq 'convert'){
     %pc = %::convData;
     deleteImageData(\%pc);
-    delete $pc{imageURL};
     delete $pc{protect};
     $_ =~ s/"/&quot;/g foreach(values %pc);
     if($::in{backupJSON}){
@@ -357,12 +353,7 @@ sub tokenMake {
 ### 画像データ削除 --------------------------------------------------
 sub deleteImageData {
   my ($pc) = @_;
-  for my $imageNo (1 .. ($set::image_maxcount || 1)){
-    my $suffix = imageSuffix($imageNo);
-    delete $pc->{"image$suffix"};
-    delete $pc->{"imageUpdate$suffix"};
-    delete $pc->{"imageURL$suffix"};
-  }
+  delete @$pc{grep { /\Aimage(?:Update|URL)?[0-9]*\z/ } keys %$pc};
   delete $pc->{mainImage};
 }
 
@@ -741,12 +732,13 @@ sub renderRecordList {
 sub renderImageForm {
   my $imageMaxSize = $set::image_maxsize || 0;
   my $imageMaxSizeView = $imageMaxSize >= 1048576 ? sprintf("%.3g",$imageMaxSize/1048576).'MB' : sprintf("%.3g",$imageMaxSize/1024).'KB';
-  my $imageMaxCount = $set::image_maxcount || 1;
-  $::pc{mainImage} ||= 1;
+  my $imageMaxCount = max(1, $set::image_maxcount);
+  my @imageSlots = imageSlotNumbers(\%::pc, $imageMaxCount);
+  $::pc{mainImage} = 1 unless any { $_ eq $::pc{mainImage} } @imageSlots;
   my $mainSuffix = imageSuffix($::pc{mainImage});
   my %imageURLs;
   my $imageURLsJS;
-  foreach my $n (1 .. $imageMaxCount){
+  foreach my $n (@imageSlots){
     my $suffix = ($n == 1) ? '' : $n;
     if($::pc{'image'.$suffix}){
       $imageURLs{$n} = "./?id=$::in{id}&mode=image&imageNo=$n&cache=$::pc{'imageUpdate'.$suffix}";
@@ -813,7 +805,7 @@ sub renderImageForm {
                   @{[ selectBox "imageSpoiler$suffix", "", 'DEF==>スポイラー設定▼', @spoilerTypes ]}
                 </div>
               HTM
-            } 1 .. $imageMaxCount
+            } @imageSlots
           ]}
         </div>
         <ul class="annotate">
@@ -924,7 +916,7 @@ sub renderImageForm {
           . input("words$n",'hidden')
           . input("wordsX$n",'hidden')
           . input("wordsY$n",'hidden')
-        } '',2 .. $imageMaxCount
+        } map { imageSuffix($_) } @imageSlots
       ]}
     </div>
   HTML

@@ -124,7 +124,7 @@ foreach my $num (1 .. $pc{freeClassNum}){
 ### 改行処理 --------------------------------------------------
 convertEscapedBrToNewlines(\%pc,
   qw/items freeNote freeHistory cashbook fellowProfile fellowNote chatPalette/,
-  ( map { 'words'.$_ } '', 2 .. ($set::image_maxcount || 1) ),
+  imageWordKeys(\%pc),
   ( map { 'chatPaletteInsert'.$_ } 1..$pc{chatPaletteInsertNum} ),
   ( map { 'cashbookOther'    .$_ } 1..$pc{cashbookOtherNum} ),
   ( grep {/^fellow[-0-9]+(?:Action|Note)$/} keys %pc ),

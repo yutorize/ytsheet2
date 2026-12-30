@@ -508,22 +508,25 @@ sub getPlayerName {
 }
 
 ### 過去ログに最新値を引き継ぐ項目 --------------------------------------------------
-sub latestDataKeysForLog {
-  my @imageKeys = qw/
-    image imageUpdate imageFit imagePercent imagePositionX imagePositionY
-    imageCopyright imageCopyrightURL imageSpoiler
-  /;
-  return (qw/protect forbidden hide/, map {
-    my $suffix = imageSuffix($_);
-    map { $_.$suffix } @imageKeys;
-  } 1 .. $set::image_maxcount);
+sub latestImageKeys {
+  my ($pc) = @_;
+  return grep { /\Aimage(?:Update|Fit|Percent|Position[XY]|Copyright(?:URL)?|Spoiler)?[0-9]*\z/ } keys %$pc;
 }
 
-### 特定キーの最新データ取得 --------------------------------------------------
-sub getLatestData {
-  my $dir = shift;
-  my $file = shift;
-  my @keys = @_;
+sub applyLatestLogData {
+  my ($log, $current, %opt) = @_;
+  my @keys = (qw/protect forbidden hide/, latestImageKeys($current));
+  if ($opt{keepMissingImages}) {
+    # 閲覧時は当時画像がなかった枠に後から登録した画像を表示しない。
+    @keys = grep { !/\Aimage[0-9]*\z/ || $log->{$_} } @keys;
+  }
+  delete @$log{latestImageKeys($log)};
+  @$log{@keys} = @$current{@keys};
+}
+
+### 最新データ取得 --------------------------------------------------
+sub readLatestSheetData {
+  my ($dir, $file) = @_;
   my %pc;
   foreach my $line (readSheetRecordLines($dir, $file, 'data')){
     chomp $line;
@@ -531,12 +534,13 @@ sub getLatestData {
     my ($key, $value) = split(/<>/, $line, 2);
     $pc{$key} = $value;
   }
-  my %output;
-  foreach my $key (@keys){
-    $output{$key} = $pc{$key};
-  }
+  return %pc;
+}
 
-  return %output;
+sub getLatestData {
+  my ($dir, $file, @keys) = @_;
+  my %pc = readLatestSheetData($dir, $file);
+  return map { $_ => $pc{$_} } @keys;
 }
 
 ### 作成時刻の取得 --------------------------------------------------
@@ -2209,10 +2213,9 @@ sub importSheetData {
       my @logLines = readSheetRecordLines($dataDir, $file, 'logs', $log, softError => 1);
       return $returnError->('404:指定された過去ログが見つかりませんでした。') unless @logLines;
 
-      my @latestKeys = latestDataKeysForLog();
-      my @latestValues = @pc{@latestKeys};
-      %pc = $parseData->(@logLines);
-      @pc{@latestKeys} = @latestValues;
+      my %snapshot = $parseData->(@logLines);
+      applyLatestLogData(\%snapshot, \%pc);
+      %pc = %snapshot;
       $sheetURL .= '&log='.CGI::escape($log);
     }
     if($selectRecord && defined $recordLinkId){
@@ -2222,8 +2225,7 @@ sub importSheetData {
       $sheetURL = sheetURLWithRecord($sheetURL, $recordLinkId);
     }
     $pc{sheetURL} = $sheetURL;
-    my $mainSuffix = imageSuffix($pc{mainImage});
-    foreach my $imageNo (1 .. ($set::image_maxcount || 1)){
+    foreach my $imageNo (imageSlotNumbers(\%pc)){
       my $suffix = imageSuffix($imageNo);
       next unless $pc{"image$suffix"};
       $pc{"imageURL$suffix"} = ($OPT{imageUrlBase} || $self).qq|?id=$id&mode=image&imageNo=$imageNo&cache=$pc{"imageUpdate$suffix"}|;
@@ -2463,6 +2465,47 @@ sub logFileUpdate {
 }
 
 ### 画像設定 --------------------------------------------------
+# 支援者向け設定では通常の上限を引き下げない。
+sub supporterImageLimit {
+  my ($normal, $supporter) = @_;
+  return $normal unless defined $supporter && $supporter =~ /\A[1-9][0-9]*\z/;
+  return max($normal, $supporter);
+}
+
+# アップロード上限。保存済み画像の閲覧・削除には使わない。
+sub getImageMaxSize {
+  my $normal = $set::image_maxsize || 1024 * 1024;
+  my $session = getLoginSession();
+  return $session && $session->{isSupporter}
+    ? supporterImageLimit($normal, $set::supporterImageMaxSize) : $normal;
+}
+
+sub getImageMaxCount {
+  my $session = getLoginSession();
+  return $session && $session->{isSupporter} ? getImageSlotCount() : max(1, $set::image_maxcount);
+}
+
+# 保存済み画像の処理範囲は閲覧者のログイン状態に依存しない。
+sub getImageSlotCount {
+  return supporterImageLimit(max(1, $set::image_maxcount), $set::supporterImageMaxCount);
+}
+
+# 設定を引き下げた後も登録済みの枠を扱う。シート由来の番号を範囲の上限には使わない。
+sub imageSlotNumbers {
+  my ($pc, $count) = @_;
+  $count //= getImageSlotCount();
+  my @extra;
+  foreach my $key (keys %$pc) {
+    push @extra, 0 + $1 if $pc->{$key} && $key =~ /\Aimage([1-9][0-9]*)\z/ && $1 > $count;
+  }
+  return (1 .. $count, sort { $a <=> $b } @extra);
+}
+
+sub imageWordKeys {
+  my ($pc) = @_;
+  return grep { /\Awords[0-9]*\z/ } keys %$pc;
+}
+
 sub imageSuffix {
   my $imageNo = shift;
   return $imageNo == 1 ? '' : $imageNo;
@@ -2481,7 +2524,7 @@ sub imageSpoilerOptions {
 sub setUpdatatLineImage {
   my ($pc) = @_;
   my @data;
-  foreach my $n (1 .. $set::image_maxcount){
+  foreach my $n (imageSlotNumbers($pc)){
     my $suffix = imageSuffix($n);
     next unless $pc->{"image$suffix"} && !$pc->{"imageHide$suffix"};
     my $spoiler = $pc->{"imageSpoiler$suffix"} // '';

@@ -269,7 +269,7 @@ sub dataCalc {
   #### 改行を<br>に変換 --------------------------------------------------
   convertNewlinesToBrTag(\%pc,
     qw/items freeNote freeHistory cashbook chatPalette armamentHandRNote armamentHandLNote armamentHeadNote armamentBodyNote armamentSubNote armamentOtherNote armamentTotalNote battleSkillNote battleOtherNote/,
-    ( map { 'words'.$_ } '', 2 .. ($set::image_maxcount || 1) ),
+    imageWordKeys(\%pc),
     ( map { "geis${_}Note" } 1..$pc{geisNum} ),
   );
 

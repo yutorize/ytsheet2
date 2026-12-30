@@ -119,7 +119,7 @@ sub dataCalc {
   #### 改行を<br>に変換 --------------------------------------------------
   convertNewlinesToBrTag(\%pc,
     qw/freeNote chatPalette/,
-    ( map { 'words'.$_ } '', 2 .. ($set::image_maxcount || 1) ),
+    imageWordKeys(\%pc),
     ( map { "combo${_}Note"   } 1..$pc{comboNum} ),
     ( map { "weapon${_}Note"  } 1..$pc{weaponNum} ),
     ( map { "armor${_}Note"   } 1..$pc{armorNum} ),

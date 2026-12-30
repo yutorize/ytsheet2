@@ -22,16 +22,23 @@ my $fileDir = $user ? "_${user}/${file}" : "anonymous/${file}";
 
 sub deleteSheetImages {
   my ($dir, $file) = @_;
-  my $imageMaxCount = $set::image_maxcount || 1;
-  $imageMaxCount = 1 if $imageMaxCount < 1;
-  my $deleted = 0;
-  for my $imageNo (1 .. $imageMaxCount){
-    my $suffix = imageSuffix($imageNo);
-    foreach my $ext (qw(png jpg jpeg gif webp)){
-      $deleted += deleteSheetFile($dir, $file, "image$suffix.$ext") ? 1 : 0;
+  # 設定の変更や画像情報の欠落があっても、実際に保存された画像をすべて削除する。
+  my %deleted;
+  my $legacyDir = sheetLegacyDirPath($dir, $file);
+  if (opendir my $dh, $legacyDir) {
+    foreach my $name (grep { isSheetBinaryEntry($_) } readdir $dh) {
+      $deleted{$name} = 1 if unlink sheetFilePath($dir, $file, $name);
     }
+    closedir $dh;
   }
-  return $deleted;
+  updateSheetArchive($dir, $file, sub {
+    my ($entries) = @_;
+    my @images = grep { isSheetBinaryEntry($_) } keys %$entries;
+    delete @$entries{@images};
+    $deleted{$_} = 1 foreach @images;
+    return scalar @images;
+  });
+  return scalar keys %deleted;
 }
 
 ## キャラシ削除

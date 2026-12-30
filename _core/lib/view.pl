@@ -372,9 +372,9 @@ sub setupPartnerDataCommon {
     }
     if($::in{log}){
       my $test;
-      my $maxCount = $pr{imageMaxCount} || $set::image_maxcount;
+      my @suffixes = map { imageSuffix($_) } imageSlotNumbers(\%pr);
       foreach (qw/image imageUpdate imageURL imagePath imageData imageFit imagePercent imagePositionX imagePositionY imageCopyright imageCopyrightURL imageSpoiler words wordsX wordsY/){
-        foreach my $s ('', 2 .. $maxCount){
+        foreach my $s (@suffixes){
           $pc->{"p${num}_$_$s"} = $pr{$_.$s};
           $test .= "p${num}_$_$s, ";
         }
@@ -435,16 +435,8 @@ sub loadSheetData {
 
     if($::in{log}){
       # 閲覧制限・画像関係は最新のものを適用
-      my %imageNotsets = map {
-        my $suffix = imageSuffix($_);
-        "$suffix" => ($pc{"image$suffix"} ? 0 : 1)
-      } 1 .. $set::image_maxcount;
-
-      %pc = (%pc, getLatestData($dir, $file, latestDataKeysForLog()));
-      # 「画像がない」状態だけ当時を反映
-      foreach my $suffix (keys %imageNotsets) {
-        delete $pc{"image$suffix"} if $imageNotsets{$suffix};
-      }
+      my %current = readLatestSheetData($dir, $file);
+      applyLatestLogData(\%pc, \%current, keepMissingImages => 1);
     }
   }
   ## データ読み込み：コンバート
@@ -479,8 +471,8 @@ sub loadSheetData {
     $pc{images} = '';
     $pc{imageLayouts} = '';
     my %layouts;
-    my $maxCount = $pc{imageMaxCount} || $set::image_maxcount || 1;
-    foreach my $imageNo (1 .. $maxCount){
+    my @imageSlots = imageSlotNumbers(\%pc);
+    foreach my $imageNo (@imageSlots){
       my $suffix = imageSuffix($imageNo);
       next unless $pc{"image$suffix"};
       next if $pc{"imageHide$suffix"};
@@ -526,7 +518,7 @@ sub loadSheetData {
 
     my $mainSuffix = imageSuffix($pc{mainImage});
     if(!$pc{"image$mainSuffix"}){
-      foreach my $imageNo (1 .. $maxCount){
+      foreach my $imageNo (@imageSlots){
         my $suffix = imageSuffix($imageNo);
         if($pc{"image$suffix"}){
           $pc{mainImage} = $imageNo;

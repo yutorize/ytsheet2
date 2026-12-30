@@ -99,6 +99,7 @@ our $now = time;
 
 ## ファイル名取得
 our $file;
+my %latest;
 if($mode eq 'make'){
   $pc{birthTime} = $file = $now;
 }
@@ -117,7 +118,7 @@ elsif($mode eq 'save'){
     && -d sheetLegacyDirPath($dir, $file)){
     $storedFile = $file;
   }
-  my %latest = getLatestData($dir, $storedFile, qw/id birthTime/);
+  %latest = readLatestSheetData($dir, $storedFile);
   error('409:保存済みシートのIDが認証台帳と一致しません。') unless ($latest{id} // '') eq $pc{id};
   $pc{birthTime} = resolveSheetBirthTime($latest{birthTime}, $file);
   error('409:保存済みシートの作成時刻を確認できません。') unless defined $pc{birthTime};
@@ -150,21 +151,46 @@ if($mode eq 'save' && $pc{protect} ne 'account' && $pc{protectOld} eq 'account')
 }
 
 ### 画像アップロード --------------------------------------------------
-my $imageMaxCount = $set::image_maxcount || 1;
-$imageMaxCount = 1 if $imageMaxCount < 1;
+my $imageMaxCount = max(1, $set::image_maxcount);
+# 設定変更前のフォームから枠外への差し替えが届いたとき、削除だけが反映されるのを防ぐ。
+foreach my $key (keys %::in) {
+  next unless $::in{$key} && $key =~ /\AimageFile([0-9]+)\z/ && $1 > $imageMaxCount;
+  error("400:画像$1 は現在のアップロード可能な枠を超えています。画像の選択を解除してください。");
+}
+my @imageSlots = imageSlotNumbers(\%latest, $imageMaxCount);
+# 保存済みの画像と更新日時はフォームの有無にかかわらず最新データを使う。
+my %preservedFields;
+delete @pc{grep { /\Aimage(?:Update)?[0-9]*\z/ } keys %pc};
+$pc{mainImage} ||= $latest{mainImage};
+
 my %oldext;
 my %imageData;
-my %imageSizeOk;
 my %imageAccepted;
 my %imageDelete;
-for my $imageNo (1 .. $imageMaxCount){
+for my $imageNo (@imageSlots){
   my $suffix = imageSuffix($imageNo);
   my $imageKey = "image$suffix";
   my $deleteKey = "imageDelete$suffix";
   my $fileKey = "imageFile$suffix";
   my $updateKey = "imageUpdate$suffix";
+  if ($latest{$imageKey}) {
+    $pc{$imageKey} = $latest{$imageKey};
+    $pc{$updateKey} = $latest{$updateKey};
+    # 古いフォームなどで枠ごと送信されなかった場合も、画像設定やセリフを維持する。
+    if (!exists $::in{$imageKey} && !$pc{$deleteKey} && !$::in{$fileKey}) {
+      foreach my $field (qw/
+        imageFit imagePercent imagePositionX imagePositionY imageCopyright imageCopyrightURL
+        imageSpoiler imageHide words wordsX wordsY
+      /) {
+        my $key = $field.$suffix;
+        next unless exists $latest{$key};
+        $pc{$key} = $preservedFields{$key} = $latest{$key};
+      }
+    }
+  }
   if($pc{$deleteKey}){
     $imageDelete{$imageNo} = 1;
+    delete $pc{$updateKey};
     $oldext{$imageNo} = $pc{$imageKey};
     $pc{$imageKey} = '';
     $pc{mainImage} = '' if ($pc{mainImage} || 1) == $imageNo;
@@ -182,7 +208,7 @@ for my $imageNo (1 .. $imageMaxCount){
   }
   # サイズチェック
   my $max_size = ( $set::image_maxsize ? $set::image_maxsize : 1024 * 1024 );
-  if (length($imageData{$imageNo}) <= $max_size){ $imageSizeOk{$imageNo} = 1; }
+  next if length($imageData{$imageNo}) > $max_size;
 
   # MIME-type -> 拡張子
   my $ext; 
@@ -194,7 +220,7 @@ for my $imageNo (1 .. $imageMaxCount){
   elsif ($mime eq "image/webp")  { $ext ="webp"; } #WebP
 
   # 通して良しなら
-  if($imageSizeOk{$imageNo} && $ext){
+  if($ext){
     $oldext{$imageNo} = $pc{$imageKey} || $oldext{$imageNo};
     $pc{$imageKey} = $ext;
     $pc{$updateKey} = time;
@@ -202,19 +228,19 @@ for my $imageNo (1 .. $imageMaxCount){
     $pc{mainImage} ||= $imageNo;
   }
 }
-$pc{mainImage} = 1 if !$pc{mainImage} || $pc{mainImage} !~ /^[0-9]+$/ || $pc{mainImage} > $imageMaxCount;
+$pc{mainImage} = 1 unless any { $_ eq $pc{mainImage} } @imageSlots;
 if(!$pc{'image'.imageSuffix($pc{mainImage})}){
-  for my $imageNo (1 .. $imageMaxCount){
+  for my $imageNo (@imageSlots){
     if($pc{'image'.imageSuffix($imageNo)}){ $pc{mainImage} = $imageNo; last; }
   }
 }
-for my $imageNo (1 .. $imageMaxCount){
-  delete $pc{'imageDelete'.imageSuffix($imageNo)};
-}
+delete @pc{grep { /\AimageDelete[0-9]*\z/ } keys %pc};
 
 
 ## データ計算 --------------------------------------------------
 %pc = dataCalc(\%pc);
+# 既存の値はエスケープ済みなので、再エスケープされた値を保存しない。
+@pc{keys %preservedFields} = values %preservedFields;
 
 
 ### 保存 #############################################################################################
@@ -264,14 +290,14 @@ updateListFile($updatedLine);
 
 ### 画像アップデート --------------------------------------------------
 my %newImageData;
-for my $imageNo (1 .. $imageMaxCount){
+for my $imageNo (@imageSlots){
   my $suffix = imageSuffix($imageNo);
   my $imageKey = "image$suffix";
   if($imageDelete{$imageNo} && $oldext{$imageNo}){
     deleteSheetFile("${dataDir}${userDir}", $file, "image$suffix.$oldext{$imageNo}"); # ファイルを削除
     $newImageData{$imageNo} = { ext => '', update => '' };
   }
-  if($imageSizeOk{$imageNo} && $pc{$imageKey}){
+  if($imageAccepted{$imageNo}){
     if($oldext{$imageNo} && $oldext{$imageNo} ne $pc{$imageKey}){
       deleteSheetFile("${dataDir}${userDir}", $file, "image$suffix.$oldext{$imageNo}"); # 前のファイルを削除
     }
@@ -423,7 +449,7 @@ sub dataSave {
     'log-list.cgi' => $logListContent,
   );
   foreach my $ext (qw(png jpg jpeg gif webp)){
-    foreach my $imageNo (1 .. ($set::image_maxcount || 1)){
+    foreach my $imageNo (@imageSlots){
       my $suffix = imageSuffix($imageNo);
       my $imageKey = "image$suffix";
       if($archiveImageAccepted->{$imageNo}){

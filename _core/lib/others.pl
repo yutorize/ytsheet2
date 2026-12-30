@@ -55,7 +55,8 @@ elsif($mode eq 'image' || $mode eq 'ogp-image'){
   }
 
   my $imageNo = $::in{imageNo} || $pc{mainImage} || 1;
-  $imageNo = 1 if $imageNo !~ /^[0-9]+$/ || $imageNo < 1 || $imageNo > ($set::image_maxcount || 1);
+  $imageNo = 1 unless $imageNo =~ /\A[1-9][0-9]*\z/
+    && ($imageNo <= getImageSlotCount() || $pc{"image$imageNo"});
   my $suffix = imageSuffix($imageNo);
   my $ext = $pc{"image$suffix"};
 

@@ -118,7 +118,7 @@ $open{skills} = 'open';
 ### 改行処理 --------------------------------------------------
 convertEscapedBrToNewlines(\%pc,
   qw/items freeNote freeHistory cashbook chatPalette armamentHandRNote armamentHandLNote armamentHeadNote armamentBodyNote armamentSubNote armamentOtherNote armamentTotalNote battleSkillNote battleOtherNote/,
-  ( map { 'words'.$_ } '', 2 .. ($set::image_maxcount || 1) ),
+  imageWordKeys(\%pc),
   ( map { "geis${_}Note" } 1..$pc{geisNum} ),
 );
 

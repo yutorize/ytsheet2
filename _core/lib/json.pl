@@ -32,7 +32,8 @@ if($id){
   }
   
   if($::in{log}){
-    %pc = (%pc, getLatestData($dir, $file, latestDataKeysForLog()));
+    my %current = readLatestSheetData($dir, $file);
+    applyLatestLogData(\%pc, \%current);
   }
   if($pc{forbidden}){
     my $LOGIN_ID = check;
@@ -44,8 +45,9 @@ if($id){
     }
   }
   
-  my $imageMaxCount = $pc{imageMaxCount} = $set::image_maxcount || 1;
-  foreach my $n (1 .. $imageMaxCount){
+  my @imageSlots = imageSlotNumbers(\%pc);
+  $pc{imageMaxCount} = $imageSlots[-1];
+  foreach my $n (@imageSlots){
     my $suffix = imageSuffix($n);
     $pc{"imageURL$suffix"} = url().qq|?id=$id&mode=image&imageNo=$n&cache=$pc{"imageUpdate$suffix"}| if $pc{"image$suffix"};
   }

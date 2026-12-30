@@ -26,6 +26,11 @@ package set;
     # '202606' => { key => '6月の配布キー', start => '2026-06-01', end => '2026-07-03' },
   );
 
+## ●支援者向け画像上限
+ # 1枚あたりのバイト数と画像枠数。未設定または通常の上限以下の場合は通常の上限を使用します。
+ # our $supporterImageMaxSize = 1024 * 1024 * 3;
+ # our $supporterImageMaxCount = 6;
+
 ## ●パスワード再設定メールのURL
  # ユーザー一覧（$userfile）と一時トークン（$tokenfile）を共有する設置先で再設定先を統一する設定です。
  # パスワードログインが有効な設置先の index.cgi の公開HTTPS URLを指定してください。

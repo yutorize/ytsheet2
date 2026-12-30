@@ -902,7 +902,7 @@ sub dataCalc {
   #### 改行を<br>に変換 --------------------------------------------------
   convertNewlinesToBrTag(\%pc,
     qw/items freeNote freeHistory cashbook fellowProfile fellowNote chatPalette/,
-    ( map { 'words'.$_ } '', 2 .. ($set::image_maxcount || 1) ),
+    imageWordKeys(\%pc),
     ( map { 'chatPaletteInsert'.$_ } 1..$pc{chatPaletteInsertNum} ),
     ( map { 'cashbookOther'    .$_ } 1..$pc{cashbookOtherNum} ),
     ( grep {/^fellow[-0-9]+(?:Action|Note)$/} keys %pc ),
