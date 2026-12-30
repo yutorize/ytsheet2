@@ -63,9 +63,7 @@ elsif($mode eq 'image' || $mode eq 'ogp-image'){
   my $suffix = imageSuffix($imageNo);
   my $ext = $pc{"image$suffix"};
 
-  if($mode eq 'ogp-image' && $pc{"imageHide$suffix"}){
-    error('403:非表示に設定されているため、OGP表示できない画像です。');
-  }
+  # 非表示画像も番号を指定した直接アクセスは可能。スポイラーはOGP用画像の生成を禁止する。
   if($mode eq 'ogp-image' && $pc{"imageSpoiler$suffix"}){
     error "403:スポイラー設定されており、OGP表示できない画像です。"
   }
