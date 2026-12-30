@@ -190,16 +190,16 @@ for my $imageNo (@imageSlots){
   if ($latest{$imageKey}) {
     $pc{$imageKey} = $latest{$imageKey};
     $pc{$updateKey} = $latest{$updateKey};
-    # 古いフォームなどで枠ごと送信されなかった場合も、画像設定やセリフを維持する。
-    if (!exists $::in{$imageKey} && !$pc{$deleteKey} && !$::in{$fileKey}) {
-      foreach my $field (qw/
-        imageFit imagePercent imagePositionX imagePositionY imageCopyright imageCopyrightURL
-        imageSpoiler imageHide words wordsX wordsY
-      /) {
-        my $key = $field.$suffix;
-        next unless exists $latest{$key};
-        $pc{$key} = $preservedFields{$key} = $latest{$key};
-      }
+  }
+  # 古いフォームなどで枠が省略された場合は、セリフだけの枠も未送信の項目を維持する。
+  if (!exists $::in{$imageKey} && !$pc{$deleteKey} && !$::in{$fileKey}) {
+    foreach my $field (qw/
+      imageFit imagePercent imagePositionX imagePositionY imageCopyright imageCopyrightURL
+      imageSpoiler imageHide words wordsX wordsY
+    /) {
+      my $key = $field.$suffix;
+      next if exists $::in{$key} || !exists $latest{$key};
+      $pc{$key} = $preservedFields{$key} = $latest{$key};
     }
   }
   if($pc{$deleteKey}){
@@ -242,7 +242,8 @@ for my $imageNo (@imageSlots){
     $pc{mainImage} ||= $imageNo;
   }
 }
-$pc{mainImage} = mainImageSlot(\%pc, @imageSlots) // '';
+# 上限外の枠からセリフを消した場合も、保存後に残る枠から選ぶ。
+$pc{mainImage} = mainImageSlot(\%pc, imageSlotNumbers(\%pc, $imageMaxCount)) // '';
 delete @pc{grep { /\AimageDelete[0-9]*\z/ } keys %pc};
 
 
@@ -465,6 +466,7 @@ sub dataSave {
     foreach my $imageNo (@imageSlots){
       my $suffix = imageSuffix($imageNo);
       my $imageKey = "image$suffix";
+      next if $imageNo > $imageMaxCount && !$latest{$imageKey}; # 上限外のセリフだけの枠
       if($archiveImageAccepted->{$imageNo}){
         next if $pc{$imageKey} ne $ext;
         $archive{"image$suffix.$ext"} = $archiveImageData->{$imageNo};

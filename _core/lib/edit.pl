@@ -736,7 +736,7 @@ sub renderImageForm {
   my $imageMaxSize = $set::image_maxsize || 0;
   my $imageMaxSizeView = $imageMaxSize >= 1048576 ? sprintf("%.3g",$imageMaxSize/1048576).'MB' : sprintf("%.3g",$imageMaxSize/1024).'KB';
   my $imageMaxCount = max(1, $set::image_maxcount);
-  my @imageSlots = imageSlotNumbers(\%::pc, $imageMaxCount);
+  my @imageSlots = isNewSheet() ? (1 .. $imageMaxCount) : imageSlotNumbers(\%::pc, $imageMaxCount);
   $::pc{mainImage} = mainImageSlot(\%::pc, @imageSlots) // ($::pc{imageHide} ? '' : 1);
   my %imageURLs;
   my $imageURLsJS;

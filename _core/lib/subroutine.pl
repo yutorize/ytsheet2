@@ -2490,15 +2490,16 @@ sub getImageSlotCount {
   return supporterImageLimit(max(1, $set::image_maxcount), $set::supporterImageMaxCount);
 }
 
-# 設定を引き下げた後も登録済みの枠を扱う。シート由来の番号を範囲の上限には使わない。
+# 上限を引き下げた後も、画像またはセリフがある枠だけを重複なく追加する。
 sub imageSlotNumbers {
   my ($pc, $count) = @_;
   $count //= getImageSlotCount();
-  my @extra;
+  my %extra;
   foreach my $key (keys %$pc) {
-    push @extra, 0 + $1 if $pc->{$key} && $key =~ /\Aimage([1-9][0-9]*)\z/ && $1 > $count;
+    next unless $key =~ /\A(?:image|words)([1-9][0-9]*)\z/ && $1 > $count;
+    $extra{$1} = 0 + $1 if defined $pc->{$key} && $pc->{$key} ne '';
   }
-  return (1 .. $count, sort { $a <=> $b } @extra);
+  return (1 .. $count, sort { $a <=> $b } values %extra);
 }
 
 # ファイルを差し替えずに非表示やセリフだけを変更した場合も検知する。
