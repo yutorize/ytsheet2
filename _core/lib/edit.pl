@@ -15,6 +15,7 @@ if($set::user_reqd && !$LOGIN_ID){ error('401:ログインしていません。'
 my $type = $::in{type};
 
 my $file; my $author;
+my $imageRevision;
 our %convData = ();
 
 if($::in{url}){
@@ -257,6 +258,7 @@ sub loadSheetData {
   # フォームに引き継ぐ項目と、呼び出し元が指定した項目をまとめて読む。
   if($::in{log} || $::in{overwrite}){
     my %current = readLatestSheetData($dir, $file);
+    $imageRevision = imageRevision(\%current);
     my @formKeys = (qw/protect forbidden mainImage/, latestImageKeys(\%current));
     @latest{@formKeys} = @current{@formKeys};
     @requestedLatest{@latestKeys} = @current{@latestKeys};
@@ -289,6 +291,7 @@ sub loadSheetData {
       %pc = (%pc, %latest);
       $message = $pc{updateTime}.' 時点のバックアップデータから編集しています。';
     }
+    $imageRevision //= imageRevision(\%pc);
     $pc{mainImage} ||= 1;
   }
   elsif($mode eq 'copy'){
@@ -734,8 +737,7 @@ sub renderImageForm {
   my $imageMaxSizeView = $imageMaxSize >= 1048576 ? sprintf("%.3g",$imageMaxSize/1048576).'MB' : sprintf("%.3g",$imageMaxSize/1024).'KB';
   my $imageMaxCount = max(1, $set::image_maxcount);
   my @imageSlots = imageSlotNumbers(\%::pc, $imageMaxCount);
-  $::pc{mainImage} = 1 unless any { $_ eq $::pc{mainImage} } @imageSlots;
-  my $mainSuffix = imageSuffix($::pc{mainImage});
+  $::pc{mainImage} = visibleMainImage(\%::pc, @imageSlots) // ($::pc{imageHide} ? '' : 1);
   my %imageURLs;
   my $imageURLsJS;
   foreach my $n (@imageSlots){
@@ -784,6 +786,7 @@ sub renderImageForm {
           ※ ファイルサイズ @{[ $imageMaxSizeView ]} までの JPG/PNG/GIF/WebP
           <small>（サイズを超過する場合、自動的にWebP形式に変換し、その上でまだ超過している場合は縮小処理が行われます）</small>
         </p>
+        @{[ defined $imageRevision ? qq|<input type="hidden" name="editingImageRevision" value="$imageRevision">| : '' ]}
         <div id="image-select-buttons">
           @{[
             join '', map {

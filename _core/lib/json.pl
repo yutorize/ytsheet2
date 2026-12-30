@@ -47,10 +47,13 @@ if($id){
   
   my @imageSlots = imageSlotNumbers(\%pc);
   $pc{imageMaxCount} = $imageSlots[-1];
+  $pc{mainImage} = visibleMainImage(\%pc, @imageSlots);
   foreach my $n (@imageSlots){
     my $suffix = imageSuffix($n);
     $pc{"imageURL$suffix"} = url().qq|?id=$id&mode=image&imageNo=$n&cache=$pc{"imageUpdate$suffix"}| if $pc{"image$suffix"};
   }
+  # メイン画像がないときに外部連携で画像1が代用されないようにする。
+  delete $pc{imageURL} if !$pc{mainImage} && $pc{imageHide};
   if(!$pc{image} && $pc{mainImage} > 1){ # 複数画像未対応verへの対応
     my $suffix = imageSuffix($pc{mainImage});
     foreach my $key (qw/image imageUpdate imageURL imageFit imagePercent imagePositionX imagePositionY imageCopyright imageCopyrightURL imageSpoiler words wordsX wordsY/){

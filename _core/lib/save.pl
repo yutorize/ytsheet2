@@ -120,6 +120,20 @@ elsif($mode eq 'save'){
   }
   %latest = readLatestSheetData($dir, $storedFile);
   error('409:保存済みシートのIDが認証台帳と一致しません。') unless ($latest{id} // '') eq $pc{id};
+  my $conflict = '409:別の編集画面で画像または画像設定が変更されました。未保存の内容を控えてから、編集画面を開き直してください。';
+  if (defined $::in{editingImageRevision}) {
+    error($conflict) if $::in{editingImageRevision} ne imageRevision(\%latest);
+  }
+  else {
+    # 更新前から開いているフォームでは、送信された画像の種類と更新日時を照合する。
+    foreach my $key (keys %::in) {
+      next unless $key =~ /\Aimage([0-9]*)\z/;
+      my $updateKey = "imageUpdate$1";
+      next unless exists $::in{$updateKey};
+      error($conflict) if ($::in{$key} // '') ne ($latest{$key} // '')
+        || ($::in{$updateKey} // '') ne ($latest{$updateKey} // '');
+    }
+  }
   $pc{birthTime} = resolveSheetBirthTime($latest{birthTime}, $file);
   error('409:保存済みシートの作成時刻を確認できません。') unless defined $pc{birthTime};
 }
@@ -223,17 +237,12 @@ for my $imageNo (@imageSlots){
   if($ext){
     $oldext{$imageNo} = $pc{$imageKey} || $oldext{$imageNo};
     $pc{$imageKey} = $ext;
-    $pc{$updateKey} = time;
+    $pc{$updateKey} = max(time, ($latest{$updateKey} || 0) + 1);
     $imageAccepted{$imageNo} = 1;
     $pc{mainImage} ||= $imageNo;
   }
 }
-$pc{mainImage} = 1 unless any { $_ eq $pc{mainImage} } @imageSlots;
-if(!$pc{'image'.imageSuffix($pc{mainImage})}){
-  for my $imageNo (@imageSlots){
-    if($pc{'image'.imageSuffix($imageNo)}){ $pc{mainImage} = $imageNo; last; }
-  }
-}
+$pc{mainImage} = visibleMainImage(\%pc, @imageSlots) // '';
 delete @pc{grep { /\AimageDelete[0-9]*\z/ } keys %pc};
 
 
@@ -317,7 +326,11 @@ if($mode eq 'make'){
   infoJson('make',$newId);
 }
 else {
-  infoJson('ok','保存しました。', { newImageData => \%newImageData })
+  infoJson('ok','保存しました。', {
+    newImageData => \%newImageData,
+    imageRevision => imageRevision(\%pc),
+    mainImage => $pc{mainImage},
+  });
 }
 
 

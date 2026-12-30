@@ -370,6 +370,12 @@ sub setupPartnerDataCommon {
     if($pr{ver} && $OPT{updateSub} && ref $OPT{updateSub} eq 'CODE'){
       %pr = $OPT{updateSub}->(\%pr);
     }
+    if ($pr{ver}) {
+      $pr{mainImage} = visibleMainImage(\%pr, imageSlotNumbers(\%pr));
+      if (!$pr{mainImage} && $pr{imageHide}) {
+        @pr{qw/image imageURL imageSrc words/} = ();
+      }
+    }
     if($::in{log}){
       my $test;
       my @suffixes = map { imageSuffix($_) } imageSlotNumbers(\%pr);
@@ -515,18 +521,13 @@ sub loadSheetData {
     }
     $pc{imageLayouts} = %layouts ? JSON::PP->new->canonical(1)->encode(\%layouts) : "{}";
 
-
-    my $mainSuffix = imageSuffix($pc{mainImage});
-    if(!$pc{"image$mainSuffix"}){
-      foreach my $imageNo (@imageSlots){
-        my $suffix = imageSuffix($imageNo);
-        if($pc{"image$suffix"}){
-          $pc{mainImage} = $imageNo;
-          $mainSuffix = $suffix;
-          last;
-        }
-      }
+    $pc{mainImage} = visibleMainImage(\%pc, @imageSlots);
+    unless ($pc{mainImage}) {
+      delete @pc{qw/image imageSrc imageURL imageOgpURL/};
+      delete @pc{qw/words wordsX wordsY/} if $pc{imageHide};
+      return %pc;
     }
+    my $mainSuffix = imageSuffix($pc{mainImage});
     $pc{image} = $pc{"image$mainSuffix"};
     $pc{imageFit} = $pc{"imageFit$mainSuffix"};
     $pc{imagePositionX} = $pc{"imagePositionX$mainSuffix"};

@@ -100,7 +100,17 @@ function formSubmit() {
         document.querySelectorAll('form[data-sheet-auth]').forEach(actionForm => {
           actionForm.elements.pass.value = submittedPassword;
         });
+        if(form.editingImageRevision && data.data?.imageRevision){
+          form.editingImageRevision.value = data.data.imageRevision;
+        }
         if(typeof imageType !== "undefined" && imageType === 'character'){
+          if(!formChangeCount && data.data?.mainImage !== undefined){
+            const mainImage = String(data.data.mainImage || '');
+            form.querySelectorAll('input[name="mainImage"]').forEach(input => {
+              input.checked = input.value === mainImage;
+            });
+            checkMainImage(mainImage);
+          }
           const newImageData = data?.data?.newImageData || {};
           Object.keys(newImageData).forEach(imageNo => {
             const suffix = imageSuffix(imageNo);
@@ -128,6 +138,14 @@ function formSubmit() {
               form[`imageUpdate${suffix}`].value = newImageData[imageNo].update;
             }
           });
+        }
+        else if(typeof imageType !== "undefined" && imageType === 'symbol' && data.data?.newImageData?.[1]){
+          const image = data.data.newImageData[1];
+          form.image.value = image.ext;
+          form.imageUpdate.value = image.update;
+          form.imageFile.value = '';
+          form.imageDelete.checked = false;
+          delete compressedImageFiles[1];
         }
       }
       else{
@@ -474,7 +492,7 @@ window.addEventListener('load', function(e) {
   if(typeof imageType !== 'undefined'){
     if(imageType === 'character'){
       setImagePosition();
-      checkMainImage(form.mainImage.value);
+      checkMainImage(form.querySelector('input[name="mainImage"]:checked')?.value);
     }
     else {
       imgURL = `./?id=${form.id.value}&mode=image&imageNo=1&cache=${form.imageUpdate.value}`;
@@ -815,7 +833,11 @@ function checkMainImage(imageNo){
   document.querySelectorAll(`#image-select-buttons input[name^="imageHide"]`).forEach(obj => {
     obj.disabled = false;
   });
-  form["imageHide"+imageSuffix(imageNo)].disabled = true;
+  if(imageNo){
+    const hide = form["imageHide"+imageSuffix(imageNo)];
+    hide.checked = false;
+    hide.disabled = true;
+  }
 }
 // カラーカスタム ----------------------------------------
 function changeColor(){
@@ -865,6 +887,7 @@ function exportAsJson() {
   delete o.id;
   delete o.pass;
   delete o.mainImage;
+  delete o.editingImageRevision;
   for(const key of Object.keys(o)){
     if(/^imageFile\d*$/.test(key) || /^image(?:Update)?\d*$/.test(key)){ delete o[key]; }
   }

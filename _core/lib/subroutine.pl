@@ -2501,6 +2501,29 @@ sub imageSlotNumbers {
   return (1 .. $count, sort { $a <=> $b } @extra);
 }
 
+# ファイルを差し替えずに非表示やセリフだけを変更した場合も検知する。
+sub imageRevision {
+  my ($pc) = @_;
+  my @keys = grep {
+    defined $pc->{$_} && $pc->{$_} ne ''
+      && /\A(?:mainImage|image(?:Update|Fit|Percent|Position[XY]|Copyright(?:URL)?|Spoiler|Hide)?[0-9]*|words[XY]?[0-9]*)\z/
+  } keys %$pc;
+  return sha256_hex(encode('UTF-8', join("\0", map { $_, $pc->{$_} } sort @keys)));
+}
+
+# 指定された画像が使えないときは、表示可能な最初の画像を選ぶ。
+sub visibleMainImage {
+  my ($pc, @slots) = @_;
+  my $first;
+  foreach my $n (@slots) {
+    my $suffix = imageSuffix($n);
+    next if !$pc->{"image$suffix"} || $pc->{"imageHide$suffix"};
+    return $n if $n eq ($pc->{mainImage} // '');
+    $first //= $n;
+  }
+  return $first;
+}
+
 sub imageWordKeys {
   my ($pc) = @_;
   return grep { /\Awords[0-9]*\z/ } keys %$pc;
