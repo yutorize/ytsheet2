@@ -371,7 +371,7 @@ sub setupPartnerDataCommon {
       %pr = $OPT{updateSub}->(\%pr);
     }
     if ($pr{ver}) {
-      $pr{mainImage} = visibleMainImage(\%pr, imageSlotNumbers(\%pr));
+      $pr{mainImage} = mainImageSlot(\%pr, imageSlotNumbers(\%pr));
       if (!$pr{mainImage} && $pr{imageHide}) {
         @pr{qw/image imageURL imageSrc words/} = ();
       }
@@ -521,7 +521,7 @@ sub loadSheetData {
     }
     $pc{imageLayouts} = %layouts ? JSON::PP->new->canonical(1)->encode(\%layouts) : "{}";
 
-    $pc{mainImage} = visibleMainImage(\%pc, @imageSlots);
+    $pc{mainImage} = mainImageSlot(\%pc, @imageSlots);
     unless ($pc{mainImage}) {
       delete @pc{qw/image imageSrc imageURL imageOgpURL/};
       delete @pc{qw/words wordsX wordsY/} if $pc{imageHide};

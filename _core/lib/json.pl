@@ -47,7 +47,7 @@ if($id){
   
   my @imageSlots = imageSlotNumbers(\%pc);
   $pc{imageMaxCount} = $imageSlots[-1];
-  $pc{mainImage} = visibleMainImage(\%pc, @imageSlots);
+  $pc{mainImage} = mainImageSlot(\%pc, @imageSlots);
   foreach my $n (@imageSlots){
     my $suffix = imageSuffix($n);
     $pc{"imageURL$suffix"} = url().qq|?id=$id&mode=image&imageNo=$n&cache=$pc{"imageUpdate$suffix"}| if $pc{"image$suffix"};

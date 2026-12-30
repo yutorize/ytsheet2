@@ -242,7 +242,7 @@ for my $imageNo (@imageSlots){
     $pc{mainImage} ||= $imageNo;
   }
 }
-$pc{mainImage} = visibleMainImage(\%pc, @imageSlots) // '';
+$pc{mainImage} = mainImageSlot(\%pc, @imageSlots) // '';
 delete @pc{grep { /\AimageDelete[0-9]*\z/ } keys %pc};
 
 

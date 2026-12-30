@@ -304,6 +304,7 @@ sub readSheetFileLines {
   my ($dir, $file, $name) = @_;
   my $content = readSheetFile($dir, $file, $name);
   return wantarray ? () : undef if !defined $content;
+  $content =~ s/\r$//mg; # CRLFのシートも各画面で同じ値として読み込む
   return split(/(?<=\n)/, $content);
 }
 sub readSheetRecordLines {
@@ -530,7 +531,6 @@ sub readLatestSheetData {
   my %pc;
   foreach my $line (readSheetRecordLines($dir, $file, 'data')){
     chomp $line;
-    $line =~ s/\r\z//;
     my ($key, $value) = split(/<>/, $line, 2);
     $pc{$key} = $value;
   }
@@ -2509,6 +2509,16 @@ sub imageRevision {
       && /\A(?:mainImage|image(?:Update|Fit|Percent|Position[XY]|Copyright(?:URL)?|Spoiler|Hide)?[0-9]*|words[XY]?[0-9]*)\z/
   } keys %$pc;
   return sha256_hex(encode('UTF-8', join("\0", map { $_, $pc->{$_} } sort @keys)));
+}
+
+# 画像未登録時だけ、セリフ用に選択した枠を維持する。全画像非表示時は対象外。
+sub mainImageSlot {
+  my ($pc, @slots) = @_;
+  return visibleMainImage($pc, @slots) if any { $pc->{'image'.imageSuffix($_)} } @slots;
+
+  my $selected = $pc->{mainImage} || 1;
+  return undef unless any { $_ eq $selected } @slots;
+  return $pc->{'imageHide'.imageSuffix($selected)} ? undef : $selected;
 }
 
 # 指定された画像が使えないときは、表示可能な最初の画像を選ぶ。
