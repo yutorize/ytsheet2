@@ -512,6 +512,15 @@ function imagePositionClose(){
   saveCurrentImageLayout();
   document.getElementById('image-custom').style.display = 'none';
 }
+// ドロップ時もファイル選択時と同じ処理でプレビューと未保存表示を更新する。
+function handleImageDrop(event, imageNo = 1){
+  const input = form['imageFile' + imageSuffix(imageNo)];
+  const files = event.dataTransfer?.files;
+  if(!input || input.disabled || !files?.length){ return; }
+
+  input.files = files;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+}
 // プレビュー
 function imagePreView(file, imageMaxSize, imageNo = 1){
   if(!file){ return; }
