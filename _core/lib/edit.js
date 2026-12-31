@@ -699,32 +699,29 @@ function notifyImageLayoutChange(previous){
 }
 // ドラッグ処理
 let dragPoint = null;
+function pinchDistance(touches){
+  return Math.hypot(touches[1].pageX - touches[0].pageX, touches[1].pageY - touches[0].pageY);
+}
 function imageDragStart(e){
   e.preventDefault();
   dragPoint ??= { layout: imageLayoutValues() };
   dragPoint.x = e.x ?? e.changedTouches[0].pageX;
   dragPoint.y = e.y ?? e.changedTouches[0].pageY;
+  if(e.touches?.length > 1){ dragPoint.distance = pinchDistance(e.touches); }
 }
-let baseDistance = 0;
 function imageDragMove(e){
   e.preventDefault();
   if(!dragPoint){ return; }
   const touches = e.touches || e.changedTouches || [];
   // スマホ拡大縮小
   if (touches.length > 1) {
-    const x1 = touches[0].pageX;
-    const y1 = touches[0].pageY;
-    const x2 = touches[1].pageX;
-    const y2 = touches[1].pageY;
-    const distance = Math.sqrt( Math.pow( x2-x1, 2 ) + Math.pow( y2-y1, 2 ) );
+    const distance = pinchDistance(touches);
+    const gap = distance - (dragPoint.distance ?? distance);
+    dragPoint.distance = distance;
+    if(gap === 0){ return; }
+
     const obj = form.editingImagePercent;
-    if(baseDistance){
-      const gap = (distance - baseDistance);
-      if     (gap > 0){ obj.value = Number(obj.value)+5; }
-      else if(gap < 0){ obj.value = Number(obj.value)-5; }
-      if(obj.value < 0){ obj.value = 0 }
-    }
-    else { baseDistance = distance; }
+    obj.value = Math.max(0, Number(obj.value) + Math.sign(gap) * 5);
     imageDragPointSet();
     imagePosition();
   }
@@ -745,7 +742,6 @@ function imageDragEnd(){
   if(!dragPoint){ return; }
   const previous = dragPoint.layout;
   dragPoint = null;
-  baseDistance = 0;
   notifyImageLayoutChange(previous);
 }
 function imageDragPointSet(){
