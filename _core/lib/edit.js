@@ -35,6 +35,8 @@ function formSubmit() {
   }
 
   if(typeof imageType !== "undefined" && imageType === 'character'){
+    // ドラッグ中のCtrl+Sでも、位置変更の通知を送信前に済ませる。
+    imageDragEnd();
     saveCurrentImageLayout();
   }
 
@@ -84,9 +86,7 @@ function formSubmit() {
   })
     .then(data => {
       if(data.result === 'make'){
-        localStorage.removeItem('formData-'+sheetType); //中途バックアップ削除
-        saveInfo('saved');
-        window.location.href = './?id='+data.message;
+        showCreatedSheet(data.message);
       }
       else if(data.result === 'ok'){
         console.log(data.message);
@@ -159,6 +159,28 @@ function formSubmit() {
       saveInfo('error');
       alert(error);
     })
+}
+function showCreatedSheet(id){
+  // 作成済みのシートを再送信しないよう、下書きの削除に失敗しても遷移する。
+  try { localStorage.removeItem('formData-'+sheetType); }
+  catch(error){ console.warn(error); }
+  saveInfo('saved');
+
+  const url = './?id='+encodeURIComponent(id);
+  // 遷移が遅れたり中断された場合は、フォームの外から作成済みシートを開けるようにする。
+  setTimeout(() => {
+    const dialog = document.getElementById('dialog-sheet-created');
+    const link = dialog.querySelector('a');
+    link.href = url;
+    link.addEventListener('click', e => {
+      if(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey){ return; }
+      e.preventDefault();
+      window.location.replace(url);
+    });
+    dialog.addEventListener('cancel', e => e.preventDefault());
+    dialog.showModal();
+  }, 500);
+  window.location.replace(url);
 }
 function formCheck(){
   if(form.characterName.value === ''){

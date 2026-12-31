@@ -498,6 +498,11 @@ sub renderEditPageEnd {
       <p class="copyright">©<a href="https://yutorize.work">ゆとらいず工房</a>「ゆとシートⅡ」ver.${main::ver}</p>
     </footer>
 
+    <dialog id="dialog-sheet-created" aria-labelledby="sheet-created-message">
+      <p id="sheet-created-message">シートを作成しました。</p>
+      <a>作成したシートを開く</a>
+    </dialog>
+
     <dialog id="dialog-import-json">
       <p>別のデータを開き、このシートに上書きして編集します。<br>（未保存の編集は破棄されます）</p>
       <hr>
