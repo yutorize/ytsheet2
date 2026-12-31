@@ -449,7 +449,10 @@ sub renderEditPageStart {
     <script src="$::core_dir/lib/$game/edit-$sheetType.js?$::ver" defer></script>
     $extraJsMid
     <script src="$::core_dir/skin/_common/js/common.js?$::ver"></script>
-    <script>const base64Mode = $base64Mode;</script>
+    <script>
+      const base64Mode = $base64Mode;
+      const imageUploadExtensions = @{[ JSON::PP->new->canonical->encode(imageUploadExtensions()) ]};
+    </script>
   </head>
   <body id="edit" data-system="$systemId" @{[ $sheetType ? qq|data-sheet-type="$sheetType"| : '' ]}>
     <div id="loading"><div id="loading-animation"></div></div>
@@ -784,7 +787,7 @@ sub renderImageForm {
           ]}
         <p>
           ※ ファイルサイズ @{[ $imageMaxSizeView ]} までの JPG/PNG/GIF/WebP
-          <small>（サイズを超過する場合、自動的にWebP形式に変換し、その上でまだ超過している場合は縮小処理が行われます）</small>
+          <small>（上限を超える画像やほかの形式の画像はWebPへの変換を試み、必要に応じて縮小します）</small>
         </p>
         @{[ defined $imageRevision ? qq|<input type="hidden" name="editingImageRevision" value="$imageRevision">| : '' ]}
         <div id="image-select-buttons">
@@ -831,13 +834,7 @@ sub renderImageForm {
           });
           document.querySelector('.image-custom-view-area').addEventListener('drop', function (e) {
             const imageNo = editingImageNo || Number(form.mainImage?.value || 1);
-            const suffix = imageSuffix(imageNo);
-            const obj = document.querySelector(`[name='imageFile\${suffix}']`);
-
-            if(!obj){ return; }
-
-            obj.files = e.dataTransfer.files;
-            imagePreView(obj.files[0], $imageMaxSize, imageNo);
+            handleImageDrop(e, imageNo);
           });
 
           // ホイールで拡大率調整

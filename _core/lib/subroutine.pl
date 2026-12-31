@@ -2470,6 +2470,18 @@ sub logFileUpdate {
 }
 
 ### 画像設定 --------------------------------------------------
+# 編集画面での変換要否と、保存時の拡張子の判定に共用する。
+sub imageUploadExtensions {
+  return {
+    'image/gif'   => 'gif',
+    'image/jpeg'  => 'jpg',
+    'image/pjpeg' => 'jpg',
+    'image/png'   => 'png',
+    'image/x-png' => 'png',
+    'image/webp'  => 'webp',
+  };
+}
+
 # 支援者向け設定では通常の上限を引き下げない。
 sub supporterImageLimit {
   my ($normal, $supporter) = @_;
