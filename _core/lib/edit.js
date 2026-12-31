@@ -29,8 +29,8 @@ let lockedImageControls = [];
 function formSubmit() {
   if(saving){ return; }
   if(!formCheck()){ return false; }
-  if(Object.keys(compressingImages).length){
-    alert('画像の変換・縮小が終わってから保存してください。');
+  if(Object.keys(pendingImages).length){
+    alert('画像の読み込み・変換が終わってから保存してください。');
     return false;
   }
 
@@ -519,20 +519,16 @@ function imagePreView(file, imageMaxSize, imageNo = 1){
   if(imageType === 'character'){ switchImageLayoutConfig(imageNo); }
 
   delete compressedImageFiles[imageNo];
-  delete compressingImages[imageNo];
   showImageCancelButton(imageNo);
 
   const supported = !!imageUploadExtensions[file.type];
-  if(supported && file.size <= imageMaxSize){
-    imageBlobPreview(file, imageNo);
-    return;
+  if(!supported || file.size > imageMaxSize){
+    const limit = imageMaxSize >= 1048576 ? (imageMaxSize / 1048576)+'MB' : (imageMaxSize / 1024)+'KB';
+    const reason = supported ? `ファイルサイズが上限（${limit}）を超えています。` : 'この形式の画像はそのまま登録できません。';
+    alert(reason + 'WebPへの変換を試み、必要に応じて縮小します。大きな画像は処理に時間がかかります。');
+    form['imageFile' + imageSuffix(imageNo)].value = '';
   }
-
-  const limit = imageMaxSize >= 1048576 ? (imageMaxSize / 1048576)+'MB' : (imageMaxSize / 1024)+'KB';
-  const reason = supported ? `ファイルサイズが上限（${limit}）を超えています。` : 'この形式の画像はそのまま登録できません。';
-  alert(reason + 'WebPへの変換を試み、必要に応じて縮小します。大きな画像は処理に時間がかかります。');
-  form['imageFile' + imageSuffix(imageNo)].value = '';
-  imageCompressor(file, imageMaxSize, imageNo);
+  prepareImage(file, imageNo, imageMaxSize);
 }
 function imageBlobPreview(blob, imageNo = 1){
   const blobURL = window.URL.createObjectURL(blob);
@@ -546,7 +542,8 @@ function imageBlobPreview(blob, imageNo = 1){
   if(document.querySelector(`#image-select-buttons img[data-num="${imageNo}"]`)) {
     document.querySelector(`#image-select-buttons img[data-num="${imageNo}"]`).src = blobURL;
   }
-  setPreviewImage(imageNo);
+  // 読み込み中に別の枠へ移っていたら、サムネイルだけを更新する。
+  if(imageNo == editingImageNo){ setPreviewImage(imageNo); }
 }
 // 編集中に上限が変わったときも、圧縮済みの画像を含めて選択だけを取り消せるようにする。
 function showImageCancelButton(imageNo){
@@ -577,56 +574,58 @@ function clearImageSelection(imageNo){
   const input = form['imageFile' + suffix];
   if(input){ input.value = ''; }
   delete compressedImageFiles[imageNo];
-  delete compressingImages[imageNo];
+  delete pendingImages[imageNo];
   form['imageDelete' + suffix].checked = false;
   document.getElementById(`cancel-image-${imageNo}`)?.remove();
 }
-// 圧縮
+// 変換しない画像も、読み込めることを確認するまで保存を待つ。
 const compressedImageFiles = {};
-const compressingImages = {};
-function imageCompressor(data, imageMaxSize, imageNo = 1, scalePercent = 100){
+const pendingImages = {};
+async function prepareImage(file, imageNo, imageMaxSize){
   const image = new Image();
-  compressingImages[imageNo] = image;
-  const failed = () => {
-    if(compressingImages[imageNo] !== image){ return; }
+  pendingImages[imageNo] = image;
+  let data = file;
+  try {
+    for(let scalePercent = 100; ; scalePercent -= 10){
+      const url = URL.createObjectURL(data);
+      try {
+        image.src = url;
+        await image.decode();
+      }
+      finally {
+        URL.revokeObjectURL(url);
+      }
+      // 選び直し・解除後に古い処理結果を反映しない。
+      if(pendingImages[imageNo] !== image){ return; }
+      if(imageUploadExtensions[data.type] && data.size <= imageMaxSize){ break; }
+      if(scalePercent <= 0){ throw new Error('画像サイズ超過'); }
+
+      data = await new Promise((resolve, reject) => {
+        new Compressor(data, {
+          quality: 0.9,
+          maxWidth: Math.max(1, image.width * scalePercent / 100),
+          mimeType: 'image/webp',
+          success: resolve,
+          error: reject,
+        });
+      });
+      if(pendingImages[imageNo] !== image){ return; }
+      if(!data?.size || !imageUploadExtensions[data.type]){ throw new Error('画像変換失敗'); }
+    }
+    if(data !== file){
+      const ext = imageUploadExtensions[data.type];
+      compressedImageFiles[imageNo] = new File([data], `image.${ext}`, { type: data.type });
+    }
+    imageBlobPreview(data, imageNo);
+  }
+  catch {
+    if(pendingImages[imageNo] !== image){ return; }
     cancelImageSelection(imageNo);
-    alert(`画像${imageNo}の変換・縮小に失敗したため、画像の選択と削除指定を解除しました。画像を選び直してください。`);
-  };
-  image.onerror = image.onabort = () => {
-    URL.revokeObjectURL(image.src);
-    failed();
-  };
-  image.onload = function () {
-    URL.revokeObjectURL(image.src);
-    if(compressingImages[imageNo] !== image){ return; }
-    const options = {
-      quality: 0.9,
-      success(result) {
-        // 変換中に選択を解除・変更した場合は古い結果を反映しない。
-        if(compressingImages[imageNo] !== image){ return; }
-        const ext = result && imageUploadExtensions[result.type];
-        if(!ext || !result.size){ return failed(); }
-        if(result.size > imageMaxSize){
-          if(scalePercent <= 10){ return failed(); }
-          imageCompressor(result, imageMaxSize, imageNo, scalePercent - 10);
-          return;
-        }
-        delete compressingImages[imageNo];
-        compressedImageFiles[imageNo] = new File([result], `image.${ext}`, { type: result.type });
-        imageBlobPreview(result, imageNo);
-      },
-      maxWidth: Math.max(1, image.width * scalePercent / 100),
-      mimeType: 'image/webp',
-      error: failed,
-    };
-    try {
-      new Compressor(data, options);
-    }
-    catch {
-      failed();
-    }
-  };
-  image.src = URL.createObjectURL(data);
+    alert(`画像${imageNo}の読み込み・変換に失敗したため、画像の選択と削除指定を解除しました。画像を選び直してください。`);
+  }
+  finally {
+    if(pendingImages[imageNo] === image){ delete pendingImages[imageNo]; }
+  }
 }
 // パーセンテージゲージ変更
 function imagePercentBarChange(per){
@@ -726,9 +725,11 @@ function imageDragEnd(){
   baseDistance = 0;
 }
 function imageDragPointSet(){
-  let img = new Image();
-  img.src = imgURL;
+  const img = new Image();
+  const url = imgURL;
+  img.src = url;
   img.onload = function() {
+    if(url !== imgURL){ return; }
     const type = form.editingImageFit.value;
     const ratio = Number(form.editingImagePercent.value) / 100;
     const imgWidth  = img.width;
