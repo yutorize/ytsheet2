@@ -16,10 +16,10 @@ form.addEventListener('change', () => {
   saveInfo('unsaved');
 });
 window.addEventListener('beforeunload', function(e) {
-  if(formChangeCount) {
-    if(form.mode.value == 'make'){ backupFormInputs(); }
+  if(formChangeCount || saving) {
     e.preventDefault();
     e.returnValue = '他のページに移動しますか？';
+    if(form.mode.value == 'make'){ backupFormInputs(); }
   }
 });
 
@@ -85,6 +85,7 @@ function formSubmit() {
     .then(data => {
       if(data.result === 'make'){
         localStorage.removeItem('formData-'+sheetType); //中途バックアップ削除
+        saveInfo('saved');
         window.location.href = './?id='+data.message;
       }
       else if(data.result === 'ok'){
