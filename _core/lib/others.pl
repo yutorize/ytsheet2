@@ -54,11 +54,16 @@ elsif($mode eq 'image' || $mode eq 'ogp-image'){
     if($_ =~ /^((?:mainImage)|(?:image.*?))<>(.*?)\n/){ $pc{$1} = $2; }
   }
 
-  my $imageNo = $::in{imageNo} || $pc{mainImage} || 1;
-  $imageNo = 1 if $imageNo !~ /^[0-9]+$/ || $imageNo < 1 || $imageNo > ($set::image_maxcount || 1);
+  my $imageNo = $::in{imageNo};
+  unless ($imageNo =~ /\A[1-9][0-9]*\z/ && ($imageNo <= getImageSlotCount() || $pc{"image$imageNo"})) {
+    $imageNo = visibleMainImage(\%pc, imageSlotNumbers(\%pc));
+    error('404:表示できる画像がありません。') if !$imageNo && $pc{imageHide};
+    $imageNo ||= 1; # 画像情報がない旧形式のシート
+  }
   my $suffix = imageSuffix($imageNo);
   my $ext = $pc{"image$suffix"};
 
+  # 非表示画像も番号を指定した直接アクセスは可能。スポイラーはOGP用画像の生成を禁止する。
   if($mode eq 'ogp-image' && $pc{"imageSpoiler$suffix"}){
     error "403:スポイラー設定されており、OGP表示できない画像です。"
   }

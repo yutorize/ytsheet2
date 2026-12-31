@@ -81,7 +81,7 @@ $pc{kizuatoNum} ||= 2;
 ### 改行処理 --------------------------------------------------
 convertEscapedBrToNewlines(\%pc,
   qw/freeNote freeHistory chatPalette partner1Memory partner2Memory/,
-  ( map { 'words'.$_ } '', 2 .. ($set::image_maxcount || 1) ),
+  imageWordKeys(\%pc),
 );
 
 ### フォーム表示 #####################################################################################

@@ -85,8 +85,8 @@ data::arts::upgrade(\%pc) if $::mode eq 'blanksheet' || !$pc{ver};
 my @magicOrder = $records->prepareForm(\%pc, $latest);
 
 ### 画像 --------------------------------------------------
-my $imageMaxSize = $set::image_maxsize / 4;
-my $imageMaxSizeView = $imageMaxSize >= 1048576 ? sprintf("%.3g",$imageMaxSize/1048576).'MB' : sprintf("%.3g",$imageMaxSize/1024).'KB';
+my ($imageMaxSize) = getImageUploadLimits('arts');
+my $imageMaxSizeView = formatImageMaxSize($imageMaxSize);
 
 ### フォーム表示 #####################################################################################
 print renderEditPageStart(

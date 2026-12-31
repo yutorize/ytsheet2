@@ -99,6 +99,8 @@ our $now = time;
 
 ## ファイル名取得
 our $file;
+my $storedFile;
+my %latest;
 if($mode eq 'make'){
   $pc{birthTime} = $file = $now;
 }
@@ -111,14 +113,28 @@ elsif($mode eq 'save'){
   }
 
   my $dir = $set::char_dir;
-  my $storedFile = ($owner ? "_$owner/" : 'anonymous/') . $file;
+  $storedFile = ($owner ? "_$owner/" : 'anonymous/') . $file;
   # dataSaveが移行する旧形式では、所有者ディレクトリの外にデータがある。
   if(!-f sheetZipPath($dir, $storedFile) && !-d sheetLegacyDirPath($dir, $storedFile)
     && -d sheetLegacyDirPath($dir, $file)){
     $storedFile = $file;
   }
-  my %latest = getLatestData($dir, $storedFile, qw/id birthTime/);
+  %latest = readLatestSheetData($dir, $storedFile);
   error('409:保存済みシートのIDが認証台帳と一致しません。') unless ($latest{id} // '') eq $pc{id};
+  my $conflict = '409:別の編集画面で画像または画像設定が変更されました。未保存の内容を控えてから、編集画面を開き直してください。';
+  if (defined $::in{editingImageRevision}) {
+    error($conflict) if $::in{editingImageRevision} ne imageRevision(\%latest);
+  }
+  else {
+    # 更新前から開いているフォームでは、送信された画像の種類と更新日時を照合する。
+    foreach my $key (keys %::in) {
+      next unless $key =~ /\Aimage([0-9]*)\z/;
+      my $updateKey = "imageUpdate$1";
+      next unless exists $::in{$updateKey};
+      error($conflict) if ($::in{$key} // '') ne ($latest{$key} // '')
+        || ($::in{$updateKey} // '') ne ($latest{$updateKey} // '');
+    }
+  }
   $pc{birthTime} = resolveSheetBirthTime($latest{birthTime}, $file);
   error('409:保存済みシートの作成時刻を確認できません。') unless defined $pc{birthTime};
 }
@@ -150,22 +166,49 @@ if($mode eq 'save' && $pc{protect} ne 'account' && $pc{protectOld} eq 'account')
 }
 
 ### 画像アップロード --------------------------------------------------
-my $imageMaxCount = $set::image_maxcount || 1;
-$imageMaxCount = 1 if $imageMaxCount < 1;
-my %oldext;
-my %imageData;
-my %imageSizeOk;
-my %imageAccepted;
-my %imageDelete;
-for my $imageNo (1 .. $imageMaxCount){
+my $sheetType = $set::lib_type{$::in{type}}{sheetType} || 'chara';
+my ($imageMaxSize, $imageMaxCount) = getImageUploadLimits($sheetType);
+# 設定変更前のフォームから枠外への差し替えが届いたとき、削除だけが反映されるのを防ぐ。
+foreach my $key (keys %::in) {
+  next unless $::in{$key} && $key =~ /\AimageFile([0-9]+)\z/ && $1 > $imageMaxCount;
+  error("400:画像$1 は現在のアップロード可能な枠を超えています。画像の選択を解除してください。");
+}
+my @imageSlots = imageSlotNumbers(\%latest, $imageMaxCount);
+# 保存済みの画像と更新日時はフォームの有無にかかわらず最新データを使う。
+my %preservedFields;
+delete @pc{grep { /\Aimage(?:Update)?[0-9]*\z/ } keys %pc};
+$pc{mainImage} ||= $latest{mainImage};
+
+my %newImages;
+my @removedImages;
+my %newImageData;
+for my $imageNo (@imageSlots){
   my $suffix = imageSuffix($imageNo);
   my $imageKey = "image$suffix";
   my $deleteKey = "imageDelete$suffix";
   my $fileKey = "imageFile$suffix";
   my $updateKey = "imageUpdate$suffix";
+  if ($latest{$imageKey}) {
+    $pc{$imageKey} = $latest{$imageKey};
+    $pc{$updateKey} = $latest{$updateKey};
+  }
+  # 古いフォームなどで枠が省略された場合は、セリフだけの枠も未送信の項目を維持する。
+  if (!exists $::in{$imageKey} && !$pc{$deleteKey} && !$::in{$fileKey}) {
+    foreach my $field (qw/
+      imageFit imagePercent imagePositionX imagePositionY imageCopyright imageCopyrightURL
+      imageSpoiler imageHide words wordsX wordsY
+    /) {
+      my $key = $field.$suffix;
+      next if exists $::in{$key} || !exists $latest{$key};
+      $pc{$key} = $preservedFields{$key} = $latest{$key};
+    }
+  }
   if($pc{$deleteKey}){
-    $imageDelete{$imageNo} = 1;
-    $oldext{$imageNo} = $pc{$imageKey};
+    if ($pc{$imageKey}) {
+      push @removedImages, "image$suffix.$pc{$imageKey}";
+      $newImageData{$imageNo} = { ext => '', update => '' };
+    }
+    delete $pc{$updateKey};
     $pc{$imageKey} = '';
     $pc{mainImage} = '' if ($pc{mainImage} || 1) == $imageNo;
   }
@@ -176,13 +219,18 @@ for my $imageNo (1 .. $imageMaxCount){
   $mime = uploadInfo($imagefile)->{'Content-Type'}; # MIMEタイプの取得
 
   # ファイルの受け取り
+  my $imageData = '';
   my $buffer;
-  while(my $bytesread = read($imagefile, $buffer, 2048)) {
-    $imageData{$imageNo} .= $buffer;
+  while (1) {
+    my $bytesRead = read($imagefile, $buffer, 65536);
+    error("500:画像$imageNo を読み込めませんでした。") unless defined $bytesRead;
+    last unless $bytesRead;
+    if (length($imageData) + $bytesRead > $imageMaxSize) {
+      my $limit = formatImageMaxSize($imageMaxSize);
+      error("400:画像$imageNo が現在のファイルサイズ上限（$limit）を超えています。画像を選び直すか、選択を解除してください。");
+    }
+    $imageData .= $buffer;
   }
-  # サイズチェック
-  my $max_size = ( $set::image_maxsize ? $set::image_maxsize : 1024 * 1024 );
-  if (length($imageData{$imageNo}) <= $max_size){ $imageSizeOk{$imageNo} = 1; }
 
   # MIME-type -> 拡張子
   my $ext; 
@@ -194,27 +242,26 @@ for my $imageNo (1 .. $imageMaxCount){
   elsif ($mime eq "image/webp")  { $ext ="webp"; } #WebP
 
   # 通して良しなら
-  if($imageSizeOk{$imageNo} && $ext){
-    $oldext{$imageNo} = $pc{$imageKey} || $oldext{$imageNo};
+  if($ext){
+    if ($pc{$imageKey} && $pc{$imageKey} ne $ext) {
+      push @removedImages, "image$suffix.$pc{$imageKey}";
+    }
+    $newImages{"image$suffix.$ext"} = $imageData;
     $pc{$imageKey} = $ext;
-    $pc{$updateKey} = time;
-    $imageAccepted{$imageNo} = 1;
+    $pc{$updateKey} = max(time, ($latest{$updateKey} || 0) + 1);
+    $newImageData{$imageNo} = { ext => $ext, update => $pc{$updateKey} };
     $pc{mainImage} ||= $imageNo;
   }
 }
-$pc{mainImage} = 1 if !$pc{mainImage} || $pc{mainImage} !~ /^[0-9]+$/ || $pc{mainImage} > $imageMaxCount;
-if(!$pc{'image'.imageSuffix($pc{mainImage})}){
-  for my $imageNo (1 .. $imageMaxCount){
-    if($pc{'image'.imageSuffix($imageNo)}){ $pc{mainImage} = $imageNo; last; }
-  }
-}
-for my $imageNo (1 .. $imageMaxCount){
-  delete $pc{'imageDelete'.imageSuffix($imageNo)};
-}
+# 上限外の枠からセリフを消した場合も、保存後に残る枠から選ぶ。
+$pc{mainImage} = mainImageSlot(\%pc, imageSlotNumbers(\%pc, $imageMaxCount)) // '';
+delete @pc{grep { /\AimageDelete[0-9]*\z/ } keys %pc};
 
 
 ## データ計算 --------------------------------------------------
 %pc = dataCalc(\%pc);
+# 既存の値はエスケープ済みなので、再エスケープされた値を保存しない。
+@pc{keys %preservedFields} = values %preservedFields;
 
 
 ### 保存 #############################################################################################
@@ -236,50 +283,26 @@ if (!-d $set::data_dir){ mkdir $set::data_dir or error("500:データディレ�
 ensureHtaccessDenied($set::data_dir);
 if (!-d $dataDir){ mkdir $dataDir or error("500:データディレクトリ($dataDir)の作成に失敗しました。"); }
 my $userDir;
+my %archive;
+my %skip = map { $_ => 1 } (@removedImages, keys %newImages);
 ## 新規
 if($mode eq 'make'){
   $userDir = appendPassFile($pc{id},$pass,$LOGIN_ID,$pc{protect},$now);
-  dataSave('make', $dataDir, $file, $pc{protect}, $userDir, {
-    imageData     => \%imageData,
-    imageAccepted => \%imageAccepted,
-    imageDelete   => \%imageDelete,
-  });
 }
 ## 更新
 elsif($mode eq 'save'){
+  # 所有者や認証台帳を変更する前にZIPを検証し、読み込んだ内容を保存にも使う。
+  %archive = readSheetZipEntries(sheetZipPath($dataDir, $storedFile), \%skip);
   if($pc{protect} ne $pc{protectOld} || $hasMasterKey){
     $userDir = updatePassFile($pc{id},$pass,$LOGIN_ID,$pc{protect},$dataDir);
   }
   else {
     $userDir = ($pc{protect} eq 'account' && $LOGIN_ID) ? "_${LOGIN_ID}/" : 'anonymous/';
   }
-  dataSave('save', $dataDir, $file, $pc{protect}, $userDir, {
-    imageData     => \%imageData,
-    imageAccepted => \%imageAccepted,
-    imageDelete   => \%imageDelete,
-  });
 }
+dataSave($dataDir, $file, $userDir);
 ### 一覧データ更新 --------------------------------------------------
 updateListFile($updatedLine);
-
-### 画像アップデート --------------------------------------------------
-my %newImageData;
-for my $imageNo (1 .. $imageMaxCount){
-  my $suffix = imageSuffix($imageNo);
-  my $imageKey = "image$suffix";
-  if($imageDelete{$imageNo} && $oldext{$imageNo}){
-    deleteSheetFile("${dataDir}${userDir}", $file, "image$suffix.$oldext{$imageNo}"); # ファイルを削除
-    $newImageData{$imageNo} = { ext => '', update => '' };
-  }
-  if($imageSizeOk{$imageNo} && $pc{$imageKey}){
-    if($oldext{$imageNo} && $oldext{$imageNo} ne $pc{$imageKey}){
-      deleteSheetFile("${dataDir}${userDir}", $file, "image$suffix.$oldext{$imageNo}"); # 前のファイルを削除
-    }
-    updateSheetFile("${dataDir}${userDir}", $file, "image$suffix.$pc{$imageKey}", $imageData{$imageNo});
-    $newImageData{$imageNo} = { ext => $pc{$imageKey}, update => $pc{"imageUpdate$suffix"} };
-  }
-}
-
 
 ### 保存後処理 ######################################################################################
 ### キャラシートへ移動／編集画面に戻る --------------------------------------------------
@@ -291,37 +314,53 @@ if($mode eq 'make'){
   infoJson('make',$newId);
 }
 else {
-  infoJson('ok','保存しました。', { newImageData => \%newImageData })
+  infoJson('ok','保存しました。', {
+    newImageData => \%newImageData,
+    imageRevision => imageRevision(\%pc),
+    mainImage => $pc{mainImage},
+  });
 }
 
 
 ### サブルーチン ###################################################################################
 sub dataSave {
-  my $mode = shift;
-  my $dir  = shift;
-  my $file = shift;
-  my $protect = shift;
-  my $userDir = shift;
-  my $imageOpt = shift || {};
-  my $archiveImageData     = $imageOpt->{imageData}     || {};
-  my $archiveImageAccepted = $imageOpt->{imageAccepted} || {};
-  my $archiveImageDelete   = $imageOpt->{imageDelete}   || {};
+  my ($dir, $file, $userDir) = @_;
 
   if (!-d "${dir}${userDir}"){
     mkdir "${dir}${userDir}" or error("500:データディレクトリの作成に失敗しました。");
   }
-  if (!-d "${dir}${userDir}${file}"){
-    if($mode eq 'save' && -d "${dir}${file}"){ #v1.14/v1.20のコンバート処理
-      move("${dir}${file}", "${dir}${userDir}${file}") or error("500:データディレクトリの移動に失敗しました。");
-    }
-    else {
-      mkdir "${dir}${userDir}${file}" or error("500:データファイルの作成に失敗しました。");
-    }
+  # v1.14/v1.20の旧形式だけ、所有者ディレクトリに移動する。
+  if ($mode eq 'save' && !-d "${dir}${userDir}${file}" && -d "${dir}${file}") {
+    move("${dir}${file}", "${dir}${userDir}${file}") or error("500:データディレクトリの移動に失敗しました。");
   }
   $dir .= $userDir;
 
+  my $zipPath = sheetZipPath($dir, $file);
+  # 旧バックアップの変換でZIPが作られたときだけ、変換後の内容を読み直す。
+  if ($mode eq 'save' && -d "${dir}${file}/backup" && !sheetFileExists($dir, $file, 'log-list.cgi')) {
+    checkLogFile("${dir}${file}");
+    %archive = readSheetZipEntries($zipPath, \%skip);
+  }
+  elsif ($mode eq 'make') {
+    %archive = readSheetZipEntries($zipPath, \%skip);
+  }
+
+  # 旧形式のファイルはZIPにないものだけ取り込む。
+  my $legacyDir = sheetLegacyDirPath($dir, $file);
+  if (-d $legacyDir) {
+    opendir(my $dh, $legacyDir) or error('500:データディレクトリが開けませんでした。');
+    foreach my $name (readdir $dh) {
+      next if $skip{$name} || exists $archive{$name};
+      my $binary = isSheetBinaryEntry($name);
+      next unless $binary || $name =~ /\A(?:data|logs|log-list)\.cgi\z/;
+      my $content = readLegacySheetFile($dir, $file, $name, $binary);
+      $archive{$name} = $content if defined $content;
+    }
+    closedir $dh;
+  }
+
   my $logListContent = '';
-  my $logsContent = readSheetFile($dir, $file, 'logs.cgi') // '';
+  my $logsContent = delete $archive{'logs.cgi'} // '';
 
   ## バックアップ作成
   if($mode eq 'save'){
@@ -334,8 +373,7 @@ sub dataSave {
     my %logSave;
     my @logList;
     my $delete_flag;
-    if(!sheetFileExists($dir, $file, 'log-list.cgi')){ checkLogFile("${dir}${file}") }
-    foreach (readSheetFileLines $dir, $file, 'log-list.cgi'){
+    foreach (sheetContentLines($archive{'log-list.cgi'})){
       chomp;
       my ($date, $epoc, $name) = split('<>', $_, 3);
       if($name){ $logName{$date} = $name; }
@@ -378,7 +416,7 @@ sub dataSave {
         }
       }
 
-      my $dataContent = readSheetFile($dir, $file, 'data.cgi') // '';
+      my $dataContent = $archive{'data.cgi'} // '';
       # data => logs (削除あり)
       if($delete_flag){
         my @lines = split(/(?<=\n)/, $logsContent);
@@ -404,7 +442,7 @@ sub dataSave {
       $logListContent .= "latest<>${now}<>\n";
     }
     else {
-      $logListContent = readSheetFile($dir, $file, 'log-list.cgi') // '';
+      $logListContent = $archive{'log-list.cgi'} // '';
     }
   }
   elsif($mode eq 'make'){
@@ -417,26 +455,12 @@ sub dataSave {
     if($pc{$_} ne "") { $dataContent .= "$_<>$pc{$_}\n"; }
   }
 
-  my %archive = (
-    'data.cgi'     => $dataContent,
-    'logs.cgi'     => $logsContent,
-    'log-list.cgi' => $logListContent,
-  );
-  foreach my $ext (qw(png jpg jpeg gif webp)){
-    foreach my $imageNo (1 .. ($set::image_maxcount || 1)){
-      my $suffix = imageSuffix($imageNo);
-      my $imageKey = "image$suffix";
-      if($archiveImageAccepted->{$imageNo}){
-        next if $pc{$imageKey} ne $ext;
-        $archive{"image$suffix.$ext"} = $archiveImageData->{$imageNo};
-        next;
-      }
-      next if $archiveImageDelete->{$imageNo};
-      my $image = readSheetFileBinary($dir, $file, "image$suffix.$ext");
-      $archive{"image$suffix.$ext"} = $image if defined $image;
-    }
-  }
-  saveSheetArchive($dir, $file, \%archive);
+  $archive{'data.cgi'}     = $dataContent;
+  $archive{'logs.cgi'}     = $logsContent;
+  $archive{'log-list.cgi'} = $logListContent;
+  $archive{$_} = $newImages{$_} foreach keys %newImages;
+  writeSheetZip($zipPath, \%archive);
+  cleanupSheetLegacyDir($dir, $file, \%archive, @removedImages);
 }
 
 sub appendPassFile {

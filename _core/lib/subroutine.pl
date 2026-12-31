@@ -231,22 +231,44 @@ sub sheetFileExists {
   return 1 if zipMemberExists($zipPath, $name);
   return -f sheetFilePath($dir, $file, $name);
 }
+# コールバックが真を返す間、次のエントリに進む。読込失敗を終端として扱わない。
+sub visitSheetZip {
+  my ($zipPath, $visit) = @_;
+  return unless -f $zipPath;
+
+  my $zip = IO::Uncompress::Unzip->new($zipPath, Strict => 1, Transparent => 0)
+    or error('500:保存済みZIPファイルを開けませんでした。');
+  while (1) {
+    my $header = $zip->getHeaderInfo();
+    error('500:保存済みZIPファイルのヘッダーが不正です。') unless $header && defined $header->{Name};
+    last unless $visit->($zip, $header->{Name});
+
+    my $next = $zip->nextStream();
+    error('500:保存済みZIPファイルの読み込みに失敗しました。') if !defined $next || $next < 0;
+    last if $next == 0;
+  }
+  $zip->close() or error('500:保存済みZIPファイルの読み込みを正常に終了できませんでした。');
+}
+sub readSheetZipContent {
+  my ($zip) = @_;
+  my $content = '';
+  while (1) {
+    my $count = $zip->read(my $buffer, 65536);
+    error('500:保存済みZIPファイルの読み込みに失敗しました。') if !defined $count || $count < 0;
+    last if $count == 0;
+    $content .= $buffer;
+  }
+  return $content;
+}
 sub zipMemberExists {
   my ($zipPath, $member) = @_;
-  return 0 if !-f $zipPath;
-
-  my $ZIP = IO::Uncompress::Unzip->new($zipPath)
-    or error "500:ZIPファイルのオープンに失敗しました。$IO::Uncompress::Unzip::UnzipError";
-  while (1) {
-    my $header = $ZIP->getHeaderInfo();
-    if($header && $header->{Name} eq $member){
-      close($ZIP);
-      return 1;
-    }
-    last unless $ZIP->nextStream();
-  }
-  close($ZIP);
-  return 0;
+  my $found = 0;
+  visitSheetZip($zipPath, sub {
+    my ($zip, $name) = @_;
+    $found = $name eq $member;
+    return !$found;
+  });
+  return $found;
 }
 sub isSheetBinaryEntry {
   my $name = shift;
@@ -254,56 +276,47 @@ sub isSheetBinaryEntry {
 }
 sub readZipMember {
   my ($zipPath, $member, $binary) = @_;
-  return undef if !-f $zipPath;
   $binary = isSheetBinaryEntry($member) if !defined $binary;
-
-  my $ZIP = IO::Uncompress::Unzip->new($zipPath)
-    or error "500:ZIPファイルのオープンに失敗しました。$IO::Uncompress::Unzip::UnzipError";
-  while (1) {
-    my $header = $ZIP->getHeaderInfo();
-    if($header && $header->{Name} eq $member){
-      my $content = '';
-      my $buffer;
-      while (($ZIP->read($buffer)) > 0) { $content .= $buffer; }
-      close($ZIP);
-      return $binary ? $content : decode('UTF-8', $content);
-    }
-    last unless $ZIP->nextStream();
-  }
-  close($ZIP);
-  return undef;
+  my $content;
+  visitSheetZip($zipPath, sub {
+    my ($zip, $name) = @_;
+    return 1 if $name ne $member;
+    $content = readSheetZipContent($zip);
+    return 0;
+  });
+  return undef unless defined $content;
+  return $binary ? $content : decode('UTF-8', $content);
 }
 sub readSheetFile {
   my ($dir, $file, $name) = @_;
   my $zipPath = sheetZipPath($dir, $file);
   my $content = readZipMember($zipPath, $name, 0);
-  return $content if defined $content;
-
-  my $path = sheetFilePath($dir, $file, $name);
-  return undef if !-f $path;
-  open(my $IN, '<', $path) or error "500:データファイルが開けませんでした。";
-  my $data = do { local $/; <$IN> };
-  close($IN);
-  return $data;
+  return $content // readLegacySheetFile($dir, $file, $name, 0);
 }
 sub readSheetFileBinary {
   my ($dir, $file, $name) = @_;
   my $zipPath = sheetZipPath($dir, $file);
   my $content = readZipMember($zipPath, $name, 1);
-  return $content if defined $content;
-
+  return $content // readLegacySheetFile($dir, $file, $name, 1);
+}
+sub readLegacySheetFile {
+  my ($dir, $file, $name, $binary) = @_;
   my $path = sheetFilePath($dir, $file, $name);
   return undef if !-f $path;
   open(my $IN, '<', $path) or error "500:データファイルが開けませんでした。";
-  binmode $IN;
+  binmode $IN if $binary;
   my $data = do { local $/; <$IN> };
   close($IN);
   return $data;
 }
 sub readSheetFileLines {
   my ($dir, $file, $name) = @_;
-  my $content = readSheetFile($dir, $file, $name);
+  return sheetContentLines(readSheetFile($dir, $file, $name));
+}
+sub sheetContentLines {
+  my ($content) = @_;
   return wantarray ? () : undef if !defined $content;
+  $content =~ s/\r$//mg; # CRLFのシートも各画面で同じ値として読み込む
   return split(/(?<=\n)/, $content);
 }
 sub readSheetRecordLines {
@@ -409,31 +422,24 @@ sub writeSheetZip {
 }
 
 sub readSheetZipEntries {
-  my $zipPath = shift;
+  my ($zipPath, $skip) = @_;
+  $skip //= {};
   my %entries;
-  return %entries if !-f $zipPath;
-
-  my $ZIP = IO::Uncompress::Unzip->new($zipPath)
-    or error "500:ZIPファイルのオープンに失敗しました。$IO::Uncompress::Unzip::UnzipError";
-  while (1) {
-    my $header = $ZIP->getHeaderInfo();
-    if($header){
-      my $content = '';
-      my $buffer;
-      while (($ZIP->read($buffer)) > 0) { $content .= $buffer; }
-      $entries{$header->{Name}} = isSheetBinaryEntry($header->{Name}) ? $content : decode('UTF-8', $content);
-    }
-    last unless $ZIP->nextStream();
-  }
-  close($ZIP);
+  visitSheetZip($zipPath, sub {
+    my ($zip, $name) = @_;
+    return 1 if $skip->{$name};
+    my $content = readSheetZipContent($zip);
+    $entries{$name} = isSheetBinaryEntry($name) ? $content : decode('UTF-8', $content);
+    return 1;
+  });
   return %entries;
 }
 sub cleanupSheetLegacyDir {
-  my ($dir, $file, $entries) = @_;
+  my ($dir, $file, $entries, @removed) = @_;
   my $legacyDir = sheetLegacyDirPath($dir, $file);
   return if !-d $legacyDir;
 
-  foreach my $name (keys %{$entries}){
+  foreach my $name (keys %{$entries}, @removed){
     next if $name =~ m|/|;
     my $path = sheetFilePath($dir, $file, $name);
     unlink $path if -f $path;
@@ -508,35 +514,38 @@ sub getPlayerName {
 }
 
 ### 過去ログに最新値を引き継ぐ項目 --------------------------------------------------
-sub latestDataKeysForLog {
-  my @imageKeys = qw/
-    image imageUpdate imageFit imagePercent imagePositionX imagePositionY
-    imageCopyright imageCopyrightURL imageSpoiler
-  /;
-  return (qw/protect forbidden hide/, map {
-    my $suffix = imageSuffix($_);
-    map { $_.$suffix } @imageKeys;
-  } 1 .. $set::image_maxcount);
+sub latestImageKeys {
+  my ($pc) = @_;
+  return grep { /\Aimage(?:Update|Fit|Percent|Position[XY]|Copyright(?:URL)?|Spoiler)?[0-9]*\z/ } keys %$pc;
 }
 
-### 特定キーの最新データ取得 --------------------------------------------------
-sub getLatestData {
-  my $dir = shift;
-  my $file = shift;
-  my @keys = @_;
+sub applyLatestLogData {
+  my ($log, $current, %opt) = @_;
+  my @keys = (qw/protect forbidden hide/, latestImageKeys($current));
+  if ($opt{keepMissingImages}) {
+    # 閲覧時は当時画像がなかった枠に後から登録した画像を表示しない。
+    @keys = grep { !/\Aimage[0-9]*\z/ || $log->{$_} } @keys;
+  }
+  delete @$log{latestImageKeys($log)};
+  @$log{@keys} = @$current{@keys};
+}
+
+### 最新データ取得 --------------------------------------------------
+sub readLatestSheetData {
+  my ($dir, $file) = @_;
   my %pc;
   foreach my $line (readSheetRecordLines($dir, $file, 'data')){
     chomp $line;
-    $line =~ s/\r\z//;
     my ($key, $value) = split(/<>/, $line, 2);
     $pc{$key} = $value;
   }
-  my %output;
-  foreach my $key (@keys){
-    $output{$key} = $pc{$key};
-  }
+  return %pc;
+}
 
-  return %output;
+sub getLatestData {
+  my ($dir, $file, @keys) = @_;
+  my %pc = readLatestSheetData($dir, $file);
+  return map { $_ => $pc{$_} } @keys;
 }
 
 ### 作成時刻の取得 --------------------------------------------------
@@ -2209,10 +2218,9 @@ sub importSheetData {
       my @logLines = readSheetRecordLines($dataDir, $file, 'logs', $log, softError => 1);
       return $returnError->('404:指定された過去ログが見つかりませんでした。') unless @logLines;
 
-      my @latestKeys = latestDataKeysForLog();
-      my @latestValues = @pc{@latestKeys};
-      %pc = $parseData->(@logLines);
-      @pc{@latestKeys} = @latestValues;
+      my %snapshot = $parseData->(@logLines);
+      applyLatestLogData(\%snapshot, \%pc);
+      %pc = %snapshot;
       $sheetURL .= '&log='.CGI::escape($log);
     }
     if($selectRecord && defined $recordLinkId){
@@ -2222,8 +2230,7 @@ sub importSheetData {
       $sheetURL = sheetURLWithRecord($sheetURL, $recordLinkId);
     }
     $pc{sheetURL} = $sheetURL;
-    my $mainSuffix = imageSuffix($pc{mainImage});
-    foreach my $imageNo (1 .. ($set::image_maxcount || 1)){
+    foreach my $imageNo (imageSlotNumbers(\%pc)){
       my $suffix = imageSuffix($imageNo);
       next unless $pc{"image$suffix"};
       $pc{"imageURL$suffix"} = ($OPT{imageUrlBase} || $self).qq|?id=$id&mode=image&imageNo=$imageNo&cache=$pc{"imageUpdate$suffix"}|;
@@ -2463,6 +2470,90 @@ sub logFileUpdate {
 }
 
 ### 画像設定 --------------------------------------------------
+# 支援者向け設定では通常の上限を引き下げない。
+sub supporterImageLimit {
+  my ($normal, $supporter) = @_;
+  return $normal unless defined $supporter && $supporter =~ /\A[1-9][0-9]*\z/;
+  return max($normal, $supporter);
+}
+
+# 編集・保存時のログイン状態から、1枚あたりのバイト数とアップロード可能な枠数を決める。
+sub getImageUploadLimits {
+  my ($sheetType) = @_;
+  my $session = getLoginSession();
+  my $size = $set::image_maxsize || 1024 * 1024;
+  my $count = max(1, $set::image_maxcount);
+  if ($session && $session->{isSupporter}) {
+    $size = supporterImageLimit($size, $set::supporterImageMaxSize);
+    $count = getImageSlotCount();
+  }
+
+  # 聖印・地図・エンブレムは従来の容量比率で1枠のみ。
+  return (int($size / 4), 1) if $sheetType eq 'arts';
+  return (int($size / 2), 1) if $sheetType eq 'country' || $sheetType eq 'clan';
+  return ($size, $count);
+}
+
+sub formatImageMaxSize {
+  my ($size) = @_;
+  return $size >= 1048576 ? sprintf("%.3g", $size / 1048576).'MB' : sprintf("%.3g", $size / 1024).'KB';
+}
+
+# 保存済み画像の処理範囲は閲覧者のログイン状態に依存しない。
+sub getImageSlotCount {
+  return supporterImageLimit(max(1, $set::image_maxcount), $set::supporterImageMaxCount);
+}
+
+# 上限を引き下げた後も、画像またはセリフがある枠だけを重複なく追加する。
+sub imageSlotNumbers {
+  my ($pc, $count) = @_;
+  $count //= getImageSlotCount();
+  my %extra;
+  foreach my $key (keys %$pc) {
+    next unless $key =~ /\A(?:image|words)([1-9][0-9]*)\z/ && $1 > $count;
+    $extra{$1} = 0 + $1 if defined $pc->{$key} && $pc->{$key} ne '';
+  }
+  return (1 .. $count, sort { $a <=> $b } values %extra);
+}
+
+# ファイルを差し替えずに非表示やセリフだけを変更した場合も検知する。
+sub imageRevision {
+  my ($pc) = @_;
+  my @keys = grep {
+    defined $pc->{$_} && $pc->{$_} ne ''
+      && /\A(?:mainImage|image(?:Update|Fit|Percent|Position[XY]|Copyright(?:URL)?|Spoiler|Hide)?[0-9]*|words[XY]?[0-9]*)\z/
+  } keys %$pc;
+  return sha256_hex(encode('UTF-8', join("\0", map { $_, $pc->{$_} } sort @keys)));
+}
+
+# 画像未登録時だけ、セリフ用に選択した枠を維持する。全画像非表示時は対象外。
+sub mainImageSlot {
+  my ($pc, @slots) = @_;
+  return visibleMainImage($pc, @slots) if any { $pc->{'image'.imageSuffix($_)} } @slots;
+
+  my $selected = $pc->{mainImage} || 1;
+  return undef unless any { $_ eq $selected } @slots;
+  return $pc->{'imageHide'.imageSuffix($selected)} ? undef : $selected;
+}
+
+# 指定された画像が使えないときは、表示可能な最初の画像を選ぶ。
+sub visibleMainImage {
+  my ($pc, @slots) = @_;
+  my $first;
+  foreach my $n (@slots) {
+    my $suffix = imageSuffix($n);
+    next if !$pc->{"image$suffix"} || $pc->{"imageHide$suffix"};
+    return $n if $n eq ($pc->{mainImage} // '');
+    $first //= $n;
+  }
+  return $first;
+}
+
+sub imageWordKeys {
+  my ($pc) = @_;
+  return grep { /\Awords[0-9]*\z/ } keys %$pc;
+}
+
 sub imageSuffix {
   my $imageNo = shift;
   return $imageNo == 1 ? '' : $imageNo;
@@ -2481,7 +2572,7 @@ sub imageSpoilerOptions {
 sub setUpdatatLineImage {
   my ($pc) = @_;
   my @data;
-  foreach my $n (1 .. $set::image_maxcount){
+  foreach my $n (imageSlotNumbers($pc)){
     my $suffix = imageSuffix($n);
     next unless $pc->{"image$suffix"} && !$pc->{"imageHide$suffix"};
     my $spoiler = $pc->{"imageSpoiler$suffix"} // '';

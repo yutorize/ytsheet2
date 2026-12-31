@@ -92,6 +92,9 @@ package set;
   our $image_maxsize = 1024 * 1024 * 1;
  # キャラクター画像の保存上限枚数
   our $image_maxcount = 3;
+ # 支援者向け上限（未設定時は通常の上限を使用）
+  our $supporterImageMaxSize;
+  our $supporterImageMaxCount;
 
 ## ●削除関係
  # データを削除するとき、バックアップも削除 する=1 しない=0

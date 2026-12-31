@@ -94,7 +94,7 @@ foreach (1..$pc{artsNum }) { if($pc{"arts${_}Name" }) { $open{arts } = 'open'; l
 ### 改行処理 --------------------------------------------------
 convertEscapedBrToNewlines(\%pc,
   qw/items freeNote freeHistory cashbook chatPalette/,
-  ( map { 'words'.$_ } '', 2 .. ($set::image_maxcount || 1) ),
+  imageWordKeys(\%pc),
 );
 
 ### 技能データ各種変換 --------------------------------------------------

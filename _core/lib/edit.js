@@ -28,6 +28,10 @@ let saving = 0;
 function formSubmit() {
   if(saving){ return; }
   if(!formCheck()){ return false; }
+  if(Object.keys(compressingImages).length){
+    alert('画像の変換・縮小が終わってから保存してください。');
+    return false;
+  }
 
   if(typeof imageType !== "undefined" && imageType === 'character'){
     saveCurrentImageLayout();
@@ -100,13 +104,21 @@ function formSubmit() {
         document.querySelectorAll('form[data-sheet-auth]').forEach(actionForm => {
           actionForm.elements.pass.value = submittedPassword;
         });
+        if(form.editingImageRevision && data.data?.imageRevision){
+          form.editingImageRevision.value = data.data.imageRevision;
+        }
         if(typeof imageType !== "undefined" && imageType === 'character'){
+          if(!formChangeCount && data.data?.mainImage !== undefined){
+            const mainImage = String(data.data.mainImage || '');
+            form.querySelectorAll('input[name="mainImage"]').forEach(input => {
+              input.checked = input.value === mainImage;
+            });
+            checkMainImage(mainImage);
+          }
           const newImageData = data?.data?.newImageData || {};
           Object.keys(newImageData).forEach(imageNo => {
             const suffix = imageSuffix(imageNo);
-            form[`imageFile${suffix}`].value = '';
-            delete compressedImageFiles[imageNo];
-            form[`imageDelete${suffix}`].checked = false;
+            clearImageSelection(imageNo);
             if(newImageData[imageNo].ext === ''){
               if(imageURLs[imageNo]){
                 URL.revokeObjectURL(imageURLs[imageNo]);
@@ -127,6 +139,12 @@ function formSubmit() {
               form[`imageUpdate${suffix}`].value = newImageData[imageNo].update;
             }
           });
+        }
+        else if(typeof imageType !== "undefined" && imageType === 'symbol' && data.data?.newImageData?.[1]){
+          const image = data.data.newImageData[1];
+          form.image.value = image.ext;
+          form.imageUpdate.value = image.update;
+          clearImageSelection(1);
         }
       }
       else{
@@ -473,7 +491,7 @@ window.addEventListener('load', function(e) {
   if(typeof imageType !== 'undefined'){
     if(imageType === 'character'){
       setImagePosition();
-      checkMainImage(form.mainImage.value);
+      checkMainImage(form.querySelector('input[name="mainImage"]:checked')?.value);
     }
     else {
       imgURL = `./?id=${form.id.value}&mode=image&imageNo=1&cache=${form.imageUpdate.value}`;
@@ -498,6 +516,8 @@ function imagePreView(file, imageMaxSize, imageNo = 1){
   if(imageType === 'character'){ switchImageLayoutConfig(imageNo); }
 
   delete compressedImageFiles[imageNo];
+  delete compressingImages[imageNo];
+  showImageCancelButton(imageNo);
 
   if(file.size > imageMaxSize){
     alert(`ファイルサイズが${ (imageMaxSize >= 1048576) ? (imageMaxSize / 1048576)+'MB' : (imageMaxSize / 1024)+'KB' }を超えているため、自動的に画像形式を変換・縮小されます。元画像が大きいと、変換・縮小処理に時間がかかることがあります。`);
@@ -506,8 +526,7 @@ function imagePreView(file, imageMaxSize, imageNo = 1){
     imageCompressor(file, imageMaxSize, imageNo);
   }
   else {
-    delete compressedImageFiles[imageNo];
-    imageBlobPreview(file, imageNo)
+    imageBlobPreview(file, imageNo);
   }
 }
 function imageBlobPreview(blob, imageNo = 1){
@@ -524,16 +543,61 @@ function imageBlobPreview(blob, imageNo = 1){
   }
   setPreviewImage(imageNo);
 }
+// 編集中に上限が変わったときも、圧縮済みの画像を含めて選択だけを取り消せるようにする。
+function showImageCancelButton(imageNo){
+  if(document.getElementById(`cancel-image-${imageNo}`)){ return; }
+  const input = form['imageFile' + imageSuffix(imageNo)];
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.id = `cancel-image-${imageNo}`;
+  cancel.textContent = '選択解除';
+  cancel.onclick = () => {
+    if(saving){ return; }
+    clearImageSelection(imageNo);
+    URL.revokeObjectURL(imageURLs[imageNo]);
+    const suffix = imageSuffix(imageNo);
+    const update = form['imageUpdate' + suffix].value;
+    const url = form['image' + suffix].value ? `./?id=${form.id.value}&mode=image&imageNo=${imageNo}&cache=${update}` : '';
+    imageURLs[imageNo] = url;
+    const thumbnail = document.querySelector(`#image-select-buttons img[data-num="${imageNo}"]`);
+    if(thumbnail){ thumbnail.src = url || emptyImageURL; }
+    if(imageNo == editingImageNo){ setPreviewImage(imageNo); }
+  };
+  (input.closest('label') || input).after(cancel);
+}
+function clearImageSelection(imageNo){
+  const suffix = imageSuffix(imageNo);
+  const input = form['imageFile' + suffix];
+  if(input){ input.value = ''; }
+  delete compressedImageFiles[imageNo];
+  delete compressingImages[imageNo];
+  form['imageDelete' + suffix].checked = false;
+  document.getElementById(`cancel-image-${imageNo}`)?.remove();
+}
 // 圧縮
 const compressedImageFiles = {};
+const compressingImages = {};
 function imageCompressor(data, imageMaxSize, imageNo = 1, compressScale = 1){
-  let image = new Image();
-  let blobURL = URL.createObjectURL(data);
-  image.src = blobURL;
+  const image = new Image();
+  compressingImages[imageNo] = image;
+  const failed = () => {
+    if(compressingImages[imageNo] !== image){ return; }
+    delete compressingImages[imageNo];
+    alert('画像の変換・縮小に失敗しました。画像を選び直してください。');
+  };
+  image.onerror = () => {
+    URL.revokeObjectURL(image.src);
+    failed();
+  };
   image.onload = function () {
+    URL.revokeObjectURL(image.src);
+    if(compressingImages[imageNo] !== image){ return; }
     new Compressor(data, {
       quality: 0.9,
       success(result) {
+        // 変換中に選択を解除・変更した場合は古い結果を反映しない。
+        if(compressingImages[imageNo] !== image){ return; }
+        delete compressingImages[imageNo];
         if(result.size > imageMaxSize){
           const nextCompressScale = compressScale - 0.1;
           if(nextCompressScale > 0){
@@ -552,9 +616,10 @@ function imageCompressor(data, imageMaxSize, imageNo = 1, compressScale = 1){
       },
       maxWidth : image.width * compressScale,
       mimeType: 'image/webp',
-      error(err) {  },
+      error: failed,
     });
-  }
+  };
+  image.src = URL.createObjectURL(data);
 }
 // パーセンテージゲージ変更
 function imagePercentBarChange(per){
@@ -814,7 +879,11 @@ function checkMainImage(imageNo){
   document.querySelectorAll(`#image-select-buttons input[name^="imageHide"]`).forEach(obj => {
     obj.disabled = false;
   });
-  form["imageHide"+imageSuffix(imageNo)].disabled = true;
+  if(imageNo){
+    const hide = form["imageHide"+imageSuffix(imageNo)];
+    hide.checked = false;
+    hide.disabled = true;
+  }
 }
 // カラーカスタム ----------------------------------------
 function changeColor(){
@@ -864,6 +933,7 @@ function exportAsJson() {
   delete o.id;
   delete o.pass;
   delete o.mainImage;
+  delete o.editingImageRevision;
   for(const key of Object.keys(o)){
     if(/^imageFile\d*$/.test(key) || /^image(?:Update)?\d*$/.test(key)){ delete o[key]; }
   }

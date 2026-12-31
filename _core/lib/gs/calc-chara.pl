@@ -223,7 +223,7 @@ sub dataCalc {
   #### 改行を<br>に変換 --------------------------------------------------
   convertNewlinesToBrTag(\%pc,
     qw/items freeNote freeHistory cashbook chatPalette/,
-    ( map { 'words'.$_ } '', 2 .. ($set::image_maxcount || 1) ),
+    imageWordKeys(\%pc),
   );
 
   #### 保存処理でなければここまで --------------------------------------------------
