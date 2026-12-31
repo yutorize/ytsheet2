@@ -5,7 +5,7 @@ use utf8;
 use Encode;
 use FindBin;
 
-our $ver = "2.01.023";
+our $ver = "2.02.000";
 
 # セッション一覧の検索結果はこのリクエスト内だけで共有する。
 local $::loginSessionCache;
