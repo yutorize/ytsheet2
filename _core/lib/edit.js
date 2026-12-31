@@ -25,6 +25,7 @@ window.addEventListener('beforeunload', function(e) {
 
 // 送信 ----------------------------------------
 let saving = 0;
+let lockedImageControls = [];
 function formSubmit() {
   if(saving){ return; }
   if(!formCheck()){ return false; }
@@ -64,7 +65,6 @@ function formSubmit() {
     body: formData,
   }
   saveInfo('saving','保存中...');
-  saving = 1;
   const sendCount = formChangeCount;
   formChangeCount = 0;
   const action = form.getAttribute("action");
@@ -88,7 +88,6 @@ function formSubmit() {
         window.location.href = './?id='+data.message;
       }
       else if(data.result === 'ok'){
-        saveInfo('saved');
         console.log(data.message);
         const protectType = form.protect.value;
         form.protectOld.value = protectType;
@@ -146,6 +145,7 @@ function formSubmit() {
           form.imageUpdate.value = image.update;
           clearImageSelection(1);
         }
+        saveInfo('saved');
       }
       else{
         throw Error(data.result === 'error' ? data.message : "保存できませんでした。");
@@ -182,16 +182,19 @@ function saveInfo(type,message){
     message ||= `未保存`;
   }
   else if(type === 'saving'){
+    saving = 1;
     saveButton.classList.add('dimmed');
+    // 無効な入力欄は送信されないため、FormDataの作成後に操作を止める。
+    lockedImageControls = form.querySelectorAll(
+      'input[type="file"][name^="imageFile"]:enabled, input[name^="imageDelete"]:enabled, button[id^="cancel-image-"]:enabled'
+    );
+    lockedImageControls.forEach(control => { control.disabled = true; });
   }
-  else if(type === 'saved'){
+  else if(type === 'saved' || type === 'error'){
     if(formChangeCount){ message ||= `未保存`; type = 'unsaved'; }
-    else               { message ||= `保存完了`; }
-    saveButton.classList.remove('dimmed');
-    saving = 0;
-  }
-  else if(type === 'error'){
-    if(formChangeCount){ message ||= `未保存`; type = 'unsaved'; }
+    else if(type === 'saved'){ message ||= `保存完了`; }
+    lockedImageControls.forEach(control => { control.disabled = false; });
+    lockedImageControls = [];
     saveButton.classList.remove('dimmed');
     saving = 0;
   }
