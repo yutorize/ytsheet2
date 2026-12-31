@@ -515,10 +515,13 @@ function imagePositionClose(){
 // ドロップ時もファイル選択時と同じ処理でプレビューと未保存表示を更新する。
 function handleImageDrop(event, imageNo = 1){
   const input = form['imageFile' + imageSuffix(imageNo)];
-  const files = event.dataTransfer?.files;
-  if(!input || input.disabled || !files?.length){ return; }
+  const file = event.dataTransfer?.files[0];
+  if(!input || input.disabled || !file){ return; }
 
-  input.files = files;
+  // プレビュー対象の先頭ファイルだけを送信する。
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
+  input.files = transfer.files;
   input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 // プレビュー
