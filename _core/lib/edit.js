@@ -144,7 +144,9 @@ function formSubmit() {
           const image = data.data.newImageData[1];
           form.image.value = image.ext;
           form.imageUpdate.value = image.update;
-          clearImageSelection(1);
+          // 削除時はプレビューも消し、差し替え時は新しい画像を残す。
+          if(image.ext === ''){ cancelImageSelection(1); }
+          else { clearImageSelection(1); }
         }
         saveInfo('saved');
       }
