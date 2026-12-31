@@ -173,7 +173,7 @@ print <<"HTML";
           });
           document.getElementById('image').addEventListener('drop', function (e) {
             const obj = document.querySelector(`[name='imageFile']`);
-            if(!obj || obj.disabled){ return; }
+            if(!obj || obj.disabled || !e.dataTransfer?.files.length){ return; }
             obj.files = e.dataTransfer.files;
             imagePreView(obj.files[0], $imageMaxSize, 1);
           });

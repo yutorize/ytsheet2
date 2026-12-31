@@ -837,7 +837,7 @@ sub renderImageForm {
             const suffix = imageSuffix(imageNo);
             const obj = document.querySelector(`[name='imageFile\${suffix}']`);
 
-            if(!obj || obj.disabled){ return; }
+            if(!obj || obj.disabled || !e.dataTransfer?.files.length){ return; }
 
             obj.files = e.dataTransfer.files;
             imagePreView(obj.files[0], $imageMaxSize, imageNo);
