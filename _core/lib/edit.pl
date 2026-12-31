@@ -843,12 +843,14 @@ sub renderImageForm {
             e.preventDefault();
           });
           mainArea.addEventListener('wheel', function (e) {
+            const previous = imageLayoutValues();
             const obj = form.editingImagePercent;
             if     (e.deltaY > 0){ obj.value = Number(obj.value)+10 }
             else if(e.deltaY < 0){ obj.value = Number(obj.value)-10 }
             if(obj.value < 0){ obj.value = 0 }
             imageDragPointSet();
             imagePosition();
+            notifyImageLayoutChange(previous);
           });
 
           // ドラッグで位置調整
@@ -861,6 +863,7 @@ sub renderImageForm {
           mainArea.addEventListener('touchstart', function (e) { imageDragStart(e); });
           mainArea.addEventListener('touchmove' , function (e) { imageDragMove(e);  });
           mainArea.addEventListener('touchend'  , function (e) { imageDragEnd();    });
+          mainArea.addEventListener('touchcancel',function (e) { imageDragEnd();    });
         </script>
         <h3>画像レイアウト</h3>
         <p>
