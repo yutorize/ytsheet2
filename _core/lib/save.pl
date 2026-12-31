@@ -179,6 +179,7 @@ my %preservedFields;
 delete @pc{grep { /\Aimage(?:Update)?[0-9]*\z/ } keys %pc};
 $pc{mainImage} ||= $latest{mainImage};
 
+my $imageExtensions = imageUploadExtensions();
 my %newImages;
 my @removedImages;
 my %newImageData;
@@ -214,15 +215,17 @@ for my $imageNo (@imageSlots){
   }
   next if !$::in{$fileKey};
 
-  my $mime;
-  my $imagefile = $::in{$fileKey}; # ファイル名の取得
-  $mime = uploadInfo($imagefile)->{'Content-Type'}; # MIMEタイプの取得
+  my $imageFile = $::in{$fileKey};
+  my $info = uploadInfo($imageFile) || {};
+  my $mime = lc($info->{'Content-Type'} // '');
+  my $ext = $imageExtensions->{$mime};
+  error("400:画像$imageNo の形式に対応していません。JPG・PNG・GIF・WebPの画像を選んでください。") unless $ext;
 
   # ファイルの受け取り
   my $imageData = '';
   my $buffer;
   while (1) {
-    my $bytesRead = read($imagefile, $buffer, 65536);
+    my $bytesRead = read($imageFile, $buffer, 65536);
     error("500:画像$imageNo を読み込めませんでした。") unless defined $bytesRead;
     last unless $bytesRead;
     if (length($imageData) + $bytesRead > $imageMaxSize) {
@@ -232,26 +235,16 @@ for my $imageNo (@imageSlots){
     $imageData .= $buffer;
   }
 
-  # MIME-type -> 拡張子
-  my $ext; 
-  if    ($mime eq "image/gif")   { $ext ="gif"; } #GIF
-  elsif ($mime eq "image/jpeg")  { $ext ="jpg"; } #JPG
-  elsif ($mime eq "image/pjpeg") { $ext ="jpg"; } #JPG
-  elsif ($mime eq "image/png")   { $ext ="png"; } #PNG
-  elsif ($mime eq "image/x-png") { $ext ="png"; } #PNG
-  elsif ($mime eq "image/webp")  { $ext ="webp"; } #WebP
+  error("400:画像$imageNo のファイルが空です。画像を選び直してください。") unless length $imageData;
 
-  # 通して良しなら
-  if($ext){
-    if ($pc{$imageKey} && $pc{$imageKey} ne $ext) {
-      push @removedImages, "image$suffix.$pc{$imageKey}";
-    }
-    $newImages{"image$suffix.$ext"} = $imageData;
-    $pc{$imageKey} = $ext;
-    $pc{$updateKey} = max(time, ($latest{$updateKey} || 0) + 1);
-    $newImageData{$imageNo} = { ext => $ext, update => $pc{$updateKey} };
-    $pc{mainImage} ||= $imageNo;
+  if ($pc{$imageKey} && $pc{$imageKey} ne $ext) {
+    push @removedImages, "image$suffix.$pc{$imageKey}";
   }
+  $newImages{"image$suffix.$ext"} = $imageData;
+  $pc{$imageKey} = $ext;
+  $pc{$updateKey} = max(time, ($latest{$updateKey} || 0) + 1);
+  $newImageData{$imageNo} = { ext => $ext, update => $pc{$updateKey} };
+  $pc{mainImage} ||= $imageNo;
 }
 # 上限外の枠からセリフを消した場合も、保存後に残る枠から選ぶ。
 $pc{mainImage} = mainImageSlot(\%pc, imageSlotNumbers(\%pc, $imageMaxCount)) // '';

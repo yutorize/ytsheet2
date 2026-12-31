@@ -155,7 +155,7 @@ print <<"HTML";
             プレビューエリアに画像ファイルをドロップ、または
             <input type="file" accept="image/*" name="imageFile" onchange="imagePreView(this.files[0], $imageMaxSize || 0)"><br>
             ※ ファイルサイズ @{[ $imageMaxSizeView ]} までの JPG/PNG/GIF/WebP
-            <small>（サイズを超過する場合、自動的にWebP形式に変換し、その上でまだ超過している場合は縮小処理が行われます）</small>
+            <small>（上限を超える画像やほかの形式の画像はWebPへの変換を試み、必要に応じて縮小します）</small>
           </p>
           <p>
             <input type="checkbox" name="imageDelete" value="1"> 画像を削除する
