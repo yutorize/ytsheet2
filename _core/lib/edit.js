@@ -27,7 +27,7 @@ window.addEventListener('beforeunload', function(e) {
 let saving = 0;
 let lockedImageControls = [];
 function formSubmit() {
-  if(saving){ return; }
+  if(saving || form.inert){ return; }
   if(!formCheck()){ return false; }
   if(Object.keys(pendingImages).length){
     alert('画像の読み込み・変換が終わってから保存してください。');
@@ -187,6 +187,8 @@ function saveInfo(type,message){
   else if(type === 'saving'){
     saving = 1;
     saveButton.classList.add('dimmed');
+    // 新規作成後は画面が移るため、送信後の追加入力を防ぐ。下書き用のFormDataには値を残す。
+    if(form.mode.value === 'make'){ form.inert = true; }
     // 無効な入力欄は送信されないため、FormDataの作成後に操作を止める。
     lockedImageControls = form.querySelectorAll(
       'input[type="file"][name^="imageFile"]:enabled, input[name^="imageDelete"]:enabled, button[id^="cancel-image-"]:enabled'
@@ -194,6 +196,8 @@ function saveInfo(type,message){
     lockedImageControls.forEach(control => { control.disabled = true; });
   }
   else if(type === 'saved' || type === 'error'){
+    // 作成成功時は遷移まで再送信も防ぐ。
+    if(type === 'error' && form.mode.value === 'make'){ form.inert = false; }
     if(formChangeCount){ message ||= `未保存`; type = 'unsaved'; }
     else if(type === 'saved'){ message ||= `保存完了`; }
     lockedImageControls.forEach(control => { control.disabled = false; });
