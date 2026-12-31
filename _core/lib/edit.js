@@ -16,10 +16,10 @@ form.addEventListener('change', () => {
   saveInfo('unsaved');
 });
 window.addEventListener('beforeunload', function(e) {
-  if(formChangeCount) {
-    if(form.mode.value == 'make'){ backupFormInputs(); }
+  if(formChangeCount || saving) {
     e.preventDefault();
     e.returnValue = '他のページに移動しますか？';
+    if(form.mode.value == 'make'){ backupFormInputs(); }
   }
 });
 
@@ -27,7 +27,7 @@ window.addEventListener('beforeunload', function(e) {
 let saving = 0;
 let lockedImageControls = [];
 function formSubmit() {
-  if(saving){ return; }
+  if(saving || form.inert){ return; }
   if(!formCheck()){ return false; }
   if(Object.keys(pendingImages).length){
     alert('画像の読み込み・変換が終わってから保存してください。');
@@ -86,8 +86,7 @@ function formSubmit() {
   })
     .then(data => {
       if(data.result === 'make'){
-        localStorage.removeItem('formData-'+sheetType); //中途バックアップ削除
-        window.location.href = './?id='+data.message;
+        showCreatedSheet(data.message);
       }
       else if(data.result === 'ok'){
         console.log(data.message);
@@ -161,6 +160,28 @@ function formSubmit() {
       alert(error);
     })
 }
+function showCreatedSheet(id){
+  // 作成済みのシートを再送信しないよう、下書きの削除に失敗しても遷移する。
+  try { localStorage.removeItem('formData-'+sheetType); }
+  catch(error){ console.warn(error); }
+  saveInfo('saved');
+
+  const url = './?id='+encodeURIComponent(id);
+  // 遷移が遅れたり中断された場合は、フォームの外から作成済みシートを開けるようにする。
+  setTimeout(() => {
+    const dialog = document.getElementById('dialog-sheet-created');
+    const link = dialog.querySelector('a');
+    link.href = url;
+    link.addEventListener('click', e => {
+      if(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey){ return; }
+      e.preventDefault();
+      window.location.replace(url);
+    });
+    dialog.addEventListener('cancel', e => e.preventDefault());
+    dialog.showModal();
+  }, 500);
+  window.location.replace(url);
+}
 function formCheck(){
   if(form.characterName.value === ''){
     alert('キャラクター名を入力してください。');
@@ -188,6 +209,8 @@ function saveInfo(type,message){
   else if(type === 'saving'){
     saving = 1;
     saveButton.classList.add('dimmed');
+    // 新規作成後は画面が移るため、送信後の追加入力を防ぐ。下書き用のFormDataには値を残す。
+    if(form.mode.value === 'make'){ form.inert = true; }
     // 無効な入力欄は送信されないため、FormDataの作成後に操作を止める。
     lockedImageControls = form.querySelectorAll(
       'input[type="file"][name^="imageFile"]:enabled, input[name^="imageDelete"]:enabled, button[id^="cancel-image-"]:enabled'
@@ -195,6 +218,8 @@ function saveInfo(type,message){
     lockedImageControls.forEach(control => { control.disabled = true; });
   }
   else if(type === 'saved' || type === 'error'){
+    // 作成成功時は遷移まで再送信も防ぐ。
+    if(type === 'error' && form.mode.value === 'make'){ form.inert = false; }
     if(formChangeCount){ message ||= `未保存`; type = 'unsaved'; }
     else if(type === 'saved'){ message ||= `保存完了`; }
     lockedImageControls.forEach(control => { control.disabled = false; });
