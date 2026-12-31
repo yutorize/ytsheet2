@@ -423,6 +423,7 @@ sub renderEditPageStart {
   my $type = $::pc{type} // $::in{type} // '';
   my $sheetType = $set::lib_type{$type}{sheetType} || 'chara';
   my $base64Mode = $set::base64mode || 0;
+  my $editJsMtime = (stat("$::core_dir/lib/edit.js"))[9] // 0;
 
   return <<~"HTML";
   Content-Type: text/html; charset=utf-8\n
@@ -444,7 +445,7 @@ sub renderEditPageStart {
     <script src="$::core_dir/skin/_common/js/lib/compressor.min.js"></script>
     $extraJsTop
     @{[ $set::lib_js_consts ? qq|<script src="./?mode=js-consts&ver=$::ver"></script>| : '' ]}
-    <script src="$::core_dir/lib/edit.js?$::ver" defer></script>
+    <script src="$::core_dir/lib/edit.js?$::ver-$editJsMtime" defer></script>
     <script src="$::core_dir/lib/$game/edit-$sheetType.js?$::ver" defer></script>
     $extraJsMid
     <script src="$::core_dir/skin/_common/js/common.js?$::ver"></script>
@@ -733,9 +734,8 @@ sub renderRecordList {
 }
 ### 画像欄 --------------------------------------------------
 sub renderImageForm {
-  my $imageMaxSize = $set::image_maxsize || 0;
-  my $imageMaxSizeView = $imageMaxSize >= 1048576 ? sprintf("%.3g",$imageMaxSize/1048576).'MB' : sprintf("%.3g",$imageMaxSize/1024).'KB';
-  my $imageMaxCount = max(1, $set::image_maxcount);
+  my ($imageMaxSize, $imageMaxCount) = getImageUploadLimits('chara');
+  my $imageMaxSizeView = formatImageMaxSize($imageMaxSize);
   my @imageSlots = isNewSheet() ? (1 .. $imageMaxCount) : imageSlotNumbers(\%::pc, $imageMaxCount);
   $::pc{mainImage} = mainImageSlot(\%::pc, @imageSlots) // ($::pc{imageHide} ? '' : 1);
   my %imageURLs;
@@ -778,9 +778,9 @@ sub renderImageForm {
         </p>
           @{[
             join '', map {
-              my $n = $_;
-              qq#<div><label>画像@{[$n||1]}: <input type="file" accept="image/*" name="imageFile$n" onchange="imagePreView(this.files[0], $imageMaxSize, $n)"></label></div>#
-            } '', 2 .. $imageMaxCount
+              my $suffix = imageSuffix($_);
+              qq#<div><label>画像$_: <input type="file" accept="image/*" name="imageFile$suffix" onchange="imagePreView(this.files[0], $imageMaxSize, $_)"></label></div>#
+            } 1 .. $imageMaxCount
           ]}
         <p>
           ※ ファイルサイズ @{[ $imageMaxSizeView ]} までの JPG/PNG/GIF/WebP

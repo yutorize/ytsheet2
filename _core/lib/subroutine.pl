@@ -2477,17 +2477,26 @@ sub supporterImageLimit {
   return max($normal, $supporter);
 }
 
-# アップロード上限。保存済み画像の閲覧・削除には使わない。
-sub getImageMaxSize {
-  my $normal = $set::image_maxsize || 1024 * 1024;
+# 編集・保存時のログイン状態から、1枚あたりのバイト数とアップロード可能な枠数を決める。
+sub getImageUploadLimits {
+  my ($sheetType) = @_;
   my $session = getLoginSession();
-  return $session && $session->{isSupporter}
-    ? supporterImageLimit($normal, $set::supporterImageMaxSize) : $normal;
+  my $size = $set::image_maxsize || 1024 * 1024;
+  my $count = max(1, $set::image_maxcount);
+  if ($session && $session->{isSupporter}) {
+    $size = supporterImageLimit($size, $set::supporterImageMaxSize);
+    $count = getImageSlotCount();
+  }
+
+  # 聖印・地図・エンブレムは従来の容量比率で1枠のみ。
+  return (int($size / 4), 1) if $sheetType eq 'arts';
+  return (int($size / 2), 1) if $sheetType eq 'country' || $sheetType eq 'clan';
+  return ($size, $count);
 }
 
-sub getImageMaxCount {
-  my $session = getLoginSession();
-  return $session && $session->{isSupporter} ? getImageSlotCount() : max(1, $set::image_maxcount);
+sub formatImageMaxSize {
+  my ($size) = @_;
+  return $size >= 1048576 ? sprintf("%.3g", $size / 1048576).'MB' : sprintf("%.3g", $size / 1024).'KB';
 }
 
 # 保存済み画像の処理範囲は閲覧者のログイン状態に依存しない。

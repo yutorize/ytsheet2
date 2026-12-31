@@ -166,7 +166,8 @@ if($mode eq 'save' && $pc{protect} ne 'account' && $pc{protectOld} eq 'account')
 }
 
 ### 画像アップロード --------------------------------------------------
-my $imageMaxCount = max(1, $set::image_maxcount);
+my $sheetType = $set::lib_type{$::in{type}}{sheetType} || 'chara';
+my ($imageMaxSize, $imageMaxCount) = getImageUploadLimits($sheetType);
 # 設定変更前のフォームから枠外への差し替えが届いたとき、削除だけが反映されるのを防ぐ。
 foreach my $key (keys %::in) {
   next unless $::in{$key} && $key =~ /\AimageFile([0-9]+)\z/ && $1 > $imageMaxCount;
@@ -220,12 +221,16 @@ for my $imageNo (@imageSlots){
   # ファイルの受け取り
   my $imageData = '';
   my $buffer;
-  while(my $bytesread = read($imagefile, $buffer, 2048)) {
+  while (1) {
+    my $bytesRead = read($imagefile, $buffer, 65536);
+    error("500:画像$imageNo を読み込めませんでした。") unless defined $bytesRead;
+    last unless $bytesRead;
+    if (length($imageData) + $bytesRead > $imageMaxSize) {
+      my $limit = formatImageMaxSize($imageMaxSize);
+      error("400:画像$imageNo が現在のファイルサイズ上限（$limit）を超えています。画像を選び直すか、選択を解除してください。");
+    }
     $imageData .= $buffer;
   }
-  # サイズチェック
-  my $max_size = ( $set::image_maxsize ? $set::image_maxsize : 1024 * 1024 );
-  next if length($imageData) > $max_size;
 
   # MIME-type -> 拡張子
   my $ext; 
