@@ -231,6 +231,19 @@ sub sheetFileExists {
   return 1 if zipMemberExists($zipPath, $name);
   return -f sheetFilePath($dir, $file, $name);
 }
+sub nextSheetZipStream {
+  my ($zip) = @_;
+  # 2.087未満では未読データが次のエントリに混入することがあるため、先に読み捨てる。
+  # https://github.com/pmqs/IO-Compress/issues/3
+  if ($IO::Uncompress::Unzip::VERSION < 2.087) {
+    while (1) {
+      my $count = $zip->read(my $buffer, 65536);
+      return -1 if !defined $count || $count < 0;
+      last if $count == 0;
+    }
+  }
+  return $zip->nextStream();
+}
 # コールバックが真を返す間、次のエントリに進む。読込失敗を終端として扱わない。
 sub visitSheetZip {
   my ($zipPath, $visit) = @_;
@@ -243,7 +256,7 @@ sub visitSheetZip {
     error('500:保存済みZIPファイルのヘッダーが不正です。') unless $header && defined $header->{Name};
     last unless $visit->($zip, $header->{Name});
 
-    my $next = $zip->nextStream();
+    my $next = nextSheetZipStream($zip);
     error('500:保存済みZIPファイルの読み込みに失敗しました。') if !defined $next || $next < 0;
     last if $next == 0;
   }

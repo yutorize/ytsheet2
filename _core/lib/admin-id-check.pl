@@ -866,13 +866,13 @@ sub adminIdCheckReadRecord {
         while (1) {
           my $chunk;
           my $count = $zip->read($chunk, 65536);
-          die "ZIP内のシートデータが破損しています。\n" if $count < 0;
+          die "ZIP内のシートデータが破損しています。\n" if !defined $count || $count < 0;
           last unless $count;
           $raw .= $chunk;
         }
       }
-      my $next = $zip->nextStream();
-      die "保存済みZIPが破損しています。\n" if $next < 0;
+      my $next = nextSheetZipStream($zip);
+      die "保存済みZIPが破損しています。\n" if !defined $next || $next < 0;
       last unless $next;
     }
     $zip->close or die "保存済みZIPの読込を正常に終了できません。\n";
